@@ -29,6 +29,7 @@ import {
 import { findSearchMatches, foldSearchText, matchesSearch } from '../src/search'
 import { truncateText } from '../src/truncate'
 import { formatDuration } from '../src/duration'
+import { formatFileSize } from '../src/filesize'
 import { formatDateRange, formatNumberRange, formatPlural } from '../src/format'
 import { formatPhone, normalizePhone, validatePhone } from '../src/phone'
 
@@ -579,5 +580,57 @@ describe('phone helpers on the server', () => {
     const html = await render()
     expect(html).toBe(`<p dir="rtl" lang="ar">للتواصل: ${LRI}+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧${PDI}</p>`)
     expect(await render()).toBe(html)
+  })
+})
+
+describe('formatFileSize on the server', () => {
+  it('formats file sizes with no window or document', () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(formatFileSize(1_500_000, { locale: 'ar', numberingSystem: 'latn' })).toBe('1.5 ميغابايت')
+    expect(formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })).toBe('١٫٥ ميغابايت')
+    expect(formatFileSize(240_000, { locale: 'ar-SA', numberingSystem: 'arab' })).toBe('٢٤٠ كيلوبايت')
+    expect(formatFileSize(0, { locale: 'fa' })).toBe('۰ بایت')
+    expect(formatFileSize(512, { locale: 'he' })).toBe('512 בייט')
+    expect(formatFileSize(BigInt(2) ** BigInt(60), { locale: 'en' })).toBe('1,152.9 petabytes')
+  })
+
+  it('renders the same upload list into the server HTML of an RTL card on every request', async () => {
+    const render = () => renderToString(createSSRApp(
+      defineComponent({
+        setup() {
+          const ar: { locale: string, numberingSystem: string } = { locale: 'ar-EG', numberingSystem: 'arab' }
+          const rows = [
+            { name: 'تقرير-٢٠٢٤.pdf', size: formatFileSize(1_500_000, ar) },
+            { name: 'صورة.png', size: formatFileSize(240_000, ar) },
+            { name: 'نسخة-احتياطية.zip', size: formatFileSize(1_572_864, { ...ar, standard: 'iec' }) },
+          ]
+          return () => h('article', { dir: 'rtl', lang: 'ar', class: 'card' }, [
+            h('h3', 'الملفات المرفوعة'),
+            h('ul', rows.map(row => h('li', [h('span', { class: 'name' }, row.name), h('span', { class: 'size' }, row.size)]))),
+          ])
+        },
+      }),
+    ))
+    const html = await render()
+    expect(html).toContain('<article dir="rtl" lang="ar" class="card">')
+    expect(html).toContain('<span class="size">١٫٥ ميغابايت</span>')
+    expect(html).toContain('<span class="size">٢٤٠ كيلوبايت</span>')
+    // The IEC name keeps its LRI ... PDI isolate in the server markup.
+    expect(html).toContain('<span class="size">١٫٥ \u2066MiB\u2069</span>')
+    // The formatter cache is shared between requests and must not change the output.
+    expect(await render()).toBe(html)
+  })
+
+  it('returns an empty string for invalid input in a production server render', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    try {
+      expect(formatFileSize(Number.NaN, { locale: 'ar' })).toBe('')
+      expect(formatFileSize(Number.POSITIVE_INFINITY, { locale: 'ar' })).toBe('')
+    }
+    finally {
+      vi.unstubAllEnvs()
+    }
+    expect(() => formatFileSize(Number.NaN, { locale: 'ar' })).toThrow(TypeError)
   })
 })

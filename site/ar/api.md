@@ -325,6 +325,37 @@ formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' })
 // '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069'
 ```
 
+## أحجام الملفات {#format-file-size}
+
+تنسيق نقي لأحجام الملفات دون أي استيراد من Vue، مبني على `Intl.NumberFormat`، فتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR لا من سلسلة مضمومة يدويًا مثل `(bytes / 1e6).toFixed(1) + ' MB'`. يُحجم عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل؛ يستخدم `si` (الافتراضي) قوى 1000 مع الوحدات المعتمدة من `byte` إلى `petabyte`، ويستخدم `iec` قوى 1024 مع رموز IEC لاتينية محفوظة من اليسار إلى اليمين داخل عزل. راجع [تنسيق أحجام الملفات](/ar/guide/file-sizes) للاطلاع على الدليل الكامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `formatFileSize` | `(bytes: number \| bigint, options?: FormatFileSizeOptions) => string` | تنسيق عدد بايتات بأسماء وحدات اللغة `locale` وصيغ جمعها وأرقامها (الافتراضي `'en'`). قيمة `standard` هي `'si'` (الافتراضي، قوى 1000، نمط الوحدات في `Intl.NumberFormat`) أو `'iec'` (قوى 1024، رموز لاتينية `B`/`KiB`/`MiB`/`GiB`/`TiB`/`PiB` تُلحق داخل LRI ... PDI). وينطبق `unitDisplay` (`'long'` أو `'short'` أو `'narrow'`) على `si` فقط. والقيمة الافتراضية لـ `maximumFractionDigits` هي 1، وصفر للبايت. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. ترمي المدخلات غير الصالحة `TypeError` في التطوير وتعيد `''` في الإنتاج. |
+
+```ts
+import { formatFileSize } from 'vue-rtl-kit'
+
+formatFileSize(1_500_000, { locale: 'ar', numberingSystem: 'latn' }) // '1.5 ميغابايت'
+formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' }) // '١٫٥ ميغابايت'
+formatFileSize(1_500_000, { locale: 'en', unitDisplay: 'short' }) // '1.5 MB'
+formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' }) // '١٫٥ \u2066MiB\u2069'
+formatFileSize(BigInt(2) ** BigInt(60), { locale: 'en' }) // '1,152.9 petabytes'
+formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
+```
+
+### سلوك أحجام الملفات
+
+| الحالة | النتيجة |
+| --- | --- |
+| اختيار الوحدة | أكبر وحدة تبلغ قيمتها 1 على الأقل: تبقى 999 بايت بالبايت، و1000 هي `1 kilobyte`، و1024 مع `standard: 'iec'` هي `1 KiB`. والبيتابايت (`PiB`) هو السقف؛ فما فوقه يبقى فيه. |
+| si | قوى 1000؛ تمرّ القيمة المحجمة عبر `Intl.NumberFormat` بنمط `style: 'unit'` مع الوحدات المعتمدة `byte` و`kilobyte` و`megabyte` و`gigabyte` و`terabyte` و`petabyte`، وهو الذي يختار صيغة الجمع والأرقام. |
+| iec | قوى 1024؛ يُنسَّق العدد عبر `Intl.NumberFormat` ويُلحق رمز IEC الموثّق بالأبجدية اللاتينية، مغلفًا بـ LRI ... PDI (`U+2066` / `U+2069`) ليبقى من اليسار إلى اليمين داخل النص العربي. ولا يُستخدم `unitDisplay`. |
+| التقريب | القيمة الافتراضية لـ `maximumFractionDigits` (من 0 إلى 20) هي 1، وصفر للبايت. والتقريب نصف بعيدًا عن الصفر؛ والقيمة المقرّبة التي تبلغ حجم الوحدة التالية تُنقل إليها ويُعاد حسابها: فـ999,999 بايت هي `1 megabyte` لا `1,000 kilobytes` أبدًا، و1,048,575 بايت مع `standard: 'iec'` هي `1 MiB`. وعند البيتابايت (`PiB`) تُبقى القيمة كما هي. وتتبع صيغة الجمع العدد بعد التقريب. |
+| القيم الصفرية والسالبة | يُكتب الصفر بالبايت (`0 bytes`، `٠ بايت`، `0 B`) ولا يحمل إشارة أبدًا، حتى `-0`. وتحتفظ القيمة السالبة بعلامة السالب الخاصة باللغة مع محرف الاتجاه المصاحب لها، في بداية الرقم. |
+| bigint | يُحجم بحساب bigint، فتبقى القيمة الدقيقة فوق `Number.MAX_SAFE_INTEGER`؛ ولا تُحوَّل إلى عدد إلا القيمة المحجمة. |
+| المدخلات غير الصالحة | عدد بايتات ليس `number` منتهيًا ولا `bigint`، أو قيمة غير معروفة لـ `standard` أو `unitDisplay`، أو `maximumFractionDigits` ليس عددًا صحيحًا بين 0 و20، أو `locale` ليس سلسلة نصية: `TypeError` في التطوير و`''` في الإنتاج. أما وسم اللغة غير السليم فيعود إلى رمز اللغة فيه ثم إلى `'en'`. |
+
 ## التنسيق
 
 | التصدير | التوقيع | الوصف |
@@ -719,6 +750,20 @@ interface FormatPhoneOptions {
   locale?: string // الافتراضي 'en'
   numberingSystem?: string // 'latn' أو 'arab' أو 'arabext' أو أي نظام أرقام في CLDR
   isolate?: boolean // الافتراضي true؛ تغليف الناتج بـ U+2066 LRI ... U+2069 PDI
+}
+```
+
+## أنواع أحجام الملفات
+
+```ts
+type FileSizeStandard = 'si' | 'iec'
+
+interface FormatFileSizeOptions {
+  locale?: string // الافتراضي 'en'؛ يعود الوسم غير السليم إلى رمز اللغة فيه ثم إلى 'en'
+  standard?: FileSizeStandard // الافتراضي 'si'
+  maximumFractionDigits?: number // الافتراضي 1، وصفر للبايت؛ عدد صحيح من 0 إلى 20
+  unitDisplay?: 'short' | 'long' | 'narrow' // الافتراضي 'long'؛ لـ si فقط
+  numberingSystem?: string // الافتراضي: أرقام اللغة نفسها؛ والنظام غير المعروف يعود إلى 'latn'
 }
 ```
 

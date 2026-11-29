@@ -311,6 +311,40 @@ Sources:
 - [أرقام الهاتف](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/phone-numbers)
 - [Phone numbers API](https://marwanmaher0.github.io/vue-rtl-kit/api#phone)
 
+## Locale-aware file sizes
+
+Upload widgets and download lists built as `(bytes / 1e6).toFixed(1) + ' MB'` keep Latin units and Western digits on Arabic pages, never change the unit with the size (a 999-byte file reads `0.0 MB`), round against the binary float instead of the decimal the reader sees, and turn a bigint byte count from the File System Access API into NaN. formatFileSize(bytes, options?) is a pure Vue-free export that scales the byte count to the largest unit whose value is at least 1 and returns the unit names, plural forms and digits from CLDR. bytes is a number or a bigint.
+
+- locale defaults to 'en'. `ar_EG` is read as `ar-EG`; a malformed tag falls back to its language subtag, then to 'en'. The function is standalone: it does not read the direction store, is not part of useFormat(), and is not auto-imported in Nuxt.
+- standard is 'si' (default, powers of 1000) or 'iec' (powers of 1024). si formats the scaled value with Intl.NumberFormat in style: 'unit' using the sanctioned units byte, kilobyte, megabyte, gigabyte, terabyte and petabyte, so the unit name, its plural form and the digits come from CLDR: 1.5 ميغابايت, ١٫٥ ميغابايت, 1.5 MB. iec formats the number with Intl.NumberFormat and appends the documented IEC symbol (B, KiB, MiB, GiB, TiB, PiB) in Latin script, wrapped in LRI ... PDI (U+2066 / U+2069) so it stays left to right inside Arabic text.
+- Unit selection: the largest unit whose value is at least 1 wins — 999 bytes stay bytes, 1000 is 1 kilobyte, 1024 with standard: 'iec' is 1 KiB. Petabyte (PiB) is the ceiling; bigger values stay in it (an exabyte is 1,000 petabytes).
+- unitDisplay is 'long' (default), 'short' or 'narrow' for si only; the IEC symbols are fixed and ignore it. Some Arabic short and long forms coincide (كيلوبايت for both); the helper returns whatever CLDR ships.
+- numberingSystem picks the digits ('latn', 'arab', 'arabext', or any CLDR system; an unknown one falls back to 'latn'). Without it the digits are the locale's own: Arabic-Indic for ar-EG and ar-SA, and for plain ar Western digits in current engines but Arabic-Indic in older ones. Pass it explicitly when the page is rendered on a server and hydrated in a browser. The decimal and grouping separators are the locale's own (٫ and ٬ in Arabic).
+- maximumFractionDigits (an integer 0 to 20) defaults to 1, and to 0 for bytes. Rounding is Intl.NumberFormat's own, half away from zero; a rounded value that reaches the next unit's size is carried into it and recomputed: 999,999 bytes is 1 megabyte, never 1,000 kilobytes, and 1,048,575 bytes with standard: 'iec' is 1 MiB. At petabyte (PiB) the value is kept. The plural form follows the rounded number.
+- Zero is written in bytes (0 bytes, ٠ بايت, 0 B) and never carries a sign, so -0 is 0 bytes. A negative value keeps the locale's minus sign with its bidi mark, in front of the number (U+200E before '-' in Arabic with Western digits, U+061C with Arabic-Indic digits).
+- A bigint keeps its exact value above Number.MAX_SAFE_INTEGER: it is scaled with bigint arithmetic and only the scaled value is converted to a number, so 2n ** 60n bytes is 1,152.9 petabytes.
+- Invalid input — a byte count that is not a finite number or a bigint (NaN, Infinity, a numeric string), an unknown standard or unitDisplay, a maximumFractionDigits that is not an integer between 0 and 20, or a locale that is not a string — throws TypeError in development and returns an empty string in production (NODE_ENV === 'production', or a browser build with no process global).
+- Formatters are cached in a small LRU. The helper never touches the DOM and is safe in any SSR render.
+
+FormatFileSizeOptions: locale (string, default 'en'), standard ('si' | 'iec', default 'si'), maximumFractionDigits (number, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', default 'long', si only), numberingSystem (string). FileSizeStandard is 'si' | 'iec'.
+
+```ts
+import { formatFileSize } from 'vue-rtl-kit'
+
+formatFileSize(1_500_000, { locale: 'ar', numberingSystem: 'latn' }) // '1.5 ميغابايت'
+formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' }) // '١٫٥ ميغابايت'
+formatFileSize(1_500_000, { locale: 'en', unitDisplay: 'short' }) // '1.5 MB'
+formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' }) // '١٫٥ \u2066MiB\u2069'
+formatFileSize(1024, { locale: 'ar', numberingSystem: 'latn', standard: 'iec' }) // '1 \u2066KiB\u2069'
+formatFileSize(BigInt(2) ** BigInt(60), { locale: 'en' }) // '1,152.9 petabytes'
+formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
+```
+
+Sources:
+- [Formatting file sizes](https://marwanmaher0.github.io/vue-rtl-kit/guide/file-sizes)
+- [تنسيق أحجام الملفات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/file-sizes)
+- [File sizes API](https://marwanmaher0.github.io/vue-rtl-kit/api#format-file-size)
+
 ## v-rtl: element-level direction
 
 v-rtl sets an element's direction; it does not pin the root store. It supports reactive updates, SSR attributes, optional Unicode isolation, and restoration of previous DOM values on unmount.
@@ -678,6 +712,7 @@ Core types:
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
+- FileSizeStandard is 'si' | 'iec'; FormatFileSizeOptions contains optional locale, standard, maximumFractionDigits (0 to 20, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', si only), and numberingSystem for formatFileSize.
 - RtlDirectiveValue accepts DirectionOrAuto, boolean, undefined, null, or { dir?, isolate? }.
 
 The reference includes signatures for every export and complete type shapes:
@@ -695,6 +730,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 للمقارنة والفرز بحسب اللغة، استخدم `compareText` و`sortByLocale`؛ فمثلًا يتساوى `طلب ٢` و`طلب ۲` ويسبقان `طلب ١٠` افتراضيًا. تحافظ الدالتان على ترتيب الحروف بحسب اللغة دون طيّها كما في البحث، ويتبع تابعاهما في `useFormat()` لغة النطاق الحالي.
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
+لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 يوحّد التوجيه v-digits شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال. مثلًا، تصبح قيمة رقم الطلب ٠۰٤۲ هي النص '0042'، وتبقى الأصفار في بدايته. لا يغيّر التوجيه القيمة الأولية أو النص الذي لا يزال المستخدم يركّبه بمحرّر أساليب الإدخال.
 
 لتحديد اتجاه الكتابة بحسب النص، استخدم `v-auto-dir` على حقل قابل للتحرير. إذا خلا النص من محرف قوي، يستخدم التوجيه في المتصفّح القيمة الممرّرة إليه (`'ltr'` أو `'rtl'`)، ثم اتجاه أقرب سلف يحمل قيمة صالحة لسمة `dir`، ثم `'ltr'`. ينتظر `.lazy` الحدث `change` عند تعديل المستخدم، ويضبط `.align` محاذاة النص إلى بداية السطر.

@@ -325,6 +325,37 @@ formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' })
 // '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069'
 ```
 
+## File sizes {#format-file-size}
+
+Pure, Vue-free file size formatting over `Intl.NumberFormat`, so the unit names, plural forms and digits come from CLDR instead of a hand-joined `(bytes / 1e6).toFixed(1) + ' MB'`. The byte count is scaled to the largest unit whose value is at least 1; `si` (the default) uses powers of 1000 with the sanctioned units `byte` to `petabyte`, and `iec` uses powers of 1024 with the Latin IEC symbols kept left to right inside an isolate. See [Formatting file sizes](/guide/file-sizes) for the full guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `formatFileSize` | `(bytes: number \| bigint, options?: FormatFileSizeOptions) => string` | Format a byte count in the unit names, plural forms and digits of `locale` (default `'en'`). `standard` is `'si'` (default, powers of 1000, `Intl.NumberFormat` unit style) or `'iec'` (powers of 1024, Latin `B`/`KiB`/`MiB`/`GiB`/`TiB`/`PiB` appended inside LRI ... PDI). `unitDisplay` (`'long'`, `'short'`, `'narrow'`) applies to `si` only. `maximumFractionDigits` defaults to 1, and to 0 for bytes. A `bigint` keeps its exact value above `Number.MAX_SAFE_INTEGER`. Invalid input throws `TypeError` in development and returns `''` in production. |
+
+```ts
+import { formatFileSize } from 'vue-rtl-kit'
+
+formatFileSize(1_500_000, { locale: 'ar', numberingSystem: 'latn' }) // '1.5 ميغابايت'
+formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' }) // '١٫٥ ميغابايت'
+formatFileSize(1_500_000, { locale: 'en', unitDisplay: 'short' }) // '1.5 MB'
+formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' }) // '١٫٥ \u2066MiB\u2069'
+formatFileSize(BigInt(2) ** BigInt(60), { locale: 'en' }) // '1,152.9 petabytes'
+formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
+```
+
+### File size behavior
+
+| Case | Result |
+| --- | --- |
+| Unit selection | The largest unit whose value is at least 1: 999 bytes stay bytes, 1000 is `1 kilobyte`, 1024 with `standard: 'iec'` is `1 KiB`. Petabyte (`PiB`) is the ceiling; bigger values stay in it. |
+| si | Powers of 1000; the scaled value goes through `Intl.NumberFormat` in `style: 'unit'` with the sanctioned units `byte`, `kilobyte`, `megabyte`, `gigabyte`, `terabyte`, `petabyte`, which picks the plural form and the digits. |
+| iec | Powers of 1024; the number is formatted with `Intl.NumberFormat` and the documented IEC symbol is appended in Latin script, wrapped in LRI ... PDI (`U+2066` / `U+2069`) so it stays left to right inside Arabic text. `unitDisplay` is not used. |
+| Rounding | `maximumFractionDigits` (0 to 20) defaults to 1, and to 0 for bytes. Rounding is half away from zero; a rounded value that reaches the next unit's size is carried into it and recomputed: 999,999 bytes is `1 megabyte`, never `1,000 kilobytes`, and 1,048,575 bytes with `standard: 'iec'` is `1 MiB`. At petabyte (`PiB`) the value is kept. The plural form follows the rounded number. |
+| Zero and negative values | Zero is written in bytes (`0 bytes`, `٠ بايت`, `0 B`) and never carries a sign, `-0` included. A negative value keeps the locale's minus sign with its bidi mark, in front of the number. |
+| bigint | Scaled with bigint arithmetic, so the exact value survives above `Number.MAX_SAFE_INTEGER`; only the scaled value is converted to a number. |
+| Invalid input | A byte count that is not a finite `number` or a `bigint`, an unknown `standard` or `unitDisplay`, a `maximumFractionDigits` that is not an integer between 0 and 20, or a `locale` that is not a string: `TypeError` in development, `''` in production. A malformed locale tag falls back to its language subtag, then to `'en'`. |
+
 ## Formatting
 
 | Export | Signature | Description |
@@ -719,6 +750,20 @@ interface FormatPhoneOptions {
   locale?: string // default 'en'
   numberingSystem?: string // 'latn', 'arab', 'arabext', or any CLDR numbering system
   isolate?: boolean // default true; wrap in U+2066 LRI ... U+2069 PDI
+}
+```
+
+## File size types
+
+```ts
+type FileSizeStandard = 'si' | 'iec'
+
+interface FormatFileSizeOptions {
+  locale?: string // default 'en'; a malformed tag falls back to its language, then to 'en'
+  standard?: FileSizeStandard // default 'si'
+  maximumFractionDigits?: number // default 1, and 0 for bytes; an integer 0 to 20
+  unitDisplay?: 'short' | 'long' | 'narrow' // default 'long'; si only
+  numberingSystem?: string // default: the digits of the locale; an unknown one falls back to 'latn'
 }
 ```
 

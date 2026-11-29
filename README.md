@@ -126,6 +126,7 @@ result against the size and dependency limits below:
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
+| `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
 | `{ formatOrdinal }` | 1.04 kB / < 2.00 kB | `vue` |
 | `{ formatDisplayName }` | 0.65 kB / ≤ 2.00 kB | `vue` |
@@ -837,6 +838,48 @@ formatPhone('+201012345678', { locale: 'ar', numberingSystem: 'latn', isolate: f
 Pair with `v-digits` on `<input>` elements in RTL forms. All three helpers are SSR-safe; see the
 [Phone numbers guide](./site/guide/phone-numbers.md) for the complete regulator table and examples.
 
+### File sizes
+
+Upload widgets and download lists built as `(bytes / 1e6).toFixed(1) + ' MB'` keep Latin units
+and Western digits on Arabic pages, never change the unit with the size (a 999-byte file reads
+`0.0 MB`), and turn a `bigint` byte count into `NaN`. `formatFileSize` (pure, zero Vue imports)
+scales a byte count to the largest unit whose value is at least 1 and returns the forms CLDR has
+for the locale:
+
+```ts
+import { formatFileSize } from 'vue-rtl-kit'
+
+formatFileSize(1_500_000, { locale: 'ar', numberingSystem: 'latn' }) // '1.5 ميغابايت'
+formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' }) // '١٫٥ ميغابايت'
+formatFileSize(1_500_000, { locale: 'en', unitDisplay: 'short' }) // '1.5 MB'
+formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' }) // '١٫٥ \u2066MiB\u2069'
+formatFileSize(BigInt(2) ** BigInt(60), { locale: 'en' }) // '1,152.9 petabytes'
+formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `locale` | `'en'` | BCP 47 locale; a malformed tag falls back to its language subtag, then to `'en'`. |
+| `standard` | `'si'` | `'si'` scales by powers of 1000 with the locale's unit names; `'iec'` by powers of 1024 with the Latin IEC symbols. |
+| `maximumFractionDigits` | `1`, and `0` for bytes | Digits after the decimal point, an integer from 0 to 20; rounding is half away from zero. |
+| `unitDisplay` | `'long'` | `'long'`, `'short'` or `'narrow'` unit names for `si`; not used by `iec`. |
+| `numberingSystem` | the locale's own | `'latn'` for `0123`, `'arab'` for `٠١٢٣`, or any other CLDR numbering system. |
+
+`si` (the default) formats the scaled value with `Intl.NumberFormat` in `style: 'unit'`, using the
+sanctioned units `byte`, `kilobyte`, `megabyte`, `gigabyte`, `terabyte` and `petabyte`, so the unit
+name, its plural form and the digits come from CLDR. `iec` formats the number with
+`Intl.NumberFormat` and appends the documented IEC symbol (`B`, `KiB`, `MiB`, `GiB`, `TiB`, `PiB`)
+in Latin script, wrapped in LRI ... PDI so it stays left to right inside Arabic text. Petabyte is
+the largest unit; bigger values stay in it. A rounded value that reaches the next unit's size is
+carried into it and recomputed (999,999 bytes is `1 megabyte`, never `1,000 kilobytes`; at petabyte
+the value is kept). Zero is written in bytes and never carries
+a sign; a negative value keeps the locale's minus sign with its bidi mark. A `bigint` keeps its
+exact value above `Number.MAX_SAFE_INTEGER`. Invalid input — `NaN`, `Infinity`, a numeric string, an
+unknown `standard` or `unitDisplay`, a `maximumFractionDigits` outside 0–20 — throws `TypeError` in
+development and returns an empty string in production. The function is standalone: pass it the
+locale (it is not part of `useFormat()`), and import it explicitly in Nuxt. See the
+[Formatting file sizes guide](./site/guide/file-sizes.md).
+
 ---
 
 ### Ordinal labels for ranks, steps, and floors
@@ -931,6 +974,7 @@ Everything is native platform behaviour, no polyfills:
 | Independent `scale` property | 104 | 72 | 14.1 |
 | Inline scroll (negative RTL `scrollLeft`, `ResizeObserver`) | 85 | 69 | 15.4 |
 | `Intl` numbering systems (`-u-nu-`) | 24 | 29 | 10 |
+| `Intl.NumberFormat` unit style (`formatFileSize`, `formatDuration` fallback) | 77 | 78 | 14.1 |
 | `Intl.DurationFormat` (`formatDuration`; falls back without it) | 129 | 136 | 16.4 |
 
 Own-direction utilities and transform-preserving mirroring require Chrome 120+, Firefox 72+,

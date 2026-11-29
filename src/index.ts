@@ -150,6 +150,8 @@ export type {
   PhoneValidationResult,
   ValidatePhoneOptions,
 } from './phone'
+export { formatFileSize } from './filesize'
+export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 
 export { isClient, isServer } from './env'
 
