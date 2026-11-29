@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, digitsDirective, resolvePlacement, sortByLocale, toLogicalPlacement, useLogicalPlacement, vDigits } from '../src'
+import { compareText, digitsDirective, resolvePlacement, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vDigits } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -112,6 +112,42 @@ describe('SSR environment', () => {
       render: () => withDirectives(h('input', { value: '٠۱۲' }), [[vDigits]]),
     })
     expect(await renderToString(app)).toBe('<input value="٠۱۲">')
+  })
+
+  it.each([
+    ['Arabic value', () => h('input', { value: '١٢٣ مرحبًا' }), undefined, 'rtl'],
+    ['English value', () => h('input', { value: 'hello@example.com' }), 'rtl', 'ltr'],
+    ['empty value with a binding', () => h('input', { value: '' }), 'rtl', 'rtl'],
+    ['empty value without a binding', () => h('input', { value: '' }), undefined, 'ltr'],
+    ['neutral value', () => h('input', { value: '١٢٣…' }), 'rtl', 'rtl'],
+    ['Arabic modelValue', () => h('input', { modelValue: 'مرحبًا' }), 'ltr', 'rtl'],
+    ['textarea text', () => h('textarea', 'مرحبًا'), undefined, 'rtl'],
+    ['contenteditable text', () => h('p', { contenteditable: '' }, 'مرحبًا'), 'ltr', 'rtl'],
+  ] as const)('renders the v-auto-dir direction for %s on the server', async (_label, field, fallback, expected) => {
+    const app = createSSRApp({ render: () => withDirectives(field(), [[vAutoDir, fallback]]) })
+    expect(await renderToString(app)).toContain(` dir="${expected}"`)
+  })
+
+  it('renders v-auto-dir.align only on supported elements on the server', async () => {
+    const app = createSSRApp({
+      render: () => h('section', [
+        withDirectives(h('textarea', 'مرحبًا'), [[vAutoDir, 'ltr', undefined, { align: true }]]),
+        withDirectives(h('div', { contenteditable: false, dir: 'ltr' }), [[vAutoDir, 'rtl']]),
+        withDirectives(h('span', 'مرحبًا'), [[vAutoDir, 'rtl', undefined, { align: true }]]),
+      ]),
+    })
+    expect(await renderToString(app)).toBe('<section><textarea dir="rtl" style="text-align:start;">مرحبًا</textarea><div contenteditable="false" dir="ltr"></div><span>مرحبًا</span></section>')
+  })
+
+  it('computes the useAutoDir result from text during SSR', async () => {
+    const app = createSSRApp({
+      setup() {
+        const text = ref('١٢٣ مرحبًا')
+        const dir = useAutoDir(text, 'ltr')
+        return () => h('p', { dir: dir.value }, text.value)
+      },
+    })
+    expect(await renderToString(app)).toBe('<p dir="rtl">١٢٣ مرحبًا</p>')
   })
 
   it('isolates text identically on server and client', () => {

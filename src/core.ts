@@ -5,6 +5,7 @@ import type { App, EffectScope } from 'vue'
 import { effectScope, watch } from 'vue'
 import { BidiText, RtlProvider } from './components'
 import { createDirectionState } from './context'
+import { vAutoDir } from './directives/vAutoDir'
 import { vDigits } from './directives/vDigits'
 import { vRtl } from './directives/vRtl'
 import { isClient } from './env'
@@ -194,6 +195,7 @@ export function createRtl(options: RtlOptions = {}): RtlInstance {
       if (!app.component('BidiText')) app.component('BidiText', BidiText)
       if (!app.directive('rtl')) app.directive('rtl', vRtl)
       if (!app.directive('digits')) app.directive('digits', vDigits)
+      if (!app.directive('auto-dir')) app.directive('auto-dir', vAutoDir)
     },
   }
 

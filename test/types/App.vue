@@ -19,6 +19,7 @@ import {
   formatPhone,
   normalizePhone,
   validatePhone,
+  useAutoDir,
   useFormat,
   useInlineScroll,
   useLogicalPlacement,
@@ -26,6 +27,7 @@ import {
 } from 'vue-rtl-kit'
 import type {
   CompareOptions,
+  Direction,
   DurationInput,
   DurationStyle,
   DurationUnit,
@@ -48,6 +50,11 @@ import type {
 } from 'vue-rtl-kit'
 
 const preferred = ref<'rtl' | 'ltr' | 'auto'>('auto')
+const draft = ref('مرحبًا')
+const draftDir = useAutoDir(draft, () => 'rtl' as const)
+const _draftDir: Direction = draftDir.value
+// @ts-expect-error useAutoDir accepts only ltr or rtl as the fallback
+useAutoDir(draft, 'auto')
 const scroller = ref<HTMLElement | null>(null)
 const { arrow } = useLogicalStyles()
 const _step: 'next' | 'previous' | 'first' | 'last' | 'up' | 'down' | null = logicalArrow('ArrowRight', 'rtl')
@@ -161,6 +168,11 @@ _scrollState.offset.value = 10
   </RtlProvider>
   <BidiText as="p" dir="auto" strategy="chars" :enabled="false" text="v1.2.3" />
   <BidiText strategy="element">الإصدار v1.2.3</BidiText>
+
+  <input v-auto-dir>
+  <textarea v-model.lazy="draft" v-auto-dir.align.lazy="'rtl'"></textarea>
+  <!-- @vue-expect-error v-auto-dir only accepts ltr or rtl as the fallback -->
+  <input v-auto-dir="'auto'">
 
   <input v-digits type="tel">
   <textarea v-digits="{ to: 'arabext', decimal: true }"></textarea>

@@ -156,9 +156,9 @@ createApp(App).use(rtl).mount('#app')
 ```
 
 `createRtl` keeps `<html dir>` and `<html lang>` in sync, and registers `<BidiText>`,
-`<RtlProvider>`, `v-rtl` and `v-digits` globally. The globals are typed: the package augments Vue's
-`GlobalComponents` and `GlobalDirectives`, so once a file imports `vue-rtl-kit`, `vue-tsc` and
-the Vue language tools check their props, slot props and directive values in every template
+`<RtlProvider>`, `v-rtl`, `v-digits`, and `v-auto-dir` globally by default. The package augments
+Vue's `GlobalComponents` and `GlobalDirectives`, so once a file imports `vue-rtl-kit`, `vue-tsc`
+and the Vue language tools check their props, slot props and directive values in every template
 without a per-file import. With `registerGlobals: false` they still type-check but are not
 registered, so import them where you use them.
 
@@ -208,8 +208,9 @@ direction and there is no flash of LTR before hydration.
 | `cookie` | `false` | persist locale/direction — see below |
 
 `registerGlobals` is forwarded to the runtime store. `components: false` only turns off Nuxt's
-component auto-registration; `createRtl()` still registers `<RtlProvider>`, `<BidiText>`, `v-rtl` and `v-digits`
-globally unless `registerGlobals` is also `false`.
+component auto-registration; `createRtl()` still registers `<RtlProvider>`, `<BidiText>`, `v-rtl`,
+`v-digits`, and `v-auto-dir` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
+explicitly in Nuxt.
 
 Persistence is opt-in. Set `rtl.cookie` to a cookie name, or to
 `{ name, maxAge, sameSite }` (`maxAge` in seconds; defaults are the name
@@ -302,6 +303,46 @@ Use a native text field or `<textarea>`; `type="number"` may reject localized di
 directive sees them. Editing preserves the caret or selection where supported and waits for IME
 composition to finish. The initial value is untouched during SSR and on mount. For local use,
 import `vDigits` in `<script setup>` (alias: `digitsDirective`). See the [v-digits guide](./site/guide/v-digits.md).
+
+### Automatic direction for editable text
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useAutoDir, vAutoDir } from 'vue-rtl-kit'
+
+const reply = ref('')
+const previewDir = useAutoDir(reply, 'rtl')
+</script>
+
+<template>
+  <label>Reply <textarea v-model="reply" v-auto-dir.align="'rtl'"></textarea></label>
+  <p :dir="previewDir">{{ reply }}</p>
+</template>
+```
+
+`v-auto-dir` sets `dir` from the first strong character without rewriting the text. It works on
+editable `<input>` and `<textarea>` fields and elements with an explicit `contenteditable` value of
+`true`, the empty string, or `plaintext-only`. Other elements are ignored in the browser. If the text
+is empty or contains no strong character, it uses the optional `'ltr'`/`'rtl'` binding, then the
+nearest ancestor with a usable `dir`, then `'ltr'`.
+
+Direction updates on `input`, `compositionend`, paste, and programmatic Vue updates. With `.lazy`,
+user edits update direction only on `change`; pair it with `v-model.lazy` when using `v-model`.
+`.align` opts into `text-align: start` in both the browser and SSR.
+
+When Vue passes a vnode to `getSSRProps`, `v-auto-dir` uses `detectDirection` on its `value` prop,
+then `modelValue` if `value` is `null` or `undefined`, or on string children of a `<textarea>` or
+`contenteditable` element if neither prop has a value. With no text or no strong character, it
+uses the explicit `'ltr'`/`'rtl'` binding, then `'ltr'`; the server cannot infer direction from DOM
+ancestors. Compiled Vue SSR templates often pass a null vnode, so the directive can only use the
+fallback in that case. If the initial text is known, use `useAutoDir()` and bind the result to
+`:dir` directly.
+
+`useAutoDir(textRef, fallback?)` returns a `ComputedRef<Direction>` without reading the DOM. Both
+arguments accept values, refs, or getters. If the text is `null`, `undefined`, empty, or has no
+strong character, the fallback defaults to `'ltr'`. See the
+[v-auto-dir guide](./site/guide/v-auto-dir.md) for details.
 
 ### Bidi utilities
 

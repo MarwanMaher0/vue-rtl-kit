@@ -40,7 +40,7 @@ const rtl = createRtl({
 createApp(App).use(rtl).mount('#app')
 ```
 
-By default, installation registers BidiText, RtlProvider, v-rtl, and v-digits globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
+By default, installation registers BidiText, RtlProvider, v-rtl, v-digits, and v-auto-dir globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
 
 ```vue
 <script setup lang="ts">
@@ -69,7 +69,7 @@ Signature: `createRtl(options?: RtlOptions): RtlInstance`.
 - syncDocument: true by default. Keeps browser html dir and lang synchronized.
 - htmlClass: false by default. true toggles rtl/ltr classes; an object such as { rtl: 'is-rtl', ltr: 'is-ltr' } supplies custom class names.
 - numberingSystem: optional string or per-locale map for useFormat, such as { ar: 'latn' }.
-- registerGlobals: true by default. false avoids global component/directive registration in plain Vue; import components, vRtl, and vDigits explicitly instead.
+- registerGlobals: true by default. false avoids global component/directive registration in plain Vue; import components, vRtl, vDigits, and vAutoDir explicitly instead.
 - persist: false by default; 'localStorage' or 'cookie' saves the locale in the browser on every setLocale() and restores it on the next createRtl(). Browser-only: nothing is read or written at import time or on the server. A stored value is restored only when it is a configured locale (a tag in locales or one whose language subtag is listed); with no locales, any tag Intl.getCanonicalLocales accepts, restored in its canonical spelling. Unknown values fall back to defaultLocale, a pinned dir option stays pinned, and storage errors are silently ignored. The cookie is written with path=/, SameSite=Lax, a one-year max-age, and an encoded name and value. dispose() stops the writes.
 - persistKey: 'rtl-locale' by default; the localStorage item name or cookie name used by persist. The Nuxt module excludes persist and persistKey from ModuleOptions and persists through its SSR-aware cookie option instead.
 
@@ -339,6 +339,37 @@ Sources:
 - [v-digits directive](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-digits)
 - [توحيد الأرقام باستخدام v-digits](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-digits)
 
+## v-auto-dir and useAutoDir: direction from text
+
+Import vAutoDir from vue-rtl-kit for local use in `<script setup>`. The createRtl plugin registers v-auto-dir globally by default (also through the Nuxt runtime plugin); registerGlobals: false opts out.
+
+Use `v-auto-dir` on an editable `<input>` or `<textarea>`, or on an element with an explicit `contenteditable` value of `true`, the empty string, or `plaintext-only`. It is a no-op in the browser on other elements, including ones that only inherit editability. The directive sets `dir` from the first strong character without rewriting the text. `123 مرحبًا` is RTL and `123 Hello` is LTR. Empty text and text with no strong character use the optional binding (`'ltr'` or `'rtl'`), then the nearest usable ancestor `dir` (`'ltr'`, `'rtl'`, or `'auto'` when resolved by the browser), then `'ltr'`. The binding does not override strong text.
+
+Direction follows `input`, `compositionend`, and paste by default. `.lazy` updates direction from user edits only on `change`; pair it with `v-model.lazy` if using `v-model`. Both modes follow programmatic Vue updates. `.align` opts into `text-align: start` in both the browser and SSR; it is not applied by default.
+
+When Vue passes a vnode to `getSSRProps`, the directive applies `detectDirection` to the vnode's `value` prop, then `modelValue` if `value` was not supplied, or to string children of a `<textarea>` or `contenteditable` element if neither prop was supplied. With no text or no strong character, it uses the explicit `'ltr'`/`'rtl'` binding, then `'ltr'`. The server cannot infer direction from DOM ancestors. Compiled Vue SSR templates often pass a null vnode, so the directive can only use the fallback in that case. If the initial text is known, use `useAutoDir()` and bind the result to `:dir` directly.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useAutoDir, vAutoDir } from 'vue-rtl-kit'
+
+const reply = ref('')
+const previewDir = useAutoDir(reply, 'rtl')
+</script>
+
+<template>
+  <label>Reply <textarea v-model.lazy="reply" v-auto-dir.lazy.align="'rtl'"></textarea></label>
+  <p :dir="previewDir">{{ reply }}</p>
+</template>
+```
+
+`useAutoDir(textRef: MaybeRefOrGetter<string | null | undefined>, fallback?: MaybeRefOrGetter<Direction | undefined>): ComputedRef<Direction>` computes the first-strong direction from a value, ref, or getter. The optional fallback also accepts a value, ref, or getter. If the text is `null`, `undefined`, empty, or has no strong character, the result is the fallback, defaulting to `'ltr'`. It does not read the DOM or need a plugin, so it can compute the actual direction of initial text on the server. Import it explicitly from `vue-rtl-kit` in Nuxt.
+
+Sources:
+- [v-auto-dir and useAutoDir](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-auto-dir)
+- [تحديد اتجاه الكتابة تلقائيًا](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-auto-dir)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.
@@ -586,7 +617,7 @@ Build-time controls:
 - css: true by default, injecting vue-rtl-kit/styles.css.
 - cookie: false by default; a cookie name or { name, maxAge, sameSite } enables persisting the visitor's locale/direction so SSR restores it for returning users. Unknown cookie values are ignored. The browser-only persist and persistKey options of createRtl are excluded from ModuleOptions; in Nuxt, persistence goes through this cookie option so the saved direction is already in the server-rendered HTML.
 
-Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, v-rtl, and v-digits unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
+Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, v-rtl, v-digits, and v-auto-dir unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
 
 Sources:
 - [Nuxt module](https://marwanmaher0.github.io/vue-rtl-kit/guide/nuxt-module)
@@ -633,6 +664,10 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
 يوحّد التوجيه v-digits شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال. مثلًا، تصبح قيمة رقم الطلب ٠۰٤۲ هي النص '0042'، وتبقى الأصفار في بدايته. لا يغيّر التوجيه القيمة الأولية أو النص الذي لا يزال المستخدم يركّبه بمحرّر أساليب الإدخال.
+
+لتحديد اتجاه الكتابة بحسب النص، استخدم `v-auto-dir` على حقل قابل للتحرير. إذا خلا النص من محرف قوي، يستخدم التوجيه في المتصفّح القيمة الممرّرة إليه (`'ltr'` أو `'rtl'`)، ثم اتجاه أقرب سلف يحمل قيمة صالحة لسمة `dir`، ثم `'ltr'`. ينتظر `.lazy` الحدث `change` عند تعديل المستخدم، ويضبط `.align` محاذاة النص إلى بداية السطر.
+
+على الخادم، إذا مرّرت Vue عقدة افتراضية إلى `getSSRProps`، يقرأ التوجيه النص من `value`، ثم من `modelValue` إذا غابت الأولى، ثم من محتوى `<textarea>` أو عنصر يحمل سمة `contenteditable` إذا غابت الخاصيتان وكان المحتوى سلسلة نصية. ويحدّد الاتجاه باستخدام `detectDirection`. لا يستطيع الخادم قراءة اتجاه أسلاف العنصر في DOM، لذا إذا لم يتوفّر نص أو خلا من محرف قوي، يستخدم التوجيه القيمة الممرّرة إليه (`'ltr'` أو `'rtl'`)، أو `'ltr'` في غيابها. وغالبًا ما تمرّر قوالب Vue المُترجَمة للعرض على الخادم `null` بدلًا من العقدة، فلا يتاح للتوجيه إلا الاتجاه الاحتياطي. إذا كان النص الأولي معلومًا، فاستخدم `useAutoDir()` واربط الناتج مباشرةً بـ`:dir`.
 
 لتحديد موضع نافذة منبثقة عند نهاية السطر، استخدم `useLogicalPlacement('inline-end', trigger)`. تكون النافذة على يسار زرّ الفتح في RTL وعلى يمينه في LTR. تقرأ الدالة اتجاه الزر المحسوب، وتستخدم اتجاه نطاق Vue عند غياب الزر أو أثناء العرض على الخادم. عند استخدام Floating UI، مرّر محاذاة `top` أو `bottom` المنطقية مباشرةً إذا كان اتجاه العنصر العائم هو المطلوب.
 

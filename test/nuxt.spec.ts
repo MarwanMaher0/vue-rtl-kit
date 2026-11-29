@@ -176,6 +176,9 @@ describe('built nuxt module SSR', async () => {
     expect(html).toContain('rtl|ar|right|-1|-12|1,234')
     expect(html).toContain('<bdi dir="ltr">12-05-2024</bdi>')
     expect(html).toContain('id="scoped-ltr"')
+    const reply = html.match(/<textarea\b[^>]*\bid="reply"[^>]*>/)?.[0]
+    expect(reply).toContain('dir="rtl"')
+    expect(reply).toContain('text-align:start')
     // Cross-check for the `css: false` case: the stylesheet is linked or
     // inlined when (and only when) the module includes it.
     expect(hasStylesheet(html)).toBe(true)

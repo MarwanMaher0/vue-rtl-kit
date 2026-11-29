@@ -15,6 +15,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `createDirectionState` | `(options: DirectionStateOptions) => DirectionState` | إنشاء حالة اتجاه تفاعلية مستقلة. |
 | `useDirection` | `() => DirectionContext` | الحصول على أقرب نطاق، أو المخزن الجذري، أو القيمة الاحتياطية المنفصلة. |
 | `useRtl` | `() => RtlInstance` | الحصول على المخزن الجذري؛ ويُطلق خطأً عند عدم وجود الإضافة. |
+| `useAutoDir` | `(textRef: MaybeRefOrGetter<string \| null \| undefined>, fallback?: MaybeRefOrGetter<Direction \| undefined>) => ComputedRef<Direction>` | تحسب اتجاه النص من أول محرف قوي. إذا كان النص فارغًا أو خلا من محرف قوي، تستخدم `fallback` (افتراضيًا `'ltr'`). لا تحتاج إلى DOM أو إلى تثبيت الإضافة. راجع [دليل الدالة التركيبية](/ar/guide/v-auto-dir#use-auto-dir). |
 | `useLogicalStyles` | `() => UseLogicalStylesReturn` | أدوات مساعدة للأنماط المنطقية المرتبطة بالاتجاه. |
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | أدوات تنسيق الأرقام والعملات والتواريخ والقوائم والأزمنة النسبية وصيغ الجمع المرتبطة باللغة، ومنسّقا النطاقات `formatDateRange` و`formatNumberRange`، ومعها `formatDisplayName` و`parseNumber` و`compareText` و`sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
@@ -32,8 +33,19 @@ import type { Direction } from 'vue-rtl-kit'
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
 | `digitsDirective` | `typeof vDigits` | اسم بديل لـ `vDigits`. |
+| `vAutoDir` | `v-auto-dir` أو `v-auto-dir="'rtl'"` أو `v-auto-dir.lazy.align` | يضبط اتجاه العنصر القابل للتحرير بحسب نصّه. راجع [قيمة التوجيه والمعدّلات والعرض على الخادم](#v-auto-dir). |
 
 تعرض قيم `DefineComponent` الخصائص الموثقة في [BidiText](/ar/guide/bidi-text) و[RtlProvider](/ar/guide/rtl-provider).
+
+### التوجيه v-auto-dir {#v-auto-dir}
+
+استورد `vAutoDir` من `vue-rtl-kit` لاستخدامه محليًا. تسجّل إضافة `createRtl()` التوجيه `v-auto-dir` على مستوى التطبيق ما لم تكن قيمة `registerGlobals` هي `false`.
+
+استخدمه على `<input>` أو `<textarea>` قابل للتحرير، أو على عنصر يحمل صراحةً سمة `contenteditable` بقيمة `true` أو سلسلة فارغة أو `plaintext-only`. يتجاهل التوجيه سائر العناصر في المتصفّح. يحدّد أول محرف قوي سمة `dir`؛ أمّا إذا كان النص فارغًا أو خلا من محرف قوي، فيستخدم التوجيه القيمة الاختيارية الممرّرة إليه (`'rtl'` أو `'ltr'`)، ثم أقرب سلف يحمل قيمة صالحة لسمة `dir`، ثم `'ltr'`.
+
+يُحدَّث الاتجاه افتراضيًا عند `input` و`compositionend` واللصق وعند تحديث القيمة برمجيًا عبر Vue. يحصر `.lazy` تحديثات المستخدم في الحدث `change`؛ اجمع بينه وبين `v-model.lazy` عند استخدام `v-model`. ويضبط `.align` محاذاة النص على `text-align: start` في المتصفّح وعند العرض على الخادم.
+
+على الخادم، يستخدم `getSSRProps` الدالة `detectDirection` لتحديد اتجاه النص الأولي إذا مرّرت Vue عقدة افتراضية (`vnode`). يأخذ النص من الخاصية `value`، ثم من `modelValue` إذا غابت الأولى. وإذا غابت الخاصيتان، يأخذه من محتوى `<textarea>` أو عنصر يحمل سمة `contenteditable`، بشرط أن يكون المحتوى سلسلة نصية. لا يستطيع الخادم قراءة اتجاه أسلاف العنصر في DOM، لذا إذا لم يتوفّر نص أو خلا من محرف قوي، يستخدم قيمة `'ltr'` أو `'rtl'` الممرّرة إلى التوجيه، وإلّا يستخدم `'ltr'`. غالبًا ما تمرّر قوالب Vue المُترجَمة للعرض على الخادم `null` بدلًا من العقدة، فلا يتاح للتوجيه إلا الاتجاه الاحتياطي. إذا كان النص الأولي معلومًا، فاستخدم `useAutoDir()` واربط الناتج مباشرةً بـ`:dir`. راجع [دليل تحديد اتجاه الكتابة](/ar/guide/v-auto-dir) للاطلاع على الأمثلة.
 
 ## مفاتيح الحقن
 

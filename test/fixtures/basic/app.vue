@@ -11,6 +11,7 @@ const fmt = useFormat()
     <h1>vue-rtl-kit fixture</h1>
     <p id="state">{{ dir }}|{{ locale }}|{{ startSide }}|{{ sign }}|{{ mirror(12) }}|{{ fmt.formatNumber(1234, { numberingSystem: 'latn' }) }}</p>
     <BidiText id="bidi" as="p" text="آخر تحديث 12-05-2024" />
+    <label>الرد <textarea id="reply" v-auto-dir.align="dir"></textarea></label>
     <RtlProvider id="scoped-ltr" dir="ltr" tag="section">
       <pre v-rtl:ltr>npm test</pre>
     </RtlProvider>

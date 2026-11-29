@@ -88,6 +88,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['v-digits: normalize digits in form fields', 'Accept Western, Arabic-Indic, and Persian digits in Vue form fields. Choose the digits v-model receives and preserve the caret during editing.'],
     ar: ['توحيد الأرقام في حقول الإدخال باستخدام v-digits', 'اقبل الأرقام الغربية والهندية والفارسية في حقول Vue. اختر شكل الأرقام التي تصل إلى v-model مع الحفاظ على موضع المؤشر أثناء الكتابة.'],
   },
+  'guide/v-auto-dir': {
+    en: ['v-auto-dir: automatic direction for editable text', 'Set the direction of Vue text fields from the first strong character. Choose a fallback, update on change, or opt into start alignment.'],
+    ar: ['تحديد اتجاه حقول النص باستخدام v-auto-dir', 'اضبط اتجاه حقول النص في Vue بحسب أول محرف قوي، واختر اتجاهًا احتياطيًا أو التحديث عند اعتماد التعديل أو المحاذاة إلى بداية السطر.'],
+  },
   'guide/css-utilities': {
     en: ['CSS utilities for logical RTL and LTR layouts', 'Use optional logical spacing, alignment, border, position, bidi, and directional icon utilities without swapping stylesheets when direction changes.'],
     ar: ['أدوات CSS لتخطيطات RTL وLTR المنطقية', 'استخدم أدوات اختيارية للتباعد والمحاذاة والحدود والمواضع المنطقية وعزل النص والأيقونات الاتجاهية دون تبديل ملف CSS عند تغيير الاتجاه.'],

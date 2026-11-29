@@ -30,7 +30,7 @@ const rtl = createRtl({
 createApp(App).use(rtl).mount('#app')
 ```
 
-تسجّل الإضافة المكوّنين `<BidiText>` و`<RtlProvider>` والتوجيهين `v-rtl` و[`v-digits`](/ar/guide/v-digits) على مستوى التطبيق، وتحافظ على تزامن السمتين `<html dir>` و`<html lang>` في المتصفح.
+تسجّل الإضافة المكوّنين `<BidiText>` و`<RtlProvider>` والتوجيهات `v-rtl` و[`v-digits`](/ar/guide/v-digits) و[`v-auto-dir`](/ar/guide/v-auto-dir) على مستوى التطبيق افتراضيًا، وتحافظ على تزامن السمتين `<html dir>` و`<html lang>` في المتصفح.
 
 ```vue
 <script setup lang="ts">

@@ -15,6 +15,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `createDirectionState` | `(options: DirectionStateOptions) => DirectionState` | Create standalone reactive direction state. |
 | `useDirection` | `() => DirectionContext` | Resolve the nearest scope, root store, or detached fallback. |
 | `useRtl` | `() => RtlInstance` | Resolve the root store; throws when the plugin is absent. |
+| `useAutoDir` | `(textRef: MaybeRefOrGetter<string \| null \| undefined>, fallback?: MaybeRefOrGetter<Direction \| undefined>) => ComputedRef<Direction>` | Compute direction from the first strong character. Empty or directionless text uses `fallback` (default `'ltr'`). No DOM or plugin required. See the [composable guide](/guide/v-auto-dir#use-auto-dir). |
 | `useLogicalStyles` | `() => UseLogicalStylesReturn` | Direction-bound logical style helpers. |
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | Locale-bound number, currency, date, list, relative-time, and plural formatters, the `formatDateRange` and `formatNumberRange` range formatters, plus `formatDisplayName`, `parseNumber`, `compareText`, and `sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
@@ -32,8 +33,19 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
 | `digitsDirective` | `typeof vDigits` | Alias of `vDigits`. |
+| `vAutoDir` | `v-auto-dir`, `v-auto-dir="'rtl'"`, `v-auto-dir.lazy.align` | Set an editable element's direction from its text. See [binding, modifiers, and SSR](#v-auto-dir). |
 
 The `DefineComponent` values expose the props documented under [BidiText](/guide/bidi-text#props) and [RtlProvider](/guide/rtl-provider#props).
+
+### v-auto-dir {#v-auto-dir}
+
+Import `vAutoDir` from `vue-rtl-kit` for local use. The `createRtl()` plugin registers `v-auto-dir` globally unless `registerGlobals` is `false`.
+
+Use it on an editable `<input>` or `<textarea>`, or on an element with an explicit `contenteditable` value of `true`, the empty string, or `plaintext-only`. Other elements are ignored in the browser. The first strong character sets `dir`; empty text or text with no strong character uses the optional binding (`'rtl'` or `'ltr'`), then the nearest usable ancestor `dir`, then `'ltr'`.
+
+By default, the directive follows `input`, `compositionend`, paste, and programmatic Vue updates. `.lazy` limits user-driven updates to `change`; pair with `v-model.lazy` when using `v-model`. `.align` sets `text-align: start` in both the browser and SSR.
+
+On the server, `getSSRProps` uses `detectDirection` on the initial text when Vue passes a vnode: it reads `value` if supplied, otherwise `modelValue`, otherwise string children of a `<textarea>` or `contenteditable` element. If there is no text or it has no strong character, it uses the explicit `'ltr'`/`'rtl'` binding or defaults to `'ltr'`; the server cannot resolve DOM ancestors. Compiled Vue SSR templates often pass a null vnode, so only the fallback is available to the directive. If the initial text is known, use `useAutoDir()` with `:dir` directly. See the [v-auto-dir guide](/guide/v-auto-dir) for examples.
 
 ## Injection keys
 

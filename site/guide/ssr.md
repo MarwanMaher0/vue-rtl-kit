@@ -45,6 +45,7 @@ Keep the same attrs on the client shell before hydration. The components and dir
 - `<BidiText>` and `<RtlProvider>` write their isolates and direction attributes into the server HTML.
 - `v-rtl` implements `getSSRProps`, so its attributes are in the server HTML too.
 - [`v-digits`](/guide/v-digits) acts on edits, not on initial values. It leaves a field's value unchanged on the server and when the field mounts in the browser.
+- [`v-auto-dir`](/guide/v-auto-dir#ssr) can detect direction from initial text when Vue passes a vnode to `getSSRProps`. Without a strong character or a vnode, it uses the explicit `'ltr'`/`'rtl'` binding or defaults to `'ltr'`; it cannot resolve DOM ancestors. With `.align`, it also emits `text-align: start`. Compiled Vue SSR templates often pass a null vnode. If the initial text is known, use `useAutoDir()` with `:dir` directly.
 
 ## v-rtl getSSRProps
 

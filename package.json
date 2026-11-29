@@ -119,6 +119,7 @@
     "esbuild": "^0.21.3",
     "eslint": "^9.15.0",
     "eslint-plugin-vue": "^9.31.0",
+    "happy-dom-test": "npm:happy-dom@^21.0.4",
     "jsdom": "^25.0.1",
     "nuxt": "~3.17.0",
     "playwright": "^1.65.1",

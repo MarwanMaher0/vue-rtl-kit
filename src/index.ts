@@ -10,6 +10,7 @@
  */
 
 import type { BidiText, RtlProvider } from './components'
+import type { vAutoDir } from './directives/vAutoDir'
 import type { vDigits } from './directives/vDigits'
 import type { vRtl } from './directives/vRtl'
 import type { RtlInstance } from './types'
@@ -20,6 +21,7 @@ export type { DirectionState, DirectionStateOptions } from './context'
 
 export { directionScopeKey, rtlInstanceKey } from './keys'
 
+export { useAutoDir } from './composables/useAutoDir'
 export { useDirection, useRtl } from './composables/useDirection'
 export { useLogicalStyles } from './composables/useLogicalStyles'
 export type { UseLogicalStylesReturn } from './composables/useLogicalStyles'
@@ -30,6 +32,7 @@ export { useLogicalPlacement } from './composables/useLogicalPlacement'
 
 export { BidiText, RtlProvider } from './components'
 
+export { vAutoDir } from './directives/vAutoDir'
 export { digitsDirective, vDigits } from './directives/vDigits'
 export type { DigitsDirectiveValue } from './directives/vDigits'
 export { rtlDirective, vRtl } from './directives/vRtl'
@@ -171,5 +174,7 @@ declare module 'vue' {
     vRtl: typeof vRtl
     /** `v-digits`, registered alongside `v-rtl`. */
     vDigits: typeof vDigits
+    /** `v-auto-dir`, registered alongside `v-rtl`. */
+    vAutoDir: typeof vAutoDir
   }
 }
