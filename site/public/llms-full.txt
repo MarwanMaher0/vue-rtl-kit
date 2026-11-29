@@ -40,7 +40,7 @@ const rtl = createRtl({
 createApp(App).use(rtl).mount('#app')
 ```
 
-By default, installation registers BidiText, RtlProvider, v-rtl, v-digits, and v-auto-dir globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
+By default, installation registers BidiText, RtlProvider, v-rtl, v-digits, v-auto-dir, and v-copy globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
 
 ```vue
 <script setup lang="ts">
@@ -69,7 +69,7 @@ Signature: `createRtl(options?: RtlOptions): RtlInstance`.
 - syncDocument: true by default. Keeps browser html dir and lang synchronized.
 - htmlClass: false by default. true toggles rtl/ltr classes; an object such as { rtl: 'is-rtl', ltr: 'is-ltr' } supplies custom class names.
 - numberingSystem: optional string or per-locale map for useFormat, such as { ar: 'latn' }.
-- registerGlobals: true by default. false avoids global component/directive registration in plain Vue; import components, vRtl, vDigits, and vAutoDir explicitly instead.
+- registerGlobals: true by default. false avoids global component/directive registration in plain Vue; import components, vRtl, vDigits, vAutoDir, and vCopy explicitly instead.
 - persist: false by default; 'localStorage' or 'cookie' saves the locale in the browser on every setLocale() and restores it on the next createRtl(). Browser-only: nothing is read or written at import time or on the server. A stored value is restored only when it is a configured locale (a tag in locales or one whose language subtag is listed); with no locales, any tag Intl.getCanonicalLocales accepts, restored in its canonical spelling. Unknown values fall back to defaultLocale, a pinned dir option stays pinned, and storage errors are silently ignored. The cookie is written with path=/, SameSite=Lax, a one-year max-age, and an encoded name and value. dispose() stops the writes.
 - persistKey: 'rtl-locale' by default; the localStorage item name or cookie name used by persist. The Nuxt module excludes persist and persistKey from ModuleOptions and persists through its SSR-aware cookie option instead.
 
@@ -370,6 +370,19 @@ Sources:
 - [v-auto-dir and useAutoDir](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-auto-dir)
 - [تحديد اتجاه الكتابة تلقائيًا](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-auto-dir)
 
+## Clipboard: copyText, sanitizeOnCopy, and v-copy
+
+Import copyText and sanitizeOnCopy from vue-rtl-kit. Use `await copyText(text, { mode?, html? }?)` to copy a supplied string in a user action; it resolves to true on success, false on failure. The exported CopyTextOptions type has mode?: CopyMode and html?: boolean. With html: true the helper requests both text/plain and text/html (an escaped span with the detected dir). It prefers the Clipboard API and tries document.execCommand('copy') when the API is unavailable or rejects the write. For the browser's native Copy command, sanitizeOnCopy(el, mode?) applies the mode to a selection in the element and returns a cleanup function that removes its copy listener.
+
+The modes apply to both helpers and the directive. 'strip' (default) removes Unicode bidi controls without changing the remaining text. 'keep' copies the original exactly. 'isolate' wraps the entire original string, including any existing controls, in one additional FSI (U+2068) and PDI (U+2069) pair. For input '\u2066INV-42\u2069', strip copies 'INV-42', keep copies '\u2066INV-42\u2069', and isolate copies '\u2068\u2066INV-42\u2069\u2069'.
+
+On a button, v-copy takes an optional string binding (the host's textContent when omitted). Use one of .strip, .keep, or .isolate. The host dispatches a bubbling copy-success or copy-error CustomEvent, and carries data-copied="true" for two seconds after a successful copy. Set data-copy-success and data-copy-error on the host for localized aria-live announcements.
+
+Sources:
+- [Copying bidirectional text](https://marwanmaher0.github.io/vue-rtl-kit/guide/clipboard)
+- [نسخ النص ثنائي الاتجاه إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard)
+- [Clipboard API](https://marwanmaher0.github.io/vue-rtl-kit/api#clipboard)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.
@@ -636,7 +649,7 @@ Build-time controls:
 - css: true by default, injecting vue-rtl-kit/styles.css.
 - cookie: false by default; a cookie name or { name, maxAge, sameSite } enables persisting the visitor's locale/direction so SSR restores it for returning users. Unknown cookie values are ignored. The browser-only persist and persistKey options of createRtl are excluded from ModuleOptions; in Nuxt, persistence goes through this cookie option so the saved direction is already in the server-rendered HTML.
 
-Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, v-rtl, v-digits, and v-auto-dir unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
+Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, v-rtl, v-digits, v-auto-dir, and v-copy unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
 
 Sources:
 - [Nuxt module](https://marwanmaher0.github.io/vue-rtl-kit/guide/nuxt-module)

@@ -123,7 +123,7 @@ result against the size and dependency limits below:
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
-| `{ findSearchMatches }` | 0.81 kB / ≤ 2.00 kB | `vue` |
+| `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
@@ -131,6 +131,9 @@ result against the size and dependency limits below:
 | `{ formatDisplayName }` | 0.65 kB / ≤ 2.00 kB | `vue` |
 | `{ vDigits }` | 0.99 kB / ≤ 2.00 kB | `vue` |
 | `{ vAutoDir }` | 1.27 kB / ≤ 1.50 kB | `vue` |
+
+| `{ copyText }` | 1.20 kB / ≤ 1.50 kB | `vue`, components, directives |
+| `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
@@ -158,7 +161,7 @@ createApp(App).use(rtl).mount('#app')
 ```
 
 `createRtl` keeps `<html dir>` and `<html lang>` in sync, and registers `<BidiText>`,
-`<RtlProvider>`, `v-rtl`, `v-digits`, and `v-auto-dir` globally by default. The package augments
+`<RtlProvider>`, `v-rtl`, `v-digits`, `v-auto-dir`, and `v-copy` globally by default. The package augments
 Vue's `GlobalComponents` and `GlobalDirectives`, so once a file imports `vue-rtl-kit`, `vue-tsc`
 and the Vue language tools check their props, slot props and directive values in every template
 without a per-file import. With `registerGlobals: false` they still type-check but are not
@@ -211,7 +214,7 @@ direction and there is no flash of LTR before hydration.
 
 `registerGlobals` is forwarded to the runtime store. `components: false` only turns off Nuxt's
 component auto-registration; `createRtl()` still registers `<RtlProvider>`, `<BidiText>`, `v-rtl`,
-`v-digits`, and `v-auto-dir` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
+`v-digits`, `v-auto-dir`, and `v-copy` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
 explicitly in Nuxt.
 
 Persistence is opt-in. Set `rtl.cookie` to a cookie name, or to
@@ -345,6 +348,21 @@ fallback in that case. If the initial text is known, use `useAutoDir()` and bind
 arguments accept values, refs, or getters. If the text is `null`, `undefined`, empty, or has no
 strong character, the fallback defaults to `'ltr'`. See the
 [v-auto-dir guide](./site/guide/v-auto-dir.md) for details.
+
+#### Clipboard: `v-copy`, `copyText`, and `sanitizeOnCopy`
+
+A displayed order ID can include invisible direction controls that break an exact-match lookup after pasting. Use a copy button to put the ID on the clipboard without changing its display:
+
+```vue
+<button type="button" v-copy.strip="reference"
+  data-copy-success="Order ID copied." data-copy-error="Could not copy the order ID.">
+  Copy order ID
+</button>
+```
+
+Bind a string to copy it; omit the binding to copy the host's `textContent`. `.strip` (default) removes Unicode bidi controls. `.keep` copies the original unchanged. `.isolate` wraps the original string, existing controls included, in **one additional** FSI/PDI pair. The host dispatches `copy-success` or `copy-error` (`CustomEvent`) and has `data-copied="true"` for two seconds after success. The two `data-copy-*` attributes above set its `aria-live` messages.
+
+Import `copyText` from `vue-rtl-kit` to copy a string from your own click handler: `const ok = await copyText(reference, { mode: 'strip' })`. Check `ok` before reporting success. Set `html: true` to request both `text/plain` and `text/html` (escaped text in a span with its detected direction). For a native copy selection instead, import `sanitizeOnCopy` and call `const cleanup = sanitizeOnCopy(el, 'strip')`; call `cleanup()` to remove the listener. See the [clipboard guide](./site/guide/clipboard.md) ([العربية](./site/ar/guide/clipboard.md)).
 
 ### Bidi utilities
 

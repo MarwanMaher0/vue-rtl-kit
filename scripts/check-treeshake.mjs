@@ -17,6 +17,7 @@ const COMPONENT_OR_DIRECTIVE = [
   'data-rtl-scope',
   'unicode-bidi',
   'v-digits requires',
+  'copy-success',
 ]
 
 const CASES = [
@@ -35,6 +36,8 @@ const CASES = [
   { spec: 'formatDisplayName', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vDigits', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vAutoDir', maxGzip: 1.5 * 1024 - 1, forbidVue: true },
+  { spec: 'copyText', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true },
+  { spec: 'vCopy', maxGzip: 1.5 * 1024, forbidVue: true },
   { spec: 'formatDateRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumberRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumber', forbidComponents: true, forbidCollation: true },

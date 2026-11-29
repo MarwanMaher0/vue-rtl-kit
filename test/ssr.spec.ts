@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, digitsDirective, formatOrdinal, resolvePlacement, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vDigits } from '../src'
+import { compareText, copyText, digitsDirective, formatOrdinal, resolvePlacement, sanitizeOnCopy, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vCopy, vDigits } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -100,6 +100,19 @@ describe('SSR environment', () => {
     const html = await renderToString(app)
     expect(html).toContain('dir="ltr"')
     expect(html).toContain('unicode-bidi:isolate')
+  })
+
+  it('imports the clipboard helpers without a DOM, fails a server-side copy, and renders v-copy unchanged', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(typeof sanitizeOnCopy).toBe('function')
+    await expect(copyText('طلب INV-42')).resolves.toBe(false)
+    await expect(copyText('طلب INV-42', { html: true })).resolves.toBe(false)
+
+    const app = createSSRApp({
+      render: () => withDirectives(h('button', 'نسخ'), [[vCopy, 'INV-42']]),
+    })
+    expect(await renderToString(app)).toBe('<button>نسخ</button>')
   })
 
   it('imports v-digits without a DOM and leaves the server-rendered value alone', async () => {

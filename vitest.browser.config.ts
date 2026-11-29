@@ -8,6 +8,9 @@ export default defineConfig({
     browser: {
       enabled: true,
       provider: 'playwright',
+      providerOptions: {
+        context: { permissions: ['clipboard-read', 'clipboard-write'] },
+      },
       name: 'chromium',
       headless: true,
       screenshotFailures: false,

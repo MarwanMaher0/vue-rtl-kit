@@ -21,6 +21,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [useRtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-rtl): Root store access; requires the installed plugin.
 - [RtlProvider](https://marwanmaher0.github.io/vue-rtl-kit/guide/rtl-provider): Local direction and locale scopes.
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-rtl): Element direction, optional isolation, SSR, and cleanup.
+- [Copying text](https://marwanmaher0.github.io/vue-rtl-kit/guide/clipboard): Choose which bidi controls to preserve on copy buttons and native copy selections.
 - [v-digits](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-digits): Normalize digits as users type or paste into Vue form fields.
 - [v-auto-dir and useAutoDir](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-auto-dir): Detect direction for editable fields or reactive text, with a configurable fallback.
 - [Nuxt module](https://marwanmaher0.github.io/vue-rtl-kit/guide/nuxt-module): Nuxt 3/4 setup and registration caveats.
@@ -48,6 +49,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [useRtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-rtl): الوصول إلى مخزن الجذر.
 - [RtlProvider](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/rtl-provider): نطاقات مستقلة.
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-rtl): اتجاه العنصر والعزل.
+- [النسخ إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard): اختيار محارف الاتجاه التي تبقى عند نسخ قيمة بزر أو نسخ نص محدّد من الصفحة.
 - [v-digits](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-digits): توحيد شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال.
 - [v-auto-dir وuseAutoDir](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-auto-dir): تحديد اتجاه النص في الحقول القابلة للتحرير أو استنتاجه من قيمة تفاعلية، مع إمكانية اختيار اتجاه احتياطي.
 - [وحدة Nuxt](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/nuxt-module): الإعداد والعرض على الخادم.

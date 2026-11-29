@@ -31,7 +31,7 @@ const rtl = createRtl({
 createApp(App).use(rtl).mount('#app')
 ```
 
-The plugin registers `<BidiText>`, `<RtlProvider>`, `v-rtl`, [`v-digits`](/guide/v-digits), and [`v-auto-dir`](/guide/v-auto-dir) globally by default. It also synchronizes `<html dir>` and `<html lang>` in the browser.
+The plugin registers `<BidiText>`, `<RtlProvider>`, `v-rtl`, [`v-digits`](/guide/v-digits), [`v-auto-dir`](/guide/v-auto-dir), and [`v-copy`](/guide/clipboard) globally by default. It also synchronizes `<html dir>` and `<html lang>` in the browser.
 
 ```vue
 <script setup lang="ts">

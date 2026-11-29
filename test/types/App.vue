@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import {
   compareText,
+  copyText,
+  sanitizeOnCopy,
   formatDateRange,
   formatDuration,
   formatNumberRange,
@@ -28,6 +30,7 @@ import {
 import type {
   CompareOptions,
   Direction,
+  CopyTextOptions,
   DurationInput,
   DurationStyle,
   DurationUnit,
@@ -73,6 +76,11 @@ const _truncated: string = truncateText('مُحَمَّدٌ عَبْدُ الل�
 truncateText(123, 5)
 // @ts-expect-error unit is 'grapheme' | 'word'
 truncateText('نص', 5, { unit: 'char' })
+const _copyOptions: CopyTextOptions = { mode: 'strip', html: true }
+const _copied: Promise<boolean> = copyText('رقم الطلب', _copyOptions)
+const _stop: () => void = sanitizeOnCopy(document.body, 'isolate')
+// @ts-expect-error only strip, keep and isolate are copy modes
+copyText('رقم الطلب', { mode: 'auto' })
 const _durationUnit: DurationUnit = 'hours'
 const _durationStyle: DurationStyle = 'digital'
 const _durationInput: DurationInput = { years: 1, months: 2, weeks: 3, days: 4, hours: 5, minutes: 6, seconds: 7, milliseconds: 8 }
@@ -173,6 +181,10 @@ _scrollState.offset.value = 10
   <textarea v-model.lazy="draft" v-auto-dir.align.lazy="'rtl'"></textarea>
   <!-- @vue-expect-error v-auto-dir only accepts ltr or rtl as the fallback -->
   <input v-auto-dir="'auto'">
+  <button v-copy.keep="'طلب ORD-42'" type="button">انسخ رقم الطلب</button>
+  <span v-copy>رقم الطلب</span>
+  <!-- @vue-expect-error v-copy expects a string when a value is supplied -->
+  <button v-copy="42">انسخ الرقم</button>
 
   <input v-digits type="tel">
   <textarea v-digits="{ to: 'arabext', decimal: true }"></textarea>

@@ -47,6 +47,22 @@ By default, the directive follows `input`, `compositionend`, paste, and programm
 
 On the server, `getSSRProps` uses `detectDirection` on the initial text when Vue passes a vnode: it reads `value` if supplied, otherwise `modelValue`, otherwise string children of a `<textarea>` or `contenteditable` element. If there is no text or it has no strong character, it uses the explicit `'ltr'`/`'rtl'` binding or defaults to `'ltr'`; the server cannot resolve DOM ancestors. Compiled Vue SSR templates often pass a null vnode, so only the fallback is available to the directive. If the initial text is known, use `useAutoDir()` with `:dir` directly. See the [v-auto-dir guide](/guide/v-auto-dir) for examples.
 
+| `vCopy` | `v-copy` or `v-copy="text"` | Copy a string on click. See [clipboard modes and feedback](#clipboard). |
+| `copyDirective` | `typeof vCopy` | Alias of `vCopy`. |
+
+The `DefineComponent` values expose the props documented under [BidiText](/guide/bidi-text#props) and [RtlProvider](/guide/rtl-provider#props).
+
+## Clipboard {#clipboard}
+
+| Export | Signature | Behavior |
+| --- | --- | --- |
+| `copyText` | `(text: string, options?: CopyTextOptions) => Promise<boolean>` | Resolves to `true` if copying succeeds, `false` otherwise. With `html: true`, requests both `text/plain` and `text/html` (escaped text in a direction-tagged span). |
+| `sanitizeOnCopy` | `(el: HTMLElement, mode?: CopyMode) => () => void` | Apply the mode to the plain text of a native copy selection in `el`. Call the returned function to remove the listener. |
+
+`CopyTextOptions` is `{ mode?: CopyMode; html?: boolean }`. `CopyMode` is `'strip'` (default: remove Unicode bidi controls), `'keep'` (copy the original unchanged), or `'isolate'` (wrap the original, including existing controls, in one additional FSI/PDI pair).
+
+The `v-copy` directive takes an optional string, using the host’s `textContent` if omitted. Its `.strip`, `.keep`, and `.isolate` modifiers select the same modes. The host dispatches a bubbling `CustomEvent` named `copy-success` or `copy-error`; on success it carries `data-copied="true"` for two seconds. Customize the `aria-live` messages via `data-copy-success` and `data-copy-error` on the host. See the [clipboard guide](/guide/clipboard) for examples.
+
 ## Injection keys
 
 | Export | Signature | Description |

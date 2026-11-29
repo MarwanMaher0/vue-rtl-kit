@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'jsdom',
+    // vitest only parses plain names in the docblock; custom environment files need a glob.
+    environmentMatchGlobs: [['test/{clipboard,v-copy}.spec.ts', './test/environments/happy-dom.ts']],
     globals: true,
     include: ['test/**/*.spec.ts'],
     testTimeout: 120_000,

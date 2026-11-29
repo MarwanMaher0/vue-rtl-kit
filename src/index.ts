@@ -11,6 +11,7 @@
 
 import type { BidiText, RtlProvider } from './components'
 import type { vAutoDir } from './directives/vAutoDir'
+import type { vCopy } from './directives/vCopy'
 import type { vDigits } from './directives/vDigits'
 import type { vRtl } from './directives/vRtl'
 import type { RtlInstance } from './types'
@@ -33,6 +34,7 @@ export { useLogicalPlacement } from './composables/useLogicalPlacement'
 export { BidiText, RtlProvider } from './components'
 
 export { vAutoDir } from './directives/vAutoDir'
+export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
 export type { DigitsDirectiveValue } from './directives/vDigits'
 export { rtlDirective, vRtl } from './directives/vRtl'
@@ -55,6 +57,9 @@ export {
   RLM,
 } from './bidi'
 export type { BidiRun } from './bidi'
+
+export { copyText, sanitizeOnCopy } from './clipboard'
+export type { CopyMode, CopyTextOptions } from './clipboard'
 
 export {
   logicalArrow,
@@ -159,6 +164,8 @@ export type {
   RtlOptions,
 } from './types'
 
+export type { GlobalDirectives } from 'vue'
+
 declare module 'vue' {
   interface ComponentCustomProperties {
     /** The app-level direction store installed by `createRtl()`. */
@@ -175,6 +182,8 @@ declare module 'vue' {
   interface GlobalDirectives {
     /** `v-rtl`, registered by `createRtl()` unless `registerGlobals` is `false`. */
     vRtl: typeof vRtl
+    /** `v-copy`, registered alongside `v-rtl`. */
+    vCopy: typeof vCopy
     /** `v-digits`, registered alongside `v-rtl`. */
     vDigits: typeof vDigits
     /** `v-auto-dir`, registered alongside `v-rtl`. */
