@@ -363,6 +363,25 @@ transliterateDigits('طلب رقم 4821', 'arab')
 
 `parseNumber` reads its group separator, decimal separator, and minus sign from `Intl.NumberFormat` `formatToParts()` for `locale` and `numberingSystem` (default `'en'`), cached per locale tag. It accepts Western, Arabic-Indic, and Persian digits, ignores bidi marks, isolates, and spaces, accepts `-` or U+2212 as minus and a leading `+`, and divides by 100 for a trailing `%` or `٪`. Group separators are accepted only between digits of the integer part. See [Parsing numbers](/guide/use-format#parsing-numbers) for the full rules.
 
+## Ordinal formatting {#format-ordinal}
+
+`formatOrdinal(value: number, options?: FormatOrdinalOptions): string` is a standalone, Vue-free import. It is not part of `useFormat()`.
+
+```ts
+export type OrdinalGender = 'masculine' | 'feminine'
+export type OrdinalStyle = 'words' | 'numeric'
+
+export interface FormatOrdinalOptions {
+  locale?: string          // Default: 'en'
+  gender?: OrdinalGender   // Default: 'masculine'
+  style?: OrdinalStyle     // Default: 'words'
+  definite?: boolean       // Default: true
+  numberingSystem?: string // Default: the locale's Intl numbering system
+}
+```
+
+Arabic (`ar` and `ar-*`) spells out 1–100, for example `الثاني` or `الحادية والعشرون`. In indefinite masculine forms, kasratan (`U+064D`) replaces the final `ي` in `ثانٍ` and in compounds such as `حادٍ وعشرون` and `ثانٍ وعشرون`, but not in the teens (`ثاني عشر`). Above 100, or with `style: 'numeric'`, the article marker `الـ` precedes the localized digits (`الـ ١٠١`). `gender` and `definite` affect only Arabic words. English, Persian, and Hebrew have numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` alone. For an empty or malformed locale tag, the formatter tries the base language if available, then English number formatting. The value must be a positive integer. Invalid values throw `TypeError` in development and return `''` in production. See [Formatting ordinals](/guide/format-ordinal) for examples and sources.
+
 ## Environment
 
 | Export | Signature | Description |

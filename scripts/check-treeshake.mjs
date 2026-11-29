@@ -31,6 +31,7 @@ const CASES = [
   { spec: 'truncateText', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatDuration', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'formatPlural', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'formatOrdinal', maxGzip: MAX_GZIP - 1, forbidVue: true },
   { spec: 'formatDisplayName', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vDigits', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vAutoDir', maxGzip: 1.5 * 1024 - 1, forbidVue: true },

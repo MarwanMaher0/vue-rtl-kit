@@ -559,6 +559,25 @@ Sources:
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-format)
 - [useFormat بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-format)
 
+## Ordinal formatting
+
+`formatOrdinal(value: number, options?: FormatOrdinalOptions): string` is a standalone, Vue-free export, not a `useFormat()` method. The exported options are `locale?: string` (default `'en'`), `gender?: OrdinalGender` (`'masculine'` by default or `'feminine'`), `style?: OrdinalStyle` (`'words'` by default or `'numeric'`), `definite?: boolean` (default `true`), and `numberingSystem?: string` (defaults to the locale's Intl numbering system).
+
+Arabic (`ar` and all regional tags) spells out 1–100 as Modern Standard Arabic nominative labels. The only vowel mark used is kasratan (`U+064D`) in indefinite masculine `ثانٍ` and compounds such as `حادٍ وعشرون` and `ثانٍ وعشرون`; the teens keep their `ي`. Gender and definiteness affect only Arabic words. Numeric Arabic uses the CLDR `الـ ` marker before localized digits in logical string order and is also the fallback above 100. English uses `Intl.PluralRules` ordinal categories for `st`, `nd`, `rd`, and `th`; Persian and Hebrew each have only `other`. Persian appends `ام` to the digits; Hebrew puts `ה־` before them, with no suffix. For other locales the result is just `Intl.NumberFormat` digits. `numberingSystem` overrides the digits for numeric output. For empty or malformed locale tags, the formatter tries the base language first, then English number formatting. The formatter works in SSR without DOM access; zero, negatives, fractions, `NaN`, and infinities throw `TypeError` in development and return an empty string in production.
+
+```ts
+import { formatOrdinal } from 'vue-rtl-kit'
+
+formatOrdinal(2, { locale: 'ar-SA' }) // 'الثاني'
+formatOrdinal(21, { locale: 'ar-EG', gender: 'feminine' }) // 'الحادية والعشرون'
+formatOrdinal(99, { locale: 'ar', definite: false }) // 'تاسع وتسعون'
+formatOrdinal(101, { locale: 'ar-EG', numberingSystem: 'arab' }) // 'الـ ١٠١'
+```
+
+- [Formatting ordinals and sources](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-ordinal)
+- [تنسيق الأعداد الترتيبية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-ordinal)
+- [Ordinal formatting API](https://marwanmaher0.github.io/vue-rtl-kit/api#format-ordinal)
+
 ## Locale-aware comparison and sorting
 
 Import compareText and sortByLocale from vue-rtl-kit. The standalone functions are pure, default to locale: 'en', and are not auto-imported in Nuxt. They use a bounded cache of Intl.Collator instances and retain locale-specific letter ordering rather than applying foldSearchText.
@@ -670,5 +689,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 على الخادم، إذا مرّرت Vue عقدة افتراضية إلى `getSSRProps`، يقرأ التوجيه النص من `value`، ثم من `modelValue` إذا غابت الأولى، ثم من محتوى `<textarea>` أو عنصر يحمل سمة `contenteditable` إذا غابت الخاصيتان وكان المحتوى سلسلة نصية. ويحدّد الاتجاه باستخدام `detectDirection`. لا يستطيع الخادم قراءة اتجاه أسلاف العنصر في DOM، لذا إذا لم يتوفّر نص أو خلا من محرف قوي، يستخدم التوجيه القيمة الممرّرة إليه (`'ltr'` أو `'rtl'`)، أو `'ltr'` في غيابها. وغالبًا ما تمرّر قوالب Vue المُترجَمة للعرض على الخادم `null` بدلًا من العقدة، فلا يتاح للتوجيه إلا الاتجاه الاحتياطي. إذا كان النص الأولي معلومًا، فاستخدم `useAutoDir()` واربط الناتج مباشرةً بـ`:dir`.
 
 لتحديد موضع نافذة منبثقة عند نهاية السطر، استخدم `useLogicalPlacement('inline-end', trigger)`. تكون النافذة على يسار زرّ الفتح في RTL وعلى يمينه في LTR. تقرأ الدالة اتجاه الزر المحسوب، وتستخدم اتجاه نطاق Vue عند غياب الزر أو أثناء العرض على الخادم. عند استخدام Floating UI، مرّر محاذاة `top` أو `bottom` المنطقية مباشرةً إذا كان اتجاه العنصر العائم هو المطلوب.
+
+تعيد `formatOrdinal` العدد الترتيبي بالعربية الفصحى من ١ إلى ١٠٠، مثل «الطابق الثاني» و«الخطوة الحادية والعشرون». ويمكن عرض «الـ ١٠١» بالأرقام المحلية. الدالة مستقلة عن Vue وتعمل عند التصيير على الخادم.
 
 تدعم وحدة Nuxt سمات dir وlang في العرض على الخادم. تعطيل components يوقف تسجيل Nuxt وقت البناء فقط؛ اضبط registerGlobals: false أيضًا لإيقاف التسجيل العام من إضافة التشغيل. راجع الدليل العربي لكل واجهة قبل افتراض سلوك غير موثق.

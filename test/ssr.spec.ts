@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, digitsDirective, resolvePlacement, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vDigits } from '../src'
+import { compareText, digitsDirective, formatOrdinal, resolvePlacement, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vDigits } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -148,6 +148,17 @@ describe('SSR environment', () => {
       },
     })
     expect(await renderToString(app)).toBe('<p dir="rtl">١٢٣ مرحبًا</p>')
+  })
+
+  it('renders Arabic ordinal words and the numeric fallback on the server', async () => {
+    const locale = 'ar-SA'
+    const app = createSSRApp({
+      render: () => h('ul', { lang: locale, dir: 'rtl' }, [
+        h('li', `الخطوة ${formatOrdinal(21, { locale, gender: 'feminine' })}`),
+        h('li', `الطابق ${formatOrdinal(101, { locale, numberingSystem: 'arab' })}`),
+      ]),
+    })
+    expect(await renderToString(app)).toBe('<ul lang="ar-SA" dir="rtl"><li>الخطوة الحادية والعشرون</li><li>الطابق الـ ١٠١</li></ul>')
   })
 
   it('isolates text identically on server and client', () => {

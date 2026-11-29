@@ -56,6 +56,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['useFormat: locale-aware numbers, currency, and dates', 'Format numbers, currencies, and dates with scope-aware Intl helpers, numbering-system overrides, optional isolation, and standalone format functions.'],
     ar: ['تنسيق الأرقام والعملات والتواريخ عبر useFormat', 'نسّق الأرقام والعملات والتواريخ بأدوات Intl المرتبطة بلغة النطاق مع تخصيص نظام الأرقام والعزل الاختياري ودوال التنسيق المستقلة.'],
   },
+  'guide/format-ordinal': {
+    en: ['formatOrdinal: Arabic ranks, steps, and floors', 'Spell out Arabic ordinals for ranks, steps, and floors, or use localized digits with formatOrdinal.'],
+    ar: ['تنسيق الأعداد الترتيبية عبر formatOrdinal', 'نسّق الأعداد الترتيبية للمراتب والخطوات والطوابق بالحروف العربية أو بالأرقام المحلية باستخدام formatOrdinal.'],
+  },
   'guide/bidi-text': {
     en: ['BidiText: isolate mixed-direction plain text', 'Use BidiText for simplified plain-text bidi run isolation with bdi elements or Unicode characters; learn its props, strategies, and rich-markup limits.'],
     ar: ['عزل النص العادي مختلط الاتجاهات عبر BidiText', 'استخدم BidiText لعزل مبسط لمقاطع النص العادي بعناصر bdi أو محارف Unicode، وتعرّف على خصائصه واستراتيجياته وحدوده مع الوسوم الغنية.'],

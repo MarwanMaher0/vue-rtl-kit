@@ -111,6 +111,9 @@ export type {
   RelativeTimeFormatOptions,
 } from './format'
 
+export { formatOrdinal } from './ordinal'
+export type { FormatOrdinalOptions, OrdinalGender, OrdinalStyle } from './ordinal'
+
 export { compareText, sortByLocale } from './collate'
 export type { CompareOptions } from './collate'
 

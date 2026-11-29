@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ result against the size and dependency limits below:
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
+| `{ formatOrdinal }` | 1.04 kB / < 2.00 kB | `vue` |
 | `{ formatDisplayName }` | 0.65 kB / ≤ 2.00 kB | `vue` |
 | `{ vDigits }` | 0.99 kB / ≤ 2.00 kB | `vue` |
 | `{ vAutoDir }` | 1.27 kB / ≤ 1.50 kB | `vue` |
@@ -819,6 +820,26 @@ Pair with `v-digits` on `<input>` elements in RTL forms. All three helpers are S
 [Phone numbers guide](./site/guide/phone-numbers.md) for the complete regulator table and examples.
 
 ---
+
+### Ordinal labels for ranks, steps, and floors
+
+Use the standalone `formatOrdinal(value, options?)` when you need the label itself rather than a plural category. In `ar` and all `ar-*` locales it spells out 1–100 in Modern Standard Arabic. The defaults are `locale: 'en'`, `style: 'words'`, `gender: 'masculine'`, and `definite: true`.
+
+```ts
+import { formatOrdinal } from 'vue-rtl-kit'
+
+formatOrdinal(2, { locale: 'ar-EG' }) // 'الثاني' — الطابق الثاني
+formatOrdinal(2, { locale: 'ar-EG', definite: false }) // 'ثانٍ' — طابق ثانٍ
+formatOrdinal(21, { locale: 'ar-SA', gender: 'feminine' }) // 'الحادية والعشرون' — الخطوة الحادية والعشرون
+formatOrdinal(21, { locale: 'ar-SA', definite: false }) // 'حادٍ وعشرون'
+formatOrdinal(99, { locale: 'ar', definite: false }) // 'تاسع وتسعون'
+formatOrdinal(101, { locale: 'ar-EG', numberingSystem: 'arab' }) // 'الـ ١٠١'
+formatOrdinal(102) // '102nd'
+```
+
+`style: 'numeric'` and Arabic values above 100 use localized digits and the `الـ` marker shown in the [CLDR Arabic ordinal example](https://www.unicode.org/cldr/charts/49/verify/numbers/ar.html#ar). The marker comes before the digits in the string and appears to their right in RTL text. Use `numberingSystem: 'latn'` for Western digits or `'arab'` for Arabic-Indic digits. English, Persian, and Hebrew use locale-specific numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` digits alone. `gender` and `definite` only affect Arabic words.
+
+An empty or malformed locale tag falls back to its base language if usable, then to English number formatting. The helper has no Vue dependency, works in SSR, and is not bound to `useFormat()`. It throws `TypeError` in development for values other than positive integers and returns `''` for them in production. The exported types are `FormatOrdinalOptions`, `OrdinalGender`, and `OrdinalStyle`. See the [ordinals guide](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-ordinal) or [دليل تنسيق الأعداد الترتيبية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-ordinal) for the language rules and sources.
 
 ## CSS utilities
 
