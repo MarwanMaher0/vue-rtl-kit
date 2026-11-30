@@ -13,6 +13,7 @@ import type { BidiText, RtlProvider } from './components'
 import type { vAutoDir } from './directives/vAutoDir'
 import type { vCopy } from './directives/vCopy'
 import type { vDigits } from './directives/vDigits'
+import type { vRoving } from './directives/vRoving'
 import type { vRtl } from './directives/vRtl'
 import type { RtlInstance } from './types'
 
@@ -30,6 +31,7 @@ export { useFormat } from './composables/useFormat'
 export { useInlineScroll } from './composables/useInlineScroll'
 export type { UseInlineScrollOptions, UseInlineScrollReturn } from './composables/useInlineScroll'
 export { useLogicalPlacement } from './composables/useLogicalPlacement'
+export { useRovingFocus } from './composables/useRovingFocus'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -37,6 +39,8 @@ export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
 export type { DigitsDirectiveValue } from './directives/vDigits'
+export { rovingDirective, vRoving } from './directives/vRoving'
+export type { RovingDirectiveValue } from './directives/vRoving'
 export { rtlDirective, vRtl } from './directives/vRtl'
 export type { RtlDirectiveValue } from './directives/vRtl'
 
@@ -71,6 +75,14 @@ export type { LogicalArrow, LogicalStyleOptions, StyleObject } from './logical'
 
 export { resolvePlacement, toLogicalPlacement } from './placement'
 export type { LogicalPlacement, PhysicalPlacement } from './placement'
+
+export { createRovingFocus } from './roving'
+export type {
+  RovingChangeDetail,
+  RovingFocusController,
+  RovingFocusOptions,
+  RovingOrientation,
+} from './roving'
 
 export {
   getScrollInline,
@@ -190,5 +202,7 @@ declare module 'vue' {
     vDigits: typeof vDigits
     /** `v-auto-dir`, registered alongside `v-rtl`. */
     vAutoDir: typeof vAutoDir
+    /** `v-roving`, registered alongside `v-rtl`. */
+    vRoving: typeof vRoving
   }
 }

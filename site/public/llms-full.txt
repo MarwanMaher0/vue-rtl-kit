@@ -417,6 +417,49 @@ Sources:
 - [نسخ النص ثنائي الاتجاه إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard)
 - [Clipboard API](https://marwanmaher0.github.io/vue-rtl-kit/api#clipboard)
 
+## Roving focus: createRovingFocus, useRovingFocus, and v-roving
+
+Direction-aware roving tabindex focus management for composite widgets (toolbars, tab lists, menus, and radio groups). `createRovingFocus(root, options?)` is a pure DOM helper with zero Vue imports returning `{ destroy, refresh, focus(index) }`. `useRovingFocus(containerRef, options?)` is a Vue composable that tracks reactive container refs and options and cleans up on unmount. `v-roving` (`vRoving` / `rovingDirective`) is a Vue directive registered globally by `createRtl()` as `roving` (unless `registerGlobals: false`). All three are SSR-safe.
+
+Options (`RovingFocusOptions`):
+- `selector`: CSS selector for items; defaults to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist.
+- `orientation`: `'horizontal' | 'vertical' | 'both'`, default `'horizontal'`.
+- `loop`: `boolean`, default `true`.
+- `direction`: `'ltr' | 'rtl'`, optional explicit override; by default the container's computed direction is re-read on every key press so live `dir` changes take effect immediately.
+- `skipDisabled`: `boolean`, default `true`; skips items that are `disabled`, `aria-disabled="true"`, `hidden`, `aria-hidden="true"`, `display: none`, or `visibility: hidden` (including disabled `<fieldset>` ancestors).
+- `activateOnFocus`: `boolean`, default `false`; when `true`, calls `.click()` on the focused item after moving roving focus.
+
+Behavior:
+- Maintains a single item with `tabindex="0"` and `-1` on all other items, remembering the last focused item when leaving and returning with `Tab`.
+- Routes `ArrowLeft` and `ArrowRight` through `logicalArrow` against the live direction (`ArrowLeft` moves forward in RTL, backward in LTR) when `orientation` is `'horizontal'` or `'both'`.
+- Handles `ArrowUp` and `ArrowDown` when `orientation` is `'vertical'` or `'both'`, and `Home` / `End` in all orientations.
+- Calls `preventDefault()` only for keys it actually handles; leaves `Tab`, `Ctrl`/`Alt`/`Meta` modifier combos, IME composition keys (`isComposing`, `'Process'`, `keyCode === 229`), and text inputs/textareas/selects/contenteditable elements nested inside items untouched.
+- Observes DOM mutations via `MutationObserver` to refresh `tabindex` when items are added, removed, hidden, or disabled, moving focus to the nearest remaining neighbour if the currently focused item is removed or disabled.
+- Dispatches a bubbling `roving-change` `CustomEvent<{ index: number; element: HTMLElement }>` (`RovingChangeDetail`) on the container whenever the active item changes.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRovingFocus } from 'vue-rtl-kit'
+
+const toolbar = ref<HTMLElement | null>(null)
+const { focus } = useRovingFocus(toolbar, { orientation: 'horizontal', loop: true })
+</script>
+
+<template>
+  <div ref="toolbar" role="toolbar" aria-label="أدوات التنسيق">
+    <button data-roving type="button">غامق</button>
+    <button data-roving type="button">مائل</button>
+    <button data-roving type="button">تسطير</button>
+  </div>
+</template>
+```
+
+Sources:
+- [Roving focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/roving-focus)
+- [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
+- [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.

@@ -8,6 +8,7 @@ import { createDirectionState } from './context'
 import { vAutoDir } from './directives/vAutoDir'
 import { vCopy } from './directives/vCopy'
 import { vDigits } from './directives/vDigits'
+import { vRoving } from './directives/vRoving'
 import { vRtl } from './directives/vRtl'
 import { isClient } from './env'
 import { directionScopeKey, rtlInstanceKey } from './keys'
@@ -198,6 +199,7 @@ export function createRtl(options: RtlOptions = {}): RtlInstance {
       if (!app.directive('digits')) app.directive('digits', vDigits)
       if (!app.directive('auto-dir')) app.directive('auto-dir', vAutoDir)
       if (!app.directive('copy')) app.directive('copy', vCopy)
+      if (!app.directive('roving')) app.directive('roving', vRoving)
     },
   }
 

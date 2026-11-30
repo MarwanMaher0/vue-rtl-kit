@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, copyText, digitsDirective, formatOrdinal, resolvePlacement, sanitizeOnCopy, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, vAutoDir, vCopy, vDigits } from '../src'
+import { compareText, copyText, createRovingFocus, digitsDirective, formatOrdinal, resolvePlacement, rovingDirective, sanitizeOnCopy, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, useRovingFocus, vAutoDir, vCopy, vDigits, vRoving } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -632,5 +632,40 @@ describe('formatFileSize on the server', () => {
       vi.unstubAllEnvs()
     }
     expect(() => formatFileSize(Number.NaN, { locale: 'ar' })).toThrow(TypeError)
+  })
+})
+
+describe('roving focus on the server', () => {
+  it('imports createRovingFocus, useRovingFocus, and vRoving without a DOM and renders SSR markup unchanged', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(rovingDirective).toBe(vRoving)
+
+    const ctrl = createRovingFocus(null, { orientation: 'horizontal' })
+    expect(() => {
+      ctrl.refresh()
+      ctrl.focus(0)
+      ctrl.destroy()
+    }).not.toThrow()
+
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const toolbar = ref<HTMLElement | null>(null)
+          const roving = useRovingFocus(toolbar, { orientation: 'horizontal' })
+          roving.refresh()
+          roving.focus(0)
+          roving.destroy()
+          return () => withDirectives(
+            h('div', { ref: toolbar, role: 'toolbar', dir: 'rtl' }, [
+              h('button', { 'data-roving': '' }, 'نسخ'),
+              h('button', { 'data-roving': '' }, 'لصق'),
+            ]),
+            [[vRoving]],
+          )
+        },
+      }),
+    )
+    expect(await renderToString(app)).toBe('<div role="toolbar" dir="rtl"><button data-roving>نسخ</button><button data-roving>لصق</button></div>')
   })
 })

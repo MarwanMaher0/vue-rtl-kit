@@ -20,6 +20,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | أدوات تنسيق الأرقام والعملات والتواريخ والقوائم والأزمنة النسبية وصيغ الجمع المرتبطة باللغة، ومنسّقا النطاقات `formatDateRange` و`formatNumberRange`، ومعها `formatDisplayName` و`parseNumber` و`compareText` و`sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
+| `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -49,6 +50,8 @@ import type { Direction } from 'vue-rtl-kit'
 
 | `vCopy` | `v-copy` أو `v-copy="text"` | ينسخ النص عند النقر. راجع [أوضاع النسخ وإشعاراته](#clipboard). |
 | `copyDirective` | `typeof vCopy` | اسم بديل لـ `vCopy`. |
+| `vRoving` | `v-roving` أو `v-roving="options"` | يربط التنقل المتكيّف مع الاتجاه عبر `tabindex` المتنقل بحاوٍ. يُسجَّل عامًا باسم `roving` عبر `createRtl()`. راجع [التركيز المتنقل](#roving-focus). |
+| `rovingDirective` | `typeof vRoving` | اسم بديل لـ `vRoving`. |
 
 تعرض قيم `DefineComponent` الخصائص الموثقة في [BidiText](/ar/guide/bidi-text) و[RtlProvider](/ar/guide/rtl-provider).
 
@@ -62,6 +65,42 @@ import type { Direction } from 'vue-rtl-kit'
 يأخذ النوع `CopyTextOptions` الشكل `{ mode?: CopyMode; html?: boolean }`. ويقبل `CopyMode` إحدى ثلاث قيم: `'strip'` (الافتراضية) لحذف محارف التحكم في اتجاه النص، أو `'keep'` لنسخ النص كما هو، أو `'isolate'` لإحاطة النص الأصلي بزوج إضافي واحد من محرفَي FSI وPDI دون حذف أي محارف من داخله.
 
 يقبل التوجيه `v-copy` قيمة نصية اختيارية؛ وإذا لم تمرّر قيمة، ينسخ محتوى العنصر النصي (`textContent`). تختار المعدّلات `.strip` و`.keep` و`.isolate` الأوضاع نفسها. يُطلق العنصر حدث `copy-success` عند النجاح أو `copy-error` عند الإخفاق (كلاهما من نوع `CustomEvent`)، ويحمل السمة `data-copied="true"` لمدة ثانيتين عند النجاح. لتخصيص رسائل `aria-live` التي يعلنها قارئ الشاشة، اضبط `data-copy-success` و`data-copy-error` على العنصر نفسه. تجد أمثلة في [دليل النسخ إلى الحافظة](/ar/guide/clipboard).
+
+## التركيز المتنقل {#roving-focus}
+
+تنقّل متكيّف مع الاتجاه بنمط `tabindex` المتنقل للمكوّنات المركّبة (أشرطة الأدوات وعلامات التبويب والقوائم ومجموعات أزرار الاختيار). لا تعتمد `createRovingFocus` ولا `vRoving` على Vue وقت التشغيل وهما آمنتان مع SSR. راجع [دليل التركيز المتنقل](/ar/guide/roving-focus) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `createRovingFocus` | `(root: HTMLElement \| null \| undefined, options?: RovingFocusOptions) => RovingFocusController` | ربط مستمعي التركيز المتنقل ومراقب `MutationObserver` بالعنصر `root`. تعيد `{ destroy, refresh, focus(index) }`. |
+| `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | دالة تركيبية لـ Vue تتبع تركيب العنصر والخيارات التفاعلية وتعيد دوال فارغة أثناء SSR. |
+| `vRoving` | `ObjectDirective<HTMLElement, RovingDirectiveValue>` | توجيه Vue يُسجَّل عامًا باسم `roving` عبر `createRtl()`؛ والاسم البديل `rovingDirective`. |
+
+```ts
+export type RovingOrientation = 'horizontal' | 'vertical' | 'both'
+
+export interface RovingFocusOptions {
+  selector?: string
+  orientation?: RovingOrientation
+  loop?: boolean
+  direction?: Direction
+  skipDisabled?: boolean
+  activateOnFocus?: boolean
+}
+
+export interface RovingChangeDetail {
+  index: number
+  element: HTMLElement
+}
+
+export interface RovingFocusController {
+  destroy: () => void
+  refresh: () => void
+  focus: (index: number) => void
+}
+```
+
+تُختار العناصر افتراضيًا عبر `[data-roving]`، وإذا لم توجد فعبر `[role="tab"], [role="menuitem"], [role="radio"]`. يمرّ مفتاحا `ArrowLeft` و`ArrowRight` عبر `logicalArrow` وفق اتجاه الحاوي المحسوب لحظة الضغط ما لم يُحدَّد `direction` صراحةً. ويتحرك `ArrowUp` و`ArrowDown` حين تكون `orientation` هي `'vertical'` أو `'both'`، بينما يقفز `Home` و`End` إلى أول وآخر عنصر متاح، وتُتجاهل مفاتيح `Tab` واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME وحقول الإدخال داخل العناصر. ويُطلق الحدث الصاعد `roving-change` من نوع `CustomEvent<RovingChangeDetail>` كلما تغيّر العنصر النشط.
 
 ## مفاتيح الحقن
 

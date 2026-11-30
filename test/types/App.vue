@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import {
   compareText,
   copyText,
+  createRovingFocus,
   sanitizeOnCopy,
   formatDateRange,
   formatDuration,
@@ -26,6 +27,7 @@ import {
   useInlineScroll,
   useLogicalPlacement,
   useLogicalStyles,
+  useRovingFocus,
 } from 'vue-rtl-kit'
 import type {
   CompareOptions,
@@ -44,6 +46,10 @@ import type {
   PhoneType,
   PhoneValidationResult,
   PhysicalPlacement,
+  RovingChangeDetail,
+  RovingFocusController,
+  RovingFocusOptions,
+  RovingOrientation,
   ScrollInlineEdges,
   ScrollInlineOptions,
   TruncateOptions,
@@ -164,6 +170,25 @@ sortByLocale(readonlyLabels, { key: item => item.id })
 useFormat().value.sortByLocale(readonlyLabels, { key: () => undefined })
 // @ts-expect-error offset is readonly on useInlineScroll
 _scrollState.offset.value = 10
+const _rovingOrientation: RovingOrientation = 'both'
+const _rovingOptions: RovingFocusOptions = {
+  selector: '[data-roving]',
+  orientation: _rovingOrientation,
+  loop: true,
+  direction: 'rtl',
+  skipDisabled: true,
+  activateOnFocus: false,
+}
+const _rovingCtrl: RovingFocusController = createRovingFocus(scroller.value, _rovingOptions)
+const _rovingFromRef: RovingFocusController = useRovingFocus(scroller, () => _rovingOptions)
+const _rovingDetail: RovingChangeDetail = { index: 0, element: document.body }
+_rovingCtrl.refresh()
+_rovingFromRef.focus(_rovingDetail.index)
+_rovingCtrl.destroy()
+// @ts-expect-error orientation is 'horizontal' | 'vertical' | 'both'
+createRovingFocus(scroller.value, { orientation: 'diagonal' })
+// @ts-expect-error direction is 'ltr' | 'rtl'
+useRovingFocus(scroller, { direction: 'auto' })
 </script>
 
 <template>
@@ -185,6 +210,16 @@ _scrollState.offset.value = 10
   <span v-copy>رقم الطلب</span>
   <!-- @vue-expect-error v-copy expects a string when a value is supplied -->
   <button v-copy="42">انسخ الرقم</button>
+
+  <div v-roving>
+    <button role="tab" type="button">أول</button>
+    <button role="tab" type="button">ثانٍ</button>
+  </div>
+  <div v-roving="{ orientation: 'vertical', loop: false, activateOnFocus: true }">
+    <button role="menuitem" type="button">خيار</button>
+  </div>
+  <!-- @vue-expect-error v-roving orientation only accepts horizontal, vertical, or both -->
+  <div v-roving="{ orientation: 'grid' }"></div>
 
   <input v-digits type="tel">
   <textarea v-digits="{ to: 'arabext', decimal: true }"></textarea>

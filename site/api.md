@@ -20,6 +20,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | Locale-bound number, currency, date, list, relative-time, and plural formatters, the `formatDateRange` and `formatNumberRange` range formatters, plus `formatDisplayName`, `parseNumber`, `compareText`, and `sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
+| `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -49,6 +50,8 @@ On the server, `getSSRProps` uses `detectDirection` on the initial text when Vue
 
 | `vCopy` | `v-copy` or `v-copy="text"` | Copy a string on click. See [clipboard modes and feedback](#clipboard). |
 | `copyDirective` | `typeof vCopy` | Alias of `vCopy`. |
+| `vRoving` | `v-roving` or `v-roving="options"` | Attach direction-aware roving tabindex navigation to a container. Registered globally by `createRtl()` as `roving`. See [Roving focus](#roving-focus). |
+| `rovingDirective` | `typeof vRoving` | Alias of `vRoving`. |
 
 The `DefineComponent` values expose the props documented under [BidiText](/guide/bidi-text#props) and [RtlProvider](/guide/rtl-provider#props).
 
@@ -62,6 +65,42 @@ The `DefineComponent` values expose the props documented under [BidiText](/guide
 `CopyTextOptions` is `{ mode?: CopyMode; html?: boolean }`. `CopyMode` is `'strip'` (default: remove Unicode bidi controls), `'keep'` (copy the original unchanged), or `'isolate'` (wrap the original, including existing controls, in one additional FSI/PDI pair).
 
 The `v-copy` directive takes an optional string, using the host’s `textContent` if omitted. Its `.strip`, `.keep`, and `.isolate` modifiers select the same modes. The host dispatches a bubbling `CustomEvent` named `copy-success` or `copy-error`; on success it carries `data-copied="true"` for two seconds. Customize the `aria-live` messages via `data-copy-success` and `data-copy-error` on the host. See the [clipboard guide](/guide/clipboard) for examples.
+
+## Roving focus {#roving-focus}
+
+Direction-aware roving `tabindex` navigation for composite widgets (toolbars, tab lists, menus, and radio groups). `createRovingFocus` and `vRoving` are Vue-free at runtime and SSR-safe. See the [roving focus guide](/guide/roving-focus) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `createRovingFocus` | `(root: HTMLElement \| null \| undefined, options?: RovingFocusOptions) => RovingFocusController` | Attach roving `tabindex` listeners and a `MutationObserver` to `root`. Returns `{ destroy, refresh, focus(index) }`. |
+| `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Vue composable wrapper that follows ref mount/unmount and reactive options; returns no-ops during SSR. |
+| `vRoving` | `ObjectDirective<HTMLElement, RovingDirectiveValue>` | Vue directive registered globally as `roving` by `createRtl()`; alias `rovingDirective`. |
+
+```ts
+export type RovingOrientation = 'horizontal' | 'vertical' | 'both'
+
+export interface RovingFocusOptions {
+  selector?: string
+  orientation?: RovingOrientation
+  loop?: boolean
+  direction?: Direction
+  skipDisabled?: boolean
+  activateOnFocus?: boolean
+}
+
+export interface RovingChangeDetail {
+  index: number
+  element: HTMLElement
+}
+
+export interface RovingFocusController {
+  destroy: () => void
+  refresh: () => void
+  focus: (index: number) => void
+}
+```
+
+Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist. `ArrowLeft` and `ArrowRight` route through `logicalArrow` using the container's live computed direction (re-read on every key press unless `direction` is pinned). `ArrowUp` and `ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home` and `End` jump to the first/last eligible item, and `Tab`, `Ctrl`/`Alt`/`Meta` combos, IME composition keys, and inputs nested inside items are ignored. A bubbling `roving-change` `CustomEvent<RovingChangeDetail>` is dispatched whenever the active item changes.
 
 ## Injection keys
 

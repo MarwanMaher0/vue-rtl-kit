@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 72.41 kB / ≤ 72.66 kB | 22.22 kB / ≤ 22.32 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 53.02 kB / ≤ 53.27 kB | 18.95 kB / ≤ 19.04 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 77.13 kB / ≤ 77.38 kB | 23.72 kB / ≤ 23.82 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 56.40 kB / ≤ 56.65 kB | 20.23 kB / ≤ 20.33 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -135,6 +135,8 @@ result against the size and dependency limits below:
 
 | `{ copyText }` | 1.20 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
+| `{ createRovingFocus }` | 1.42 kB / ≤ 1.50 kB | `vue`, components, directives |
+| `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
@@ -162,7 +164,7 @@ createApp(App).use(rtl).mount('#app')
 ```
 
 `createRtl` keeps `<html dir>` and `<html lang>` in sync, and registers `<BidiText>`,
-`<RtlProvider>`, `v-rtl`, `v-digits`, `v-auto-dir`, and `v-copy` globally by default. The package augments
+`<RtlProvider>`, `v-rtl`, `v-digits`, `v-auto-dir`, `v-copy`, and `v-roving` globally by default. The package augments
 Vue's `GlobalComponents` and `GlobalDirectives`, so once a file imports `vue-rtl-kit`, `vue-tsc`
 and the Vue language tools check their props, slot props and directive values in every template
 without a per-file import. With `registerGlobals: false` they still type-check but are not
@@ -215,8 +217,8 @@ direction and there is no flash of LTR before hydration.
 
 `registerGlobals` is forwarded to the runtime store. `components: false` only turns off Nuxt's
 component auto-registration; `createRtl()` still registers `<RtlProvider>`, `<BidiText>`, `v-rtl`,
-`v-digits`, `v-auto-dir`, and `v-copy` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
-explicitly in Nuxt.
+`v-digits`, `v-auto-dir`, `v-copy`, and `v-roving` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
+and `useRovingFocus` explicitly in Nuxt.
 
 Persistence is opt-in. Set `rtl.cookie` to a cookie name, or to
 `{ name, maxAge, sameSite }` (`maxAge` in seconds; defaults are the name
@@ -269,6 +271,7 @@ excluded from `ModuleOptions`.
 | `useFormat()` | `ComputedRef<BoundFormatters>` | `formatNumber` / `formatCurrency` / `formatDate` / `formatList` / `formatRelativeTime` / `formatPlural` / `formatDisplayName` / `parseNumber` bound to the current locale and numbering system, plus `compareText` / `sortByLocale` bound to the current locale; they follow `setLocale()`, and the formatters and parser also use the `numberingSystem` configured in `createRtl()`. |
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
+| `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 
 ### Components
 
@@ -364,6 +367,25 @@ A displayed order ID can include invisible direction controls that break an exac
 Bind a string to copy it; omit the binding to copy the host's `textContent`. `.strip` (default) removes Unicode bidi controls. `.keep` copies the original unchanged. `.isolate` wraps the original string, existing controls included, in **one additional** FSI/PDI pair. The host dispatches `copy-success` or `copy-error` (`CustomEvent`) and has `data-copied="true"` for two seconds after success. The two `data-copy-*` attributes above set its `aria-live` messages.
 
 Import `copyText` from `vue-rtl-kit` to copy a string from your own click handler: `const ok = await copyText(reference, { mode: 'strip' })`. Check `ok` before reporting success. Set `html: true` to request both `text/plain` and `text/html` (escaped text in a span with its detected direction). For a native copy selection instead, import `sanitizeOnCopy` and call `const cleanup = sanitizeOnCopy(el, 'strip')`; call `cleanup()` to remove the listener. See the [clipboard guide](./site/guide/clipboard.md) ([العربية](./site/ar/guide/clipboard.md)).
+
+#### Roving focus: `v-roving`, `useRovingFocus`, and `createRovingFocus`
+
+Composite widgets — toolbars, tab lists, menus, and radio groups — use a single tab stop (`tabindex="0"` on the active item, `-1` on the rest) and move focus with arrow keys. In RTL, `ArrowLeft` moves forward and `ArrowRight` moves back.
+
+```vue
+<template>
+  <div role="tablist" v-roving="{ activateOnFocus: true }" @roving-change="onTabChange">
+    <button role="tab" type="button">نظرة عامة</button>
+    <button role="tab" type="button">التفاصيل</button>
+    <button role="tab" type="button" disabled>المخزون</button>
+    <button role="tab" type="button">المراجعات</button>
+  </div>
+</template>
+```
+
+Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when none exist (or pass a custom `selector`). Options: `orientation` (`'horizontal' | 'vertical' | 'both'`, default `'horizontal'`), `loop` (`true`), `direction` (default: container's computed direction, re-read on every key press), `skipDisabled` (`true`, skips `disabled`, `aria-disabled="true"`, and hidden items), and `activateOnFocus` (`false`).
+
+`ArrowLeft`/`ArrowRight` map through `logicalArrow`, `ArrowUp`/`ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home`/`End` jump to first/last, and `Tab`, modifier combos (`Ctrl`/`Alt`/`Meta`), IME keys, and inputs nested inside an item are never hijacked. A `MutationObserver` keeps `tabindex` synchronized and moves focus to the nearest neighbour if the focused item is removed or disabled, dispatching a bubbling `roving-change` `CustomEvent` with `{ index, element }`. Use `useRovingFocus(containerRef, options)` in Vue or pure, Vue-free `createRovingFocus(root, options)` in plain DOM. See the [roving focus guide](./site/guide/roving-focus.md) ([العربية](./site/ar/guide/roving-focus.md)).
 
 ### Bidi utilities
 
