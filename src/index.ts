@@ -35,6 +35,8 @@ export { useRovingFocus } from './composables/useRovingFocus'
 export { useTypeahead } from './composables/useTypeahead'
 export { useSlug } from './composables/useSlug'
 export type { UseSlugReturn } from './composables/useSlug'
+export { useIban } from './composables/useIban'
+export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -175,6 +177,16 @@ export type {
   PhoneValidationResult,
   ValidatePhoneOptions,
 } from './phone'
+
+export { formatIban, getIbanCountries, normalizeIban, validateIban } from './iban'
+export type {
+  FormatIbanOptions,
+  IbanCountry,
+  IbanInvalidReason,
+  IbanValidationResult,
+  ValidateIbanOptions,
+} from './iban'
+
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 

@@ -50,6 +50,8 @@ const CASES = [
   { spec: 'formatNumber', forbidComponents: true, forbidCollation: true },
   { spec: 'compareText', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'sortByLocale', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'validateIban', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useIban', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'normalizePhone, validatePhone, formatPhone', maxGzip: Math.round(2.5 * 1024), forbidVue: true, forbidCollation: true },
 ]
 

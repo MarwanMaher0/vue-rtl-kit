@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
@@ -438,6 +439,43 @@ validatePhone('0020 (0)10-1234-5678', { mobileOnly: true })
 formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' })
 // '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069'
 ```
+
+## أرقام الآيبان {#iban}
+
+استورد الدوال من `vue-rtl-kit`. لا تستورد الدوال الأربع المستقلة أي شيء من Vue، وتعمل الدوال الخمس كلها دون DOM. تجد في [دليل الآيبان](/ar/guide/iban) الدول المدعومة وطول الرقم في كل دولة ومثالًا على نموذج في Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `normalizeIban` | `(raw: string) => string` | تحوّل حروف ASCII إلى حروف كبيرة والأرقام العربية الهندية والفارسية إلى أرقام ASCII، وتحذف ما عدا الحروف والأرقام. تعيد النص الموحَّد حتى قبل اكتمال الرقم. |
+| `validateIban` | `(raw: string, options?: ValidateIbanOptions) => IbanValidationResult` | تتحقق من **النص الأصلي**: ترفض المحارف غير المقبولة، وتشترط رمز دولة مدعومة ومسموح بها يليه رقما تحقق عشريان، ثم تفحص الطول المعتمد للدولة ورقمي التحقق وفق ISO 13616 باستخدام باقي القسمة على 97. |
+| `formatIban` | `(raw: string, options?: FormatIbanOptions) => string` | تقسّم النص الموحَّد إلى مجموعات من أربع خانات حتى لو لم يكتمل الرقم. تفصل بينها بمسافة افتراضيًا وتحيط الناتج بمحرفَي العزل `LRI` (`U+2066`) و`PDI` (`U+2069`). إن لم يبقَ نصّ بعد توحيده، تعيد `''` دون محارف عزل. |
+| `getIbanCountries` | `() => IbanCountry[]` | تعيد رموز الدول الإحدى والعشرين المدعومة. يمكن تقييد هذه المجموعة بخيار `countries`، ولا يمكن توسيعها. |
+| `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | تتيح النص الموحَّد والمنسّق ونتيجة التحقق من النص الأصلي في مراجع محسوبة للقراءة فقط. يقبل كل وسيط قيمة عادية أو مرجعًا تفاعليًا أو دالة تعيد قيمته. |
+
+```ts
+type IbanCountry = 'SA' | 'AE' | 'EG' | 'QA' | 'KW' | 'BH' | 'OM' | 'JO' | 'LB' | 'PS'
+  | 'IQ' | 'TN' | 'MR' | 'LY' | 'SD' | 'DE' | 'FR' | 'GB' | 'NL' | 'TR' | 'PK'
+type IbanInvalidReason = 'empty' | 'chars' | 'country' | 'length' | 'checksum'
+interface ValidateIbanOptions { countries?: readonly IbanCountry[] }
+interface FormatIbanOptions { separator?: string; isolate?: boolean }
+type UseIbanOptions = ValidateIbanOptions & FormatIbanOptions
+
+interface IbanValidationResult {
+  valid: boolean
+  iban: string // الصيغة الإلكترونية عند النجاح، وسلسلة فارغة عند الإخفاق
+  country?: IbanCountry // رمز الدولة إذا طابقت الدالة بادئة مدعومة
+  reason?: IbanInvalidReason // تكون قيمته undefined عند النجاح
+}
+interface UseIbanReturn {
+  normalized: ComputedRef<string>
+  formatted: ComputedRef<string>
+  valid: ComputedRef<boolean>
+  reason: ComputedRef<IbanInvalidReason | undefined>
+  country: ComputedRef<IbanCountry | undefined>
+}
+```
+
+تعيد `normalizeIban('sa٠٣ ۸')` النص `'SA038'`، بينما تعيد `validateIban('sa٠٣ ۸')` النتيجة `{ valid: false, iban: '', country: 'SA', reason: 'length' }`. اعتمد على الثانية لتقرير ما إذا كنت ستقبل إرسال النموذج.
 
 ## أحجام الملفات {#format-file-size}
 

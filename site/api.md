@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
@@ -438,6 +439,43 @@ validatePhone('0020 (0)10-1234-5678', { mobileOnly: true })
 formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' })
 // '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069'
 ```
+
+## IBANs {#iban}
+
+Import these helpers from `vue-rtl-kit`. The four standalone functions are Vue-free; all five exports work without the DOM. See the [IBAN guide](/guide/iban) for supported countries, lengths, and a Vue form.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `normalizeIban` | `(raw: string) => string` | Uppercase ASCII letters, convert Arabic-Indic and Persian digits to ASCII, and remove all other characters. Returns normalized text even for incomplete input. |
+| `validateIban` | `(raw: string, options?: ValidateIbanOptions) => IbanValidationResult` | Validate the **original** input: reject unexpected characters, require a supported and allowed country code followed by two decimal check digits, and check the national length and ISO 13616 MOD-97 checksum. |
+| `formatIban` | `(raw: string, options?: FormatIbanOptions) => string` | Group normalized text in fours, even for a partial IBAN. Defaults to a space separator and `LRI` (`U+2066`) … `PDI` (`U+2069`) isolation. Empty normalized text returns `''` without controls. |
+| `getIbanCountries` | `() => IbanCountry[]` | List the 21 supported country codes. `countries` can restrict but cannot extend this set. |
+| `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only computed refs for normalized text, display text, and validation of the original source. Both arguments accept plain values, refs, or getters. |
+
+```ts
+type IbanCountry = 'SA' | 'AE' | 'EG' | 'QA' | 'KW' | 'BH' | 'OM' | 'JO' | 'LB' | 'PS'
+  | 'IQ' | 'TN' | 'MR' | 'LY' | 'SD' | 'DE' | 'FR' | 'GB' | 'NL' | 'TR' | 'PK'
+type IbanInvalidReason = 'empty' | 'chars' | 'country' | 'length' | 'checksum'
+interface ValidateIbanOptions { countries?: readonly IbanCountry[] }
+interface FormatIbanOptions { separator?: string; isolate?: boolean }
+type UseIbanOptions = ValidateIbanOptions & FormatIbanOptions
+
+interface IbanValidationResult {
+  valid: boolean
+  iban: string // Canonical IBAN on success, '' on failure
+  country?: IbanCountry // When a supported prefix was matched
+  reason?: IbanInvalidReason // Undefined on success
+}
+interface UseIbanReturn {
+  normalized: ComputedRef<string>
+  formatted: ComputedRef<string>
+  valid: ComputedRef<boolean>
+  reason: ComputedRef<IbanInvalidReason | undefined>
+  country: ComputedRef<IbanCountry | undefined>
+}
+```
+
+`normalizeIban('sa٠٣ ۸')` returns `'SA038'`. In contrast, `validateIban('sa٠٣ ۸')` returns `{ valid: false, iban: '', country: 'SA', reason: 'length' }`. Only the latter tells you whether to accept a submission.
 
 ## File sizes {#format-file-size}
 

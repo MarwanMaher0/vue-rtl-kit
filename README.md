@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 82.34 kB / ≤ 82.60 kB | 25.59 kB / ≤ 25.68 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 60.09 kB / ≤ 60.34 kB | 21.79 kB / ≤ 21.89 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 84.25 kB / ≤ 84.50 kB | 26.23 kB / ≤ 26.33 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 61.70 kB / ≤ 61.95 kB | 22.38 kB / ≤ 22.48 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -144,6 +144,8 @@ result against the size and dependency limits below:
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
+| `{ validateIban }` | 0.75 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useIban }` | 0.96 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 
 ## Quickstart — Vue
@@ -277,6 +279,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 
 ### Components
@@ -958,6 +961,30 @@ formatPhone('+201012345678', { locale: 'ar', numberingSystem: 'latn', isolate: f
 
 Pair with `v-digits` on `<input>` elements in RTL forms. All three helpers are SSR-safe; see the
 [Phone numbers guide](./site/guide/phone-numbers.md) for the complete regulator table and examples.
+
+### IBANs
+
+For a bank transfer form, keep what the user typed, what you display, and what you submit separate.
+`normalizeIban` converts Arabic-Indic and Persian digits to ASCII and uppercases Latin letters,
+including in an unfinished IBAN. `formatIban` groups that text in fours and isolates it from the
+surrounding RTL sentence. Neither function validates it.
+
+```ts
+import { formatIban, normalizeIban, validateIban } from 'vue-rtl-kit'
+
+normalizeIban('sa٠٣ ۸') // 'SA038'
+formatIban('sa٠٣ ۸')    // '\u2066SA03 8\u2069'
+
+const raw = 'sa٠٣ ٨٠٠٠ ٠٠٠٠ ٦٠٨٠ ١٠١٦ ٧٥١٩'
+const result = validateIban(raw, { countries: ['SA'] })
+// { valid: true, iban: 'SA0380000000608010167519', country: 'SA' }
+```
+
+Validate the **original input**, not the normalized preview: `validateIban` rejects unexpected
+characters and checks the country, length, check digits, and MOD-97 checksum. Submit `result.iban`
+only when `result.valid` is true; on failure `iban` is `''`. `getIbanCountries()` lists the 21
+supported country codes. For a reactive field, see the [useIban guide](./site/guide/iban.md)
+([العربية](./site/ar/guide/iban.md)).
 
 ### File sizes
 

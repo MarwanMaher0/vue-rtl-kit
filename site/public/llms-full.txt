@@ -376,6 +376,31 @@ Sources:
 - [أرقام الهاتف](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/phone-numbers)
 - [Phone numbers API](https://marwanmaher0.github.io/vue-rtl-kit/api#phone)
 
+## IBAN input, validation, and display
+
+`normalizeIban(raw: string): string` folds Arabic-Indic and Persian digits to ASCII, uppercases ASCII letters and strips other characters. It preserves leading zeros and works on partial input: `normalizeIban('sa٠٣ ۸')` is `'SA038'`. Normalization is not validation.
+
+`validateIban(raw, options?)` validates the original input (`options.countries?: readonly IbanCountry[]`). It ignores whitespace (including NBSP), bidi controls, dashes, dots, soft hyphens, zero-width spaces and joiners, but rejects unexpected characters instead of silently cleaning them. It checks for a supported and allowed country code, two decimal check digits, the country's electronic length, and the ISO 13616 MOD-97 checksum. An empty countries array accepts none. The result is `{ valid, iban, country?, reason? }`: iban is canonical on success and '' on failure; country is available when matched; reason is undefined on success or 'empty', 'chars', 'country', 'length', or 'checksum' on failure. Successful validation does not establish that an account exists.
+
+`getIbanCountries()` lists 21 supported codes. Electronic lengths (counting country and check digits): SA 24, AE 23, EG 29, QA 29, KW 30, BH 22, OM 23, JO 30, LB 28, PS 29, IQ 23, TN 24, MR 27, LY 25, SD 18, DE 22, FR 27, GB 22, NL 18, TR 26, PK 24.
+
+`formatIban(raw, options?)` groups normalized characters in fours, even before the input is complete, and returns '' for empty output. `FormatIbanOptions` has two optional fields, separator (string) and isolate (boolean). The separator defaults to a space; isolate defaults to true (one U+2066 LRI … U+2069 PDI pair). Use formatted text for display, not submission.
+
+```ts
+import { formatIban, validateIban } from 'vue-rtl-kit'
+
+validateIban('sa٠٣ ٨٠٠٠ ٠٠٠٠ ٦٠٨٠ ١٠١٦ ٧٥١٩', { countries: ['SA'] })
+// { valid: true, iban: 'SA0380000000608010167519', country: 'SA' }
+formatIban('sa٠٣ ۸') // '\u2066SA03 8\u2069'
+```
+
+`useIban(source, options?)` accepts a plain value, ref, or getter for both source and options. A null or undefined source acts as empty input. `UseIbanOptions` combines `ValidateIbanOptions` (countries) and `FormatIbanOptions` (separator, isolate). `UseIbanReturn` contains five read-only computed refs: `normalized`, `formatted`, `valid`, `reason`, `country`. The last three follow validation of the original input, not the normalized preview. All five functions are SSR-safe; only the composable needs Vue.
+
+Sources:
+- [International bank account numbers](https://marwanmaher0.github.io/vue-rtl-kit/guide/iban)
+- [رقم الحساب المصرفي الدولي (الآيبان)](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/iban)
+- [IBAN API](https://marwanmaher0.github.io/vue-rtl-kit/api#iban)
+
 ## Locale-aware file sizes
 
 Upload widgets and download lists built as `(bytes / 1e6).toFixed(1) + ' MB'` keep Latin units and Western digits on Arabic pages, never change the unit with the size (a 999-byte file reads `0.0 MB`), round against the binary float instead of the decimal the reader sees, and turn a bigint byte count from the File System Access API into NaN. formatFileSize(bytes, options?) is a pure Vue-free export that scales the byte count to the largest unit whose value is at least 1 and returns the unit names, plural forms and digits from CLDR. bytes is a number or a bigint.
@@ -889,6 +914,8 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
 لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
+للتأكد من الآيبان استخدم `validateIban` على النص الذي أدخله المستخدم نفسه. عند النجاح يحتوي `iban` على الرقم متصلًا بحروف كبيرة وأرقام ASCII. أما `normalizeIban` و`formatIban` فتعملان حتى قبل اكتمال الرقم، ولا يدل ناتجهما على صحّته. تضع `formatIban` كل أربع خانات في مجموعة وتعزل الرقم من اليسار إلى اليمين داخل الجملة العربية. تربط `useIban` هذه القيم بحقل تفاعلي، وتعيد `getIbanCountries()` رموز الدول الإحدى والعشرين المدعومة.
+
 يوحّد التوجيه v-digits شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال. مثلًا، تصبح قيمة رقم الطلب ٠۰٤۲ هي النص '0042'، وتبقى الأصفار في بدايته. لا يغيّر التوجيه القيمة الأولية أو النص الذي لا يزال المستخدم يركّبه بمحرّر أساليب الإدخال.
 
 لتحديد اتجاه الكتابة بحسب النص، استخدم `v-auto-dir` على حقل قابل للتحرير. إذا خلا النص من محرف قوي، يستخدم التوجيه في المتصفّح القيمة الممرّرة إليه (`'ltr'` أو `'rtl'`)، ثم اتجاه أقرب سلف يحمل قيمة صالحة لسمة `dir`، ثم `'ltr'`. ينتظر `.lazy` الحدث `change` عند تعديل المستخدم، ويضبط `.align` محاذاة النص إلى بداية السطر.

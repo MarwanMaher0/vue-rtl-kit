@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, copyText, createRovingFocus, digitsDirective, formatOrdinal, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving } from '../src'
+import { compareText, copyText, createRovingFocus, digitsDirective, formatIban, formatOrdinal, normalizeIban, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -547,6 +547,27 @@ describe('formatDuration on the server', () => {
       vi.unstubAllEnvs()
     }
     expect(() => formatDuration(Number.NaN, { locale: 'ar' })).toThrow(TypeError)
+  })
+})
+
+describe('IBAN helpers on the server', () => {
+  it('imports the public helpers without a DOM and renders an isolated IBAN', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    const raw = 'bh٠٢ citi 0000 1077 1816 11'
+    const iban = 'BH02CITI00001077181611'
+    const display = `${LRI}BH02 CITI 0000 1077 1816 11${PDI}`
+    expect(normalizeIban(raw)).toBe(iban)
+    expect(validateIban(raw)).toEqual({ valid: true, iban, country: 'BH' })
+    expect(formatIban(raw)).toBe(display)
+
+    const app = createSSRApp({
+      setup() {
+        const field = useIban(raw)
+        return () => h('p', { dir: 'rtl', 'data-country': field.country.value }, `رقم الحساب: ${field.formatted.value}`)
+      },
+    })
+    expect(await renderToString(app)).toBe(`<p dir="rtl" data-country="BH">رقم الحساب: ${display}</p>`)
   })
 })
 

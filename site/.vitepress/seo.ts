@@ -84,6 +84,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Phone numbers: normalize, validate, and isolate', 'Normalize Arabic-Indic and Persian digits, validate mobile and fixed numbers across SA, AE, KW, QA, BH, OM, EG, and JO, and keep the plus sign on the left with LRI...PDI.'],
     ar: ['أرقام الهاتف: التطبيع والتحقق وعزل الاتجاه', 'طبّع الأرقام العربية الهندية والفارسية وتحقق من أرقام الجوال والثابت في SA وAE وKW وQA وBH وOM وEG وJO مع إبقاء علامة + على اليسار عبر LRI...PDI.'],
   },
+  'guide/iban': {
+    en: ['IBANs: validation and display in RTL forms', 'Accept Arabic-Indic and Persian digits, check IBAN lengths and MOD-97 checksums for 21 countries, and display grouped IBANs left to right with useIban.'],
+    ar: ['التحقق من الآيبان وعرضه في النماذج العربية', 'اقبل الأرقام العربية الهندية والفارسية، وتحقق من طول الآيبان وباقي القسمة على 97 في 21 دولة، واعرض مجموعاته من اليسار إلى اليمين باستخدام useIban.'],
+  },
   'guide/file-sizes': {
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],
