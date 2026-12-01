@@ -112,6 +112,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/typeahead': {
+    en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
+    ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
+  },
   'guide/css-utilities': {
     en: ['CSS utilities for logical RTL and LTR layouts', 'Use optional logical spacing, alignment, border, position, bidi, and directional icon utilities without swapping stylesheets when direction changes.'],
     ar: ['أدوات CSS لتخطيطات RTL وLTR المنطقية', 'استخدم أدوات اختيارية للتباعد والمحاذاة والحدود والمواضع المنطقية وعزل النص والأيقونات الاتجاهية دون تبديل ملف CSS عند تغيير الاتجاه.'],

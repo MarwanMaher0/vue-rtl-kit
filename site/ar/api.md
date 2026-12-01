@@ -21,6 +21,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
@@ -102,6 +103,40 @@ export interface RovingFocusController {
 ```
 
 تُختار العناصر افتراضيًا عبر `[data-roving]`، وإذا لم توجد فعبر `[role="tab"], [role="menuitem"], [role="radio"]`. يمرّ مفتاحا `ArrowLeft` و`ArrowRight` عبر `logicalArrow` وفق اتجاه الحاوي المحسوب لحظة الضغط ما لم يُحدَّد `direction` صراحةً. ويتحرك `ArrowUp` و`ArrowDown` حين تكون `orientation` هي `'vertical'` أو `'both'`، بينما يقفز `Home` و`End` إلى أول وآخر عنصر متاح، وتُتجاهل مفاتيح `Tab` واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME وحقول الإدخال داخل العناصر. ويُطلق الحدث الصاعد `roving-change` من نوع `CustomEvent<RovingChangeDetail>` كلما تغيّر العنصر النشط.
+
+## البحث بالكتابة {#typeahead}
+
+بحث بالبداية واعٍ بالعربية لقوائم الاختيار والقوائم والأشجار. لا تعتمد `createTypeahead` على Vue وهي آمنة مع SSR، بينما تكون `useTypeahead` غلافها التركيبي لـ Vue. تطوي كلتاهما المخزن المكتوب وكل عنوان عبر `foldSearchText`، فتطابق الحروف المجرّدة العناوين المشكولة وأشكال الألف والتاء المربوطة والألف المقصورة والأرقام المختلفة. راجع [دليل البحث بالكتابة](/ar/guide/typeahead) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `createTypeahead` | `(root: HTMLElement \| null \| undefined, options?: TypeaheadOptions) => TypeaheadController` | ربط مستمعي البحث بالكتابة ومراقب `MutationObserver` بالعنصر `root`. تعيد `{ destroy, refresh, reset }`. |
+| `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | دالة تركيبية لـ Vue تتبع تركيب العنصر والخيارات التفاعلية وتعيد دوال فارغة أثناء SSR. |
+
+```ts
+export interface TypeaheadOptions {
+  selector?: string
+  label?: (element: HTMLElement) => string | null | undefined
+  timeout?: number
+  skipDisabled?: boolean
+  wrap?: boolean
+  onMatch?: (detail: TypeaheadMatchDetail) => void
+}
+
+export interface TypeaheadMatchDetail {
+  index: number
+  element: HTMLElement
+  query: string
+}
+
+export interface TypeaheadController {
+  destroy: () => void
+  refresh: () => void
+  reset: () => void
+}
+```
+
+تُختار العناصر افتراضيًا عبر `[data-typeahead]`، وإذا لم توجد فعبر `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]`. يأتي العنوان من `aria-label` ثم `textContent`. يبدأ البحث بعد العنصر المركّز حاليًا ويلتف افتراضيًا، وتكرار الحرف نفسه يتنقّل بين العناصر التي تبدأ به. ويُصفَّر المخزن بعد `timeout` بالمللي ثانية (افتراضيًا `500`). ويتجاوز `skipDisabled` (افتراضيًا `true`) عناصر `disabled` و`aria-disabled="true"` و`hidden` و`aria-hidden="true"` و`display: none` و`visibility: hidden`. تنقل المحارف المطبوعة التركيز وتستدعي `preventDefault()` فقط عندما ينتقل التركيز فعليًا؛ وتُتجاهل المسافة مع مخزن فارغ والأحداث الملغاة (`defaultPrevented`) واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME (`isComposing` و`keyCode === 229`) والكتابة داخل حقول الإدخال والنص والاختيار والمحتوى القابل للتحرير المتداخلة. وتضبط المطابقة `tabindex="0"` على العنصر و`-1` على البقية، وتُطلق الحدث الصاعد `typeahead-match` من نوع `CustomEvent<TypeaheadMatchDetail>`.
 
 ## مفاتيح الحقن
 

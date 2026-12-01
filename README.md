@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 80.15 kB / ≤ 80.40 kB | 24.97 kB / ≤ 25.07 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 58.39 kB / ≤ 58.64 kB | 21.30 kB / ≤ 21.40 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 82.34 kB / ≤ 82.60 kB | 25.59 kB / ≤ 25.68 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 60.09 kB / ≤ 60.34 kB | 21.79 kB / ≤ 21.89 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, if `{ createTypeahead }` or `{ useTypeahead }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -139,6 +139,8 @@ result against the size and dependency limits below:
 | `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
 | `{ createRovingFocus }` | 1.42 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
+| `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
+| `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
@@ -274,6 +276,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 
 ### Components
@@ -389,6 +392,24 @@ Composite widgets — toolbars, tab lists, menus, and radio groups — use a sin
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when none exist (or pass a custom `selector`). Options: `orientation` (`'horizontal' | 'vertical' | 'both'`, default `'horizontal'`), `loop` (`true`), `direction` (default: container's computed direction, re-read on every key press), `skipDisabled` (`true`, skips `disabled`, `aria-disabled="true"`, and hidden items), and `activateOnFocus` (`false`).
 
 `ArrowLeft`/`ArrowRight` map through `logicalArrow`, `ArrowUp`/`ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home`/`End` jump to first/last, and `Tab`, modifier combos (`Ctrl`/`Alt`/`Meta`), IME keys, and inputs nested inside an item are never hijacked. A `MutationObserver` keeps `tabindex` synchronized and moves focus to the nearest neighbour if the focused item is removed or disabled, dispatching a bubbling `roving-change` `CustomEvent` with `{ index, element }`. Use `useRovingFocus(containerRef, options)` in Vue or pure, Vue-free `createRovingFocus(root, options)` in plain DOM. See the [roving focus guide](./site/guide/roving-focus.md) ([العربية](./site/ar/guide/roving-focus.md)).
+
+#### Typeahead: `createTypeahead` and `useTypeahead`
+
+In listboxes, menus, and trees, typing a letter should jump to the next item whose label starts with it. Stored Arabic labels carry tashkeel, alef variants, ta marbuta, alef maqsura, and Arabic-Indic digits, while users type bare letters. `createTypeahead` folds the typed buffer and every label with `foldSearchText` before a prefix comparison, so `احمد` finds `أَحْمَد`, `فاطمه` finds `فَاطِمَة`, `مصطفي` finds `مُصْطَفَى`, and `123` finds `١٢٣`.
+
+```ts
+import { createTypeahead } from 'vue-rtl-kit'
+
+const list = document.querySelector<HTMLElement>('[role="listbox"]')!
+const typeahead = createTypeahead(list, {
+  selector: '[role="option"]',
+  onMatch: ({ index, element, query }) => {
+    console.log(index, element.textContent, query)
+  },
+})
+```
+
+Options: `selector` (default `[data-typeahead]`, else `[role="option"]`, `[role="menuitem"]`, `[role="treeitem"]`, `[role="tab"]`), `label` (default `aria-label`, else `textContent`), `timeout` (`500` ms between keys before the buffer resets), `skipDisabled` (`true`; skips `disabled`, `aria-disabled`, and hidden items), `wrap` (`true`), and `onMatch`. Search starts after the focused item; repeating one character cycles through the items that start with it. Printable keys move focus and call `preventDefault()` only when a match moves it; already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), spaces with an empty buffer, and typing inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets one `tabindex="0"` and the rest to `-1`, and dispatches a bubbling `typeahead-match` `CustomEvent` with `{ index, element, query }`. A `MutationObserver` refreshes the items. Use `useTypeahead(containerRef, options)` in Vue or pure, Vue-free `createTypeahead(root, options)` in plain DOM. See the [typeahead guide](./site/guide/typeahead.md) ([العربية](./site/ar/guide/typeahead.md)).
 
 ### Bidi utilities
 

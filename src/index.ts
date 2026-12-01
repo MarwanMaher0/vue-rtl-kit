@@ -32,6 +32,7 @@ export { useInlineScroll } from './composables/useInlineScroll'
 export type { UseInlineScrollOptions, UseInlineScrollReturn } from './composables/useInlineScroll'
 export { useLogicalPlacement } from './composables/useLogicalPlacement'
 export { useRovingFocus } from './composables/useRovingFocus'
+export { useTypeahead } from './composables/useTypeahead'
 export { useSlug } from './composables/useSlug'
 export type { UseSlugReturn } from './composables/useSlug'
 
@@ -85,6 +86,13 @@ export type {
   RovingFocusOptions,
   RovingOrientation,
 } from './roving'
+
+export { createTypeahead } from './typeahead'
+export type {
+  TypeaheadController,
+  TypeaheadMatchDetail,
+  TypeaheadOptions,
+} from './typeahead'
 
 export {
   getScrollInline,

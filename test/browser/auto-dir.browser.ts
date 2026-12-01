@@ -22,6 +22,7 @@ async function expectCaretSide(field: Field, dir: Direction): Promise<void> {
   // logical start and end (the caret after typing) land visually.
   const clickFromStart = (x: number) => userEvent.click(field, {
     position: { x: dir === 'rtl' ? width - x : x, y: height / 2 },
+    timeout: 5_000,
   })
   await clickFromStart(8) // padding before the first character
   expectCaret(field, 0)
@@ -63,7 +64,7 @@ describe.each(['ltr', 'rtl'] as const)('v-auto-dir.align on a %s page in real Ch
     try {
       const field = wrapper.get(tag).element
       expect(getComputedStyle(field).direction).toBe(pageDir)
-      await userEvent.click(field)
+      await userEvent.click(field, { timeout: 5_000 })
 
       const arabic = 'مرحبا'
       await userEvent.keyboard(arabic)

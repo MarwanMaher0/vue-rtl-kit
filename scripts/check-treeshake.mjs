@@ -43,6 +43,8 @@ const CASES = [
   { spec: 'vCopy', maxGzip: 1.5 * 1024, forbidVue: true },
   { spec: 'createRovingFocus', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true },
   { spec: 'vRoving', maxGzip: 1.5 * 1024, forbidVue: true },
+  { spec: 'createTypeahead', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true },
+  { spec: 'useTypeahead', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDateRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumberRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumber', forbidComponents: true, forbidCollation: true },

@@ -4,6 +4,7 @@ import {
   compareText,
   copyText,
   createRovingFocus,
+  createTypeahead,
   sanitizeOnCopy,
   formatDateRange,
   formatDuration,
@@ -28,6 +29,7 @@ import {
   useLogicalPlacement,
   useLogicalStyles,
   useRovingFocus,
+  useTypeahead,
 } from 'vue-rtl-kit'
 import type {
   CompareOptions,
@@ -53,6 +55,9 @@ import type {
   ScrollInlineEdges,
   ScrollInlineOptions,
   TruncateOptions,
+  TypeaheadController,
+  TypeaheadMatchDetail,
+  TypeaheadOptions,
   UseInlineScrollOptions,
   UseInlineScrollReturn,
   ValidatePhoneOptions,
@@ -189,6 +194,24 @@ _rovingCtrl.destroy()
 createRovingFocus(scroller.value, { orientation: 'diagonal' })
 // @ts-expect-error direction is 'ltr' | 'rtl'
 useRovingFocus(scroller, { direction: 'auto' })
+const _typeaheadOptions: TypeaheadOptions = {
+  selector: '[data-typeahead]',
+  label: element => element.textContent,
+  timeout: 500,
+  skipDisabled: true,
+  wrap: true,
+  onMatch: (detail: TypeaheadMatchDetail) => detail.index,
+}
+const _typeaheadCtrl: TypeaheadController = createTypeahead(scroller.value, _typeaheadOptions)
+const _typeaheadFromRef: TypeaheadController = useTypeahead(scroller, () => _typeaheadOptions)
+_typeaheadCtrl.refresh()
+_typeaheadCtrl.reset()
+_typeaheadCtrl.destroy()
+_typeaheadFromRef.reset()
+// @ts-expect-error timeout is a number
+createTypeahead(scroller.value, { timeout: '500' })
+// @ts-expect-error label must return text
+createTypeahead(scroller.value, { label: element => element })
 </script>
 
 <template>

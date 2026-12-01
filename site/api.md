@@ -21,6 +21,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
@@ -102,6 +103,40 @@ export interface RovingFocusController {
 ```
 
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist. `ArrowLeft` and `ArrowRight` route through `logicalArrow` using the container's live computed direction (re-read on every key press unless `direction` is pinned). `ArrowUp` and `ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home` and `End` jump to the first/last eligible item, and `Tab`, `Ctrl`/`Alt`/`Meta` combos, IME composition keys, and inputs nested inside items are ignored. A bubbling `roving-change` `CustomEvent<RovingChangeDetail>` is dispatched whenever the active item changes.
+
+## Typeahead {#typeahead}
+
+Arabic-aware prefix typeahead for listboxes, menus, and trees. `createTypeahead` is Vue-free and SSR-safe; `useTypeahead` is its Vue composable wrapper. Both fold the typed buffer and every label with `foldSearchText`, so bare letters match vocalised labels and alef, ta marbuta, alef maqsura, and digit variants. See the [typeahead guide](/guide/typeahead) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `createTypeahead` | `(root: HTMLElement \| null \| undefined, options?: TypeaheadOptions) => TypeaheadController` | Attach prefix typeahead listeners and a `MutationObserver` to `root`. Returns `{ destroy, refresh, reset }`. |
+| `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Vue composable wrapper that follows ref mount/unmount and reactive options; returns no-ops during SSR. |
+
+```ts
+export interface TypeaheadOptions {
+  selector?: string
+  label?: (element: HTMLElement) => string | null | undefined
+  timeout?: number
+  skipDisabled?: boolean
+  wrap?: boolean
+  onMatch?: (detail: TypeaheadMatchDetail) => void
+}
+
+export interface TypeaheadMatchDetail {
+  index: number
+  element: HTMLElement
+  query: string
+}
+
+export interface TypeaheadController {
+  destroy: () => void
+  refresh: () => void
+  reset: () => void
+}
+```
+
+Items default to `[data-typeahead]`, falling back to `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]` when no `[data-typeahead]` items exist. The label defaults to `aria-label`, then `textContent`. Search starts after the currently focused item and wraps by default; repeating one character cycles through the items that start with it. The buffer resets after `timeout` milliseconds (default `500`). `skipDisabled` (default `true`) skips `disabled`, `aria-disabled="true"`, `hidden`, `aria-hidden="true"`, `display: none`, and `visibility: hidden` items. Printable keys move focus and call `preventDefault()` only when a match moves it; spaces with an empty buffer, already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), and keys typed inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets `tabindex="0"` on the item and `-1` on the rest, and dispatches a bubbling `typeahead-match` `CustomEvent<TypeaheadMatchDetail>`.
 
 ## Injection keys
 
