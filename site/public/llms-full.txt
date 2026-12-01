@@ -248,6 +248,71 @@ Sources:
 - [اختصار النص](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/truncate-text)
 - [Truncation API](https://marwanmaher0.github.io/vue-rtl-kit/api#truncate-text)
 
+## Slugs for Arabic titles: slugify and useSlug
+
+A Latin-only slug helper (`title.toLowerCase().replace(/[^a-z0-9]+/g, '-')`) drops every Arabic letter, so `مرحبا بالعالم` gives an empty slug. Keeping the letters is not enough: pasted titles carry tashkeel, tatweel, bidi controls and Arabic-Indic digits, so one title gets a different address for each way of typing it. slugify(text, options?) is a pure Vue-free export with no DOM access. It reuses stripBidiControls and transliterateDigits.
+
+Always, in both modes:
+- NFKC normalisation: presentation forms (`ﻻ`, `ﷲ`), fullwidth letters and fullwidth digits become plain characters.
+- Bidi controls, zero-width space (U+200B), word joiner (U+2060), the byte order mark (U+FEFF) and soft hyphen (U+00AD) are removed without splitting the word. ZWNJ (U+200C) and ZWJ (U+200D) separate words.
+- Every combining mark (tashkeel included) and tatweel (U+0640) are removed. The Arabic presentation forms of tashkeel (U+FC5E to U+FC63 and the tashkeel in U+FE70 to U+FE7F) are removed before NFKC, which would otherwise turn each one into a space and a mark and split the word. Apostrophes (`'`, U+2018, U+2019) are removed, so `don't` gives `dont`.
+- `آ`, `أ`, `إ` and `ٱ` become `ا`; alef maksura `ى` becomes `ي`. Teh marbuta `ة`, `ؤ`, `ئ` and `ء` are kept.
+- Whitespace, Arabic punctuation (`،` `؛` `؟` `٪`), Latin punctuation, symbols, emoji and letters of other scripts become the separator. Repeated separators collapse to one and both ends are trimmed.
+- The result contains only the allowed letters and digits and the sanitised separator, and slugify(slugify(x)) equals slugify(x) for every option set.
+- Never throws. A text that is not a string returns fallback; a number is not converted to text.
+
+SlugOptions:
+- mode: 'unicode' (default) keeps Arabic-script letters (Persian and Urdu letters included) and Latin-script letters (accented ones included). 'ascii' returns only ASCII letters and digits between separators: Arabic-script letters are written with the table below, Latin letters lose their diacritics, and Latin letters with no plain letter underneath are written with the Latin table below.
+- separator: string placed between words; default '-'. It is sanitised, so it cannot put a character into the slug that a title could not. Only `-`, `.`, `_` and `~` are kept (the punctuation RFC 3986 lists as unreserved). A separator with none of them keeps the letters and digits that slugify returns unchanged with the same options: `é` is kept in mode 'unicode' and dropped in mode 'ascii', and `X` is dropped unless lowercase is false. Characters are kept or dropped, never rewritten. A space, `%`, `/`, a line break, an emoji and letters of other scripts are always dropped. When nothing is left the separator is `-`. An empty string is kept and joins the words directly.
+- maxLength: longest result in UTF-16 code units (String.length); default 80. A longer slug is cut at the last separator that fits. A first word longer than the limit is cut inside the word, never inside a surrogate pair. Infinity removes the limit; zero, a negative number, NaN and a non-number fall back to 80; a fraction is rounded down.
+- lowercase: boolean, default true.
+- digits: 'latin' (default) writes Arabic-Indic (`٠`–`٩`) and Persian (`۰`–`۹`) digits as 0–9; 'native' keeps each digit in the script it was typed in. mode 'ascii' always writes 0–9.
+- fallback: string returned as given when the result is empty or text is not a string; default ''.
+
+The ascii tables are this library's own. They follow no published romanization standard, they are lossy (`س` and `ص` both give s) and cannot be reversed, and they write no short vowels because Arabic spelling has none (`محمد` gives mhmd). After the alef forms are folded to `ا` and `ى` to `ي`: ا a, ب b, ت t, ث th, ج j, ح h, خ kh, د d, ذ dh, ر r, ز z, س s, ش sh, ص s, ض d, ط t, ظ z, ع a, غ gh, ف f, ق q, ك k, ل l, م m, ن n, ه h, و w, ي y, ة a, ؤ w, ئ y, پ p, چ ch, ژ zh, ڤ v, ک k, گ g, ی y; ء is removed. Persian and Urdu letters are written like the Arabic letter they are a form of, not by their sound: ٹ (U+0679) t, ڈ (U+0688) d, ڑ (U+0691) r, ں (U+06BA) n, ھ (U+06BE) h, ۀ (U+06C0) h, ہ (U+06C1) h, ۂ (U+06C2) h, ۃ (U+06C3) a, ے (U+06D2) y, ۓ (U+06D3) y. Latin letters that have no decomposition: ß ss, æ ae, œ oe, ø o, ð d, þ th, ł l, đ d, ħ h, ı i; their capitals (ẞ, Æ, Œ, Ø, Ð, Þ, Ł, Đ, Ħ) give the same letters in capitals when lowercase is false, so `Æ` gives AE. Any other letter, such as a Pashto `ښ` or a Latin `ə`, becomes a separator.
+
+```ts
+import { slugify } from 'vue-rtl-kit'
+
+slugify('مَرْحَبًا بِالْعَالَم') // 'مرحبا-بالعالم'
+slugify('إصدار Vue 3.5 الجديد') // 'اصدار-vue-3-5-الجديد'
+slugify('مـحـمـد') // 'محمد'
+slugify('ﻻ إله إلا ﷲ') // 'لا-اله-الا-الله'
+slugify('أخبار ٢٠٢٤') // 'اخبار-2024'
+slugify('أخبار ٢٠٢٤', { digits: 'native' }) // 'اخبار-٢٠٢٤'
+slugify('القاهرة الجديدة', { mode: 'ascii' }) // 'alqahra-aljdyda'
+slugify('اردو زبان', { mode: 'ascii' }) // 'ardw-zban'
+slugify('Straße', { mode: 'ascii' }) // 'strasse'
+slugify('مرحبا بالعالم يا أصدقاء', { maxLength: 13 }) // 'مرحبا-بالعالم'
+slugify('مرحبا بالعالم', { separator: '_' }) // 'مرحبا_بالعالم'
+slugify('مرحبا بالعالم', { separator: ' / ' }) // 'مرحبا-بالعالم'
+slugify('Vue RTL', { separator: 'é', mode: 'ascii' }) // 'vue-rtl'
+slugify('؟؟؟', { fallback: 'untitled' }) // 'untitled'
+```
+
+useSlug(source, options?) returns { slug, setManual, reset, isManual }. source is a string, a ref or a getter (null and undefined allowed); options is SlugOptions, a ref or a getter. slug is a read-only computed ref equal to slugify(source, options) while following. setManual(value) stops following: slug becomes slugify(value, options) and no longer reads the source. reset() follows the source again. isManual is a read-only computed ref, true between setManual() and reset(). useSlug holds only refs (no watchers, lifecycle hooks or DOM access), so it is SSR-safe and works outside setup(). It is not auto-imported in Nuxt; import it from vue-rtl-kit.
+
+```ts
+import { ref } from 'vue'
+import { useSlug } from 'vue-rtl-kit'
+
+const title = ref('مرحبا بالعالم')
+const { slug, setManual, reset, isManual } = useSlug(title)
+
+slug.value // 'مرحبا-بالعالم'
+setManual('ما الجديد في Vue')
+title.value = 'عنوان آخر'
+slug.value // 'ما-الجديد-في-vue'
+isManual.value // true
+reset()
+slug.value // 'عنوان-اخر'
+```
+
+Sources:
+- [Slugs for Arabic titles](https://marwanmaher0.github.io/vue-rtl-kit/guide/slugify)
+- [الأسماء اللطيفة للعناوين العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/slugify)
+- [Slugs API](https://marwanmaher0.github.io/vue-rtl-kit/api#slugify)
+
 ## Locale-aware durations
 
 Video lengths, delivery estimates and timers built as `hours + ' ساعة و ' + minutes + ' دقيقة'` are wrong in Arabic: two hours is the dual `ساعتان` with no number, 3 to 10 take one plural (`3 ساعات`), 11 and up take the singular again (`11 ساعة`, `11 يومًا`), the conjunction `و` attaches to the next word, and the digits may be `٠١٢٣`. formatDuration(duration, options?) is a pure Vue-free export that returns those forms from Intl.DurationFormat. duration is an object of units (years, months, weeks, days, hours, minutes, seconds, milliseconds; every field optional) or a number of milliseconds.
@@ -753,6 +818,7 @@ Core types:
 - SearchOptions contains optional taMarbuta, alefMaqsura, and digits booleans (all defaulting to true); SearchMatch contains start and end UTF-16 offsets in the original string.
 - DigitsDirectiveValue is { to?: 'latn' | 'arab' | 'arabext'; decimal?: boolean } | undefined; import this type for a reactive directive binding.
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
+- SlugMode is 'unicode' | 'ascii'; SlugDigits is 'latin' | 'native'; SlugOptions contains optional mode, separator (default '-'), maxLength (default 80), lowercase (default true), digits, and fallback (default '') for slugify; UseSlugReturn contains slug (ComputedRef<string>), setManual(value), reset(), and isManual (ComputedRef<boolean>).
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
 - FileSizeStandard is 'si' | 'iec'; FormatFileSizeOptions contains optional locale, standard, maximumFractionDigits (0 to 20, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', si only), and numberingSystem for formatFileSize.
@@ -771,6 +837,7 @@ vue-rtl-kit تدير اتجاه الواجهة وتنسيق القيم، ولا 
 BidiText أداة مبسطة لعزل مقاطع النص العادي، وليس محرّكًا للنص الغني ولا تنفيذًا كاملًا لخوارزمية Unicode ثنائية الاتجاه. لا يعالج الوسوم الغنية داخل الخانة؛ استخدم text لعزل النص العادي. يظل المتصفح مسؤولًا عن التخطيط النهائي. تتكيف أدوات CSS المنطقية مع أقرب dir، وتوحّد useInlineScroll ودوال التمرير السطري إحداثيات scrollLeft الأفقي في LTR وRTL لأوضاع الكتابة الأفقية فقط، وتوحّد دوال البحث foldSearchText وmatchesSearch وfindSearchMatches الحركات والهمزات والتطويل ونقاط التشكيل العبرية والأرقام المحلية مع إرجاع نطاقات UTF-16 الأصلية للتظليل دون اشتقاق صرفي أو مطابقة ضبابية، وتختصر truncateText النصوص بعناقيد المحارف أو الكلمات دون فصل التشكيل أو متتاليات ZWJ أو الأعلام، وتحسب علامة الحذف ضمن الحد الأقصى وتبقيها في النهاية المنطقية عبر العزل الاختياري، وتنسّق useFormat الأرقام والعملات والتواريخ والقوائم والأزمنة النسبية عبر Intl، وتختار formatPlural صيغة الجمع بفئات CLDR الست للعربية (صفر، مفرد، مثنى، قليل، كثير، غير ذلك) بدل شرط `n === 1` الخاطئ، وتسمّي formatDisplayName رموز اللغات والمناطق والعملات بكلمات اللغة نفسها عبر Intl.DisplayNames فتعرض قوائم اختيار اللغات «العربية» بدل Arabic، وتقرأ parseNumber الأعداد المكتوبة بأرقام اللغة وفواصلها وتعيد NaN للنص غير الصالح.
 
 للمقارنة والفرز بحسب اللغة، استخدم `compareText` و`sortByLocale`؛ فمثلًا يتساوى `طلب ٢` و`طلب ۲` ويسبقان `طلب ١٠` افتراضيًا. تحافظ الدالتان على ترتيب الحروف بحسب اللغة دون طيّها كما في البحث، ويتبع تابعاهما في `useFormat()` لغة النطاق الحالي.
+لإنشاء الأسماء اللطيفة للروابط استخدم `slugify`؛ فمثلًا تعيد `slugify('مَرْحَبًا بِالْعَالَم')` النص `مرحبا-بالعالم`، وتعيد `slugify('أخبار ٢٠٢٤')` النص `اخبار-2024`، وتعيد `slugify('القاهرة الجديدة', { mode: 'ascii' })` النص `alqahra-aljdyda`. تحذف الدالة التشكيل والتطويل ومحارف التحكم في الاتجاه والمحارف عديمة العرض، وتوحّد أشكال الألف في ألف مجرّدة والألف المقصورة في ياء، وتُبقي التاء المربوطة، وتحوّل المسافات وعلامات الترقيم إلى فاصل واحد، وتقصّ النتيجة عند فاصل إذا تجاوزت `maxLength`. جدول الكتابة بحروف ASCII خاص بالمكتبة ولا يتبع أي معيار منشور. وتتابع `useSlug` العنوان إلى أن تُستدعى `setManual`، ثم تعود إلى متابعته بعد `reset`.
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
 لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.

@@ -14,5 +14,5 @@
   "vueCompilerOptions": {
     "strictTemplates": true
   },
-  "include": ["main.ts", "App.vue", "filesize.ts"]
+  "include": ["main.ts", "App.vue", "filesize.ts", "slug.ts"]
 }

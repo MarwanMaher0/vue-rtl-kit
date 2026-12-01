@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 77.13 kB / ≤ 77.38 kB | 23.72 kB / ≤ 23.82 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 56.40 kB / ≤ 56.65 kB | 20.23 kB / ≤ 20.33 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 80.15 kB / ≤ 80.40 kB | 24.97 kB / ≤ 25.07 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 58.39 kB / ≤ 58.64 kB | 21.30 kB / ≤ 21.40 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -125,6 +125,8 @@ result against the size and dependency limits below:
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
+| `{ slugify }` | 1.24 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
+| `{ useSlug }` | 1.37 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
@@ -217,8 +219,8 @@ direction and there is no flash of LTR before hydration.
 
 `registerGlobals` is forwarded to the runtime store. `components: false` only turns off Nuxt's
 component auto-registration; `createRtl()` still registers `<RtlProvider>`, `<BidiText>`, `v-rtl`,
-`v-digits`, `v-auto-dir`, `v-copy`, and `v-roving` globally unless `registerGlobals` is also `false`. Import `useAutoDir`
-and `useRovingFocus` explicitly in Nuxt.
+`v-digits`, `v-auto-dir`, `v-copy`, and `v-roving` globally unless `registerGlobals` is also `false`. Import `useAutoDir`,
+`useRovingFocus` and `useSlug` explicitly in Nuxt.
 
 Persistence is opt-in. Set `rtl.cookie` to a cookie name, or to
 `{ name, maxAge, sameSite }` (`maxAge` in seconds; defaults are the name
@@ -272,6 +274,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 
 ### Components
 
@@ -769,6 +772,81 @@ split, but marks and ZWJ sequences may separate; word mode cuts at the last whit
 that fits (the longest whole-word prefix) and falls back to code points for over-long words.
 `maxLength` below 1 or not an integer throws `TypeError` in development and returns the ellipsis
 string in production (isolated when requested).
+
+### Slugs
+
+A Latin-only slug helper keeps `a-z` and `0-9` and drops everything else, so `مرحبا بالعالم` gives
+an empty slug and every Arabic post lands on the same address. Keeping the letters is not enough
+either: a pasted title carries tashkeel, tatweel, bidi controls and Arabic-Indic digits, so the same
+title gets a different address for each way of typing it. `slugify` (pure, zero Vue imports)
+normalises the title first and then keeps only letters and digits:
+
+```ts
+import { slugify } from 'vue-rtl-kit'
+
+slugify('مَرْحَبًا بِالْعَالَم') // 'مرحبا-بالعالم'
+slugify('إصدار Vue 3.5 الجديد') // 'اصدار-vue-3-5-الجديد'
+slugify('مـحـمـد') // 'محمد'
+slugify('أخبار ٢٠٢٤') // 'اخبار-2024'
+slugify('أخبار ٢٠٢٤', { digits: 'native' }) // 'اخبار-٢٠٢٤'
+slugify('القاهرة الجديدة', { mode: 'ascii' }) // 'alqahra-aljdyda'
+slugify('Straße', { mode: 'ascii' }) // 'strasse'
+slugify('مرحبا بالعالم يا أصدقاء', { maxLength: 13 }) // 'مرحبا-بالعالم'
+slugify('مرحبا بالعالم', { separator: '_' }) // 'مرحبا_بالعالم'
+slugify('مرحبا بالعالم', { separator: ' / ' }) // 'مرحبا-بالعالم'
+slugify('؟؟؟', { fallback: 'untitled' }) // 'untitled'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `mode` | `'unicode'` | `'unicode'` keeps Arabic-script and Latin-script letters and digits. `'ascii'` writes Arabic-script letters and a few Latin letters (`ß`, `æ`, `ø` and others) with documented tables and drops Latin diacritics, so the result is ASCII letters and digits between separators. |
+| `separator` | `'-'` | String placed between words. It is sanitised: only `-`, `.`, `_` and `~` are kept (the punctuation RFC 3986 lists as unreserved). A separator with none of them keeps the letters and digits that `slugify` returns unchanged with the same options, so `é` is kept in `'unicode'` mode and dropped in `'ascii'` mode. When nothing is left the separator is `-`. An empty string joins the words directly. |
+| `maxLength` | `80` | Longest result in UTF-16 code units (`String.length`). Cut at the last separator that fits; a first word longer than the limit is cut inside the word, never inside a surrogate pair. `Infinity` removes the limit. |
+| `lowercase` | `true` | Lowercase cased letters. |
+| `digits` | `'latin'` | `'latin'` writes Arabic-Indic and Persian digits as `0`–`9`; `'native'` keeps each digit as typed. `mode: 'ascii'` always writes `0`–`9`. |
+| `fallback` | `''` | Returned as given when the result is empty or the input is not a string. |
+
+Every call applies NFKC (so `ﻻ` and `ﷲ` become plain letters), removes tashkeel and every other
+combining mark (the Arabic presentation forms of tashkeel such as `U+FC5E` included), tatweel (`U+0640`), bidi controls, zero-width space, word joiner, the byte order
+mark and soft hyphen, and folds `آ`, `أ`, `إ` and `ٱ` to `ا` and alef maksura `ى` to `ي`. Teh
+marbuta `ة` is kept. ZWNJ and ZWJ separate words, and so do whitespace, Arabic and Latin
+punctuation, symbols, emoji and letters of other scripts; repeated separators collapse to one and
+both ends are trimmed. The result holds only the allowed letters and digits and the sanitised
+separator, so no option can put a space, `%`, `/` or an emoji into it, and
+`slugify(slugify(x))` equals `slugify(x)`. The function never throws: a first argument that is not
+a string returns `fallback`.
+
+The `ascii` tables are this library's own. They follow no published romanization standard, they
+are lossy (`س` and `ص` both give `s`), and they write no short vowels because Arabic spelling has
+none: `محمد` gives `mhmd`. Persian and Urdu letters are written like the Arabic letter they are a
+form of: `ھ`, `ہ` and `ۀ` give `h`, `ے` gives `y`, and `ٹ`, `ڈ` and `ڑ` give `t`, `d` and `r`. Latin
+letters that have no plain letter under a diacritic are written out: `ß` gives `ss`, `æ` gives
+`ae`, `œ` gives `oe`, `ø` gives `o`, `ð` and `đ` give `d`, `þ` gives `th`, `ł` gives `l`, `ħ` gives
+`h` and `ı` gives `i`. A letter in none of the tables becomes a separator. The whole tables are in
+the [slug guide](./site/guide/slugify.md#ascii-mode).
+
+`useSlug(source, options?)` is the composable for an editor form. `slug` follows the title until
+the author edits the slug by hand:
+
+```ts
+import { ref } from 'vue'
+import { useSlug } from 'vue-rtl-kit'
+
+const title = ref('مرحبا بالعالم')
+const { slug, setManual, reset, isManual } = useSlug(title)
+
+slug.value // 'مرحبا-بالعالم'
+setManual('ما الجديد في Vue') // slug stops following the title
+title.value = 'عنوان آخر'
+slug.value // 'ما-الجديد-في-vue'
+isManual.value // true
+reset() // slug follows the title again
+slug.value // 'عنوان-اخر'
+```
+
+A manual value goes through `slugify` with the same options. `useSlug` holds only refs, so it is
+SSR-safe; import it explicitly in Nuxt. See the [slug guide](./site/guide/slugify.md)
+([العربية](./site/ar/guide/slugify.md)).
 
 ### Durations
 

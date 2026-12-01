@@ -32,6 +32,8 @@ export { useInlineScroll } from './composables/useInlineScroll'
 export type { UseInlineScrollOptions, UseInlineScrollReturn } from './composables/useInlineScroll'
 export { useLogicalPlacement } from './composables/useLogicalPlacement'
 export { useRovingFocus } from './composables/useRovingFocus'
+export { useSlug } from './composables/useSlug'
+export type { UseSlugReturn } from './composables/useSlug'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -143,6 +145,9 @@ export type { SearchMatch, SearchOptions } from './search'
 
 export { truncateText } from './truncate'
 export type { TruncateOptions } from './truncate'
+
+export { slugify } from './slug'
+export type { SlugDigits, SlugMode, SlugOptions } from './slug'
 
 export { formatDuration } from './duration'
 export type {

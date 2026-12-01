@@ -21,6 +21,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -311,6 +312,45 @@ truncateText('مرحبا بالعالم يا أصدقاء', 14, { unit: 'word' }
 truncateText('الإصدار v1.2.3 متاح الآن', 12, { unit: 'word', isolate: true }) // '\u2068الإصدار\u2026\u2069'
 truncateText('👨‍👩‍👧‍👦🇪🇬🎉🎉', 3) // '👨‍👩‍👧‍👦🇪🇬…'
 ```
+
+## Slugs {#slugify}
+
+URL slugs that keep Arabic letters. `slugify` is pure and Vue-free: it applies NFKC, removes tashkeel (its Arabic presentation forms such as `U+FC5E` included), tatweel (`U+0640`), bidi controls and zero-width characters (ZWNJ and ZWJ separate words), folds `آ`, `أ`, `إ` and `ٱ` to `ا` and `ى` to `ي`, keeps `ة`, and turns whitespace, Arabic and Latin punctuation, emoji and other scripts into one separator. The result holds only the allowed letters and digits and the sanitised separator, and `slugify(slugify(x))` equals `slugify(x)`. See [Slugs for Arabic titles](/guide/slugify) for every rule and the `ascii` tables.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `slugify` | `(text: string, options?: SlugOptions) => string` | Build a slug from a title. `mode: 'unicode'` (default) keeps Arabic-script and Latin-script letters and digits; `mode: 'ascii'` writes Arabic-script letters (Persian and Urdu letters included) with the library's own documented tables, which follow no published romanization standard, drops Latin diacritics, and writes out the Latin letters that have no plain letter underneath (`ß` gives `ss`, `æ` gives `ae`, `ø` gives `o`, `þ` gives `th`). `maxLength` (default `80`, UTF-16 code units) cuts at a separator and never inside a surrogate pair. Returns `fallback` (default `''`) when the result is empty or `text` is not a string. Never throws. |
+| `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | `slug` follows `slugify(source, options)` until `setManual(value)`, then is `slugify(value, options)` and stops reading the source; `reset()` follows again; `isManual` reports which. Holds only refs, so it is SSR-safe. Not auto-imported in Nuxt. |
+
+```ts
+import { ref } from 'vue'
+import { slugify, useSlug } from 'vue-rtl-kit'
+
+slugify('مَرْحَبًا بِالْعَالَم') // 'مرحبا-بالعالم'
+slugify('إصدار Vue 3.5 الجديد') // 'اصدار-vue-3-5-الجديد'
+slugify('أخبار ٢٠٢٤', { digits: 'native' }) // 'اخبار-٢٠٢٤'
+slugify('القاهرة الجديدة', { mode: 'ascii' }) // 'alqahra-aljdyda'
+slugify('مرحبا بالعالم يا أصدقاء', { maxLength: 13 }) // 'مرحبا-بالعالم'
+slugify('؟؟؟', { fallback: 'untitled' }) // 'untitled'
+
+const title = ref('مرحبا بالعالم')
+const { slug, setManual, reset, isManual } = useSlug(title)
+slug.value // 'مرحبا-بالعالم'
+setManual('ما الجديد في Vue')
+slug.value // 'ما-الجديد-في-vue'
+isManual.value // true
+reset()
+slug.value // 'مرحبا-بالعالم'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `mode` | `'unicode'` | `'unicode'` or `'ascii'`. |
+| `separator` | `'-'` | String placed between words. It is sanitised: only `-`, `.`, `_` and `~` are kept (the punctuation RFC 3986 lists as unreserved). A separator with none of them keeps the letters and digits that `slugify` returns unchanged with the same options, so `é` is kept in `mode: 'unicode'` and dropped in `mode: 'ascii'`. Everything else (a space, `%`, `/`, a line break, an emoji) is dropped, and when nothing is left the separator is `-`. An empty string joins the words directly. See [Separator and case](/guide/slugify#separator-and-case). |
+| `maxLength` | `80` | Longest result in UTF-16 code units; `Infinity` removes the limit, and an invalid value falls back to `80`. |
+| `lowercase` | `true` | Lowercase cased letters. |
+| `digits` | `'latin'` | `'latin'` writes `0`–`9`; `'native'` keeps Arabic-Indic and Persian digits as typed. `mode: 'ascii'` always writes `0`–`9`. |
+| `fallback` | `''` | Returned as given for an empty result or a `text` that is not a string. |
 
 ## Durations {#format-duration}
 
@@ -740,6 +780,29 @@ interface TruncateOptions {
   unit?: 'grapheme' | 'word' // default 'grapheme'
   locale?: string // BCP 47 locale for Intl.Segmenter; invalid tags fall back to the runtime default
   isolate?: boolean // default false; wrap the result in FSI ... PDI
+}
+```
+
+## Slug types
+
+```ts
+type SlugMode = 'unicode' | 'ascii'
+type SlugDigits = 'latin' | 'native'
+
+interface SlugOptions {
+  mode?: SlugMode
+  separator?: string
+  maxLength?: number
+  lowercase?: boolean
+  digits?: SlugDigits
+  fallback?: string
+}
+
+interface UseSlugReturn {
+  slug: ComputedRef<string>
+  setManual: (value: string) => void
+  reset: () => void
+  isManual: ComputedRef<boolean>
 }
 ```
 

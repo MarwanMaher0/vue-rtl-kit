@@ -9,7 +9,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { compile, createSSRApp, h } from 'vue'
+import { compile, createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
   detectDirection,
@@ -22,6 +22,8 @@ import {
 import { createRtl } from '../src/core'
 import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
+import { slugify } from '../src/slug'
+import { useSlug } from '../src/composables/useSlug'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -98,6 +100,50 @@ function documentedResults(markdown: string): DocumentedResult[] {
 
 async function evaluate(body: string, names: string[] = [], values: unknown[] = []): Promise<unknown> {
   return new AsyncFunction(...names, body)(...values)
+}
+
+interface BlockResult {
+  expression: string
+  actual: unknown
+  expected: unknown
+}
+
+/**
+ * Run one documented code block from top to bottom, so later lines see the
+ * state earlier lines left behind, and collect every `expression // → result`
+ * line as the value the expression really has next to the documented one.
+ */
+async function runDocumentedBlock(code: string, names: string[], values: unknown[]): Promise<BlockResult[]> {
+  const body = code
+    .split('\n')
+    .filter(line => !line.startsWith('import '))
+    .map((line) => {
+      const match = /^(.+?)\s+\/\/\s+→\s+(.+)$/.exec(line.trim())
+      if (!match) return line
+      return `__results.push({ expression: ${JSON.stringify(match[1])}, actual: (${match[1]}), expected: (${match[2]}) })`
+    })
+    .join('\n')
+  return await evaluate(`const __results = []\n${body}\nreturn __results`, names, values) as BlockResult[]
+}
+
+/** Every table in the text as rows of trimmed cells, without the header and delimiter rows. */
+function tables(markdown: string): string[][][] {
+  const found: string[][][] = []
+  let rows: string[][] | undefined
+  for (const line of markdown.split('\n')) {
+    if (!line.startsWith('|')) {
+      rows = undefined
+      continue
+    }
+    if (!rows) {
+      rows = []
+      found.push(rows)
+      continue
+    }
+    if (/^\|\s*-/.test(line)) continue
+    rows.push(line.split('|').slice(1, -1).map(cell => cell.trim()))
+  }
+  return found
 }
 
 describe('site guide examples', () => {
@@ -185,8 +231,68 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented slugify and useSlug result', async () => {
+    const markdown = await readSite('guide/slugify.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(block, ['slugify', 'useSlug', 'ref'], [slugify, useSlug, ref]))
+    }
+
+    expect(blocks).toHaveLength(14)
+    expect(results).toHaveLength(63)
+    expect(results.filter(result => result.expression.startsWith('slugify(')).length).toBeGreaterThanOrEqual(40)
+    expect(results.filter(result => result.expression === 'slug.value')).toHaveLength(5)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('documents the ascii tables that slugify uses, in both languages', async () => {
+    const english = tables(section(await readSite('guide/slugify.md'), 'ASCII mode'))
+    const arabic = tables(section(await readSite('ar/guide/slugify.md'), 'وضع ASCII'))
+    const removed: Record<string, string> = { 'removed': '', 'يُحذف': '' }
+    const plain = (cell: string): string => removed[cell] ?? cell.replace(/`/g, '')
+    const read = (rows: string[][]): string[][] => rows.map(row => row.map(plain))
+    const ascii = { mode: 'ascii' } as const
+
+    expect(english.map(rows => rows.length)).toEqual([37, 18, 10])
+    expect(arabic.map(read)).toEqual(english.map(read))
+    const [arabicLetters, otherLetters, latinLetters] = english.map(read) as [string[][], string[][], string[][]]
+
+    for (const [letter, output] of arabicLetters) {
+      expect({ letter, output: slugify(letter!, ascii) }).toEqual({ letter, output })
+    }
+    for (const [letter, codePoint, output] of otherLetters) {
+      expect({ letter, codePoint: `U+${letter!.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` }).toEqual({ letter, codePoint })
+      expect({ letter, output: slugify(letter!, ascii) }).toEqual({ letter, output })
+    }
+    for (const [letter, output, capital, capitals] of latinLetters) {
+      expect({ letter, output: slugify(letter!, ascii) }).toEqual({ letter, output })
+      expect({ capital, output: slugify(capital!, ascii) }).toEqual({ capital, output })
+      expect({ capital, output: slugify(capital!, { ...ascii, lowercase: false }) }).toEqual({ capital, output: capitals })
+    }
+
+    // Every other Arabic letter is a separator, so the page lists all that have an output.
+    // Tatweel is removed in both modes, and four letters are split by NFKC before the table.
+    const listed = new Set([...arabicLetters, ...otherLetters].map(row => row[0]))
+    for (let code = 0x0621; code <= 0x06D5; code++) {
+      const letter = String.fromCharCode(code)
+      if (!/\p{L}/u.test(letter) || listed.has(letter) || letter === '\u0640' || letter.normalize('NFKC') !== letter) continue
+      expect({ letter, output: slugify(`a${letter}b`, ascii) }).toEqual({ letter, output: 'a-b' })
+    }
+
+    // The same for Latin: a letter that has no decomposition and is in no table is a separator.
+    const latin = new Set(latinLetters.flatMap(row => [row[0], row[2]]))
+    for (let code = 0x00C0; code <= 0x024F; code++) {
+      const letter = String.fromCharCode(code)
+      if (!/\p{L}/u.test(letter) || latin.has(letter) || letter.normalize('NFKD') !== letter) continue
+      expect({ letter, output: slugify(`a${letter}b`, ascii) }).toEqual({ letter, output: 'a-b' })
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, copyText, createRovingFocus, digitsDirective, formatOrdinal, resolvePlacement, rovingDirective, sanitizeOnCopy, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, useRovingFocus, vAutoDir, vCopy, vDigits, vRoving } from '../src'
+import { compareText, copyText, createRovingFocus, digitsDirective, formatOrdinal, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAutoDir, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -667,5 +667,46 @@ describe('roving focus on the server', () => {
       }),
     )
     expect(await renderToString(app)).toBe('<div role="toolbar" dir="rtl"><button data-roving>نسخ</button><button data-roving>لصق</button></div>')
+  })
+})
+
+describe('slugify and useSlug on the server', () => {
+  it('imports slugify and useSlug and builds slugs with no window or document', () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(slugify('مَرْحَبًا بِالْعَالَم')).toBe('مرحبا-بالعالم')
+    expect(slugify('إصدار Vue 3.5 الجديد')).toBe('اصدار-vue-3-5-الجديد')
+    expect(slugify('أخبار ٢٠٢٤ و۱۴۰۳', { digits: 'native' })).toBe('اخبار-٢٠٢٤-و۱۴۰۳')
+    expect(slugify('القاهرة الجديدة', { mode: 'ascii' })).toBe('alqahra-aljdyda')
+    expect(slugify(undefined as unknown as string, { fallback: 'untitled' })).toBe('untitled')
+
+    const title = ref('مرحبا بالعالم')
+    const { slug, setManual, reset, isManual } = useSlug(title)
+    expect(slug.value).toBe('مرحبا-بالعالم')
+    setManual('يدوي')
+    title.value = 'عنوان آخر'
+    expect([slug.value, isManual.value]).toEqual(['يدوي', true])
+    reset()
+    expect([slug.value, isManual.value]).toEqual(['عنوان-اخر', false])
+  })
+
+  it('renders a followed slug and a manual slug into server HTML', async () => {
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const title = ref('تعلّم Vue في ٣٠ يومًا')
+          const followed = useSlug(title)
+          const manual = useSlug(title, { mode: 'ascii' })
+          manual.setManual('دليل المبتدئين')
+          return () => h('article', [
+            h('a', { href: `/posts/${followed.slug.value}` }, title.value),
+            h('code', { 'data-manual': String(manual.isManual.value) }, manual.slug.value),
+          ])
+        },
+      }),
+    )
+    expect(await renderToString(app)).toBe(
+      '<article><a href="/posts/تعلم-vue-في-30-يوما">تعلّم Vue في ٣٠ يومًا</a><code data-manual="true">dlyl-almbtdyyn</code></article>',
+    )
   })
 })

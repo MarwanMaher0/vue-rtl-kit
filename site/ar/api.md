@@ -21,6 +21,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -311,6 +312,45 @@ truncateText('مرحبا بالعالم يا أصدقاء', 14, { unit: 'word' }
 truncateText('الإصدار v1.2.3 متاح الآن', 12, { unit: 'word', isolate: true }) // '\u2068الإصدار\u2026\u2069'
 truncateText('👨‍👩‍👧‍👦🇪🇬🎉🎉', 3) // '👨‍👩‍👧‍👦🇪🇬…'
 ```
+
+## الأسماء اللطيفة {#slugify}
+
+أسماء لطيفة للروابط تحتفظ بالحروف العربية. `slugify` دالة نقية دون أي استيراد من Vue: تطبّق تطبيع NFKC، وتحذف التشكيل (ومنه أشكال العرض الخاصة به مثل `U+FC5E`) والتطويل (`U+0640`) ومحارف التحكم في الاتجاه والمحارف عديمة العرض (أما ZWNJ وZWJ فيفصلان بين الكلمات)، وتوحّد `آ` و`أ` و`إ` و`ٱ` في `ا` و`ى` في `ي`، وتُبقي `ة`، وتحوّل المسافات البيضاء وعلامات الترقيم العربية واللاتينية والرموز التعبيرية وحروف الكتابات الأخرى إلى فاصل واحد. لا تحتوي النتيجة إلا على الحروف والأرقام المسموح بها والفاصل بعد تنقيته، و`slugify(slugify(x))` تساوي `slugify(x)`. راجع [الأسماء اللطيفة للعناوين العربية](/ar/guide/slugify) للاطلاع على كل قاعدة وعلى جداول `ascii`.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `slugify` | `(text: string, options?: SlugOptions) => string` | بناء اسم لطيف من عنوان. الوضع `mode: 'unicode'` (الافتراضي) يُبقي حروف الكتابتين العربية واللاتينية والأرقام؛ والوضع `mode: 'ascii'` يكتب حروف الكتابة العربية (ومنها الحروف الفارسية والأردية) بجداول موثّقة خاصة بالمكتبة لا تتبع أي معيار منشور لكتابة العربية بالحروف اللاتينية، ويحذف علامات الحروف اللاتينية، ويكتب الحروف اللاتينية التي لا حرف مجرّدًا تحتها بحروفها (`ß` تعطي `ss`، و`æ` تعطي `ae`، و`ø` تعطي `o`، و`þ` تعطي `th`). يقصّ `maxLength` (الافتراضي `80` بوحدات ترميز UTF-16) عند فاصل، ولا يقصّ أبدًا داخل زوج وكلاء. تعيد `fallback` (الافتراضي `''`) إذا كانت النتيجة فارغة أو لم يكن `text` سلسلة نصية. لا ترمي استثناءً أبدًا. |
+| `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | يتابع `slug` القيمة `slugify(source, options)` إلى أن تُستدعى `setManual(value)`، فيصير `slugify(value, options)` ولا يقرأ المصدر بعدها؛ وتعيد `reset()` المتابعة؛ ويبيّن `isManual` أي الحالتين قائمة. لا تحمل إلا مراجع تفاعلية، فهي آمنة مع SSR. ولا تُستورد تلقائيًا في Nuxt. |
+
+```ts
+import { ref } from 'vue'
+import { slugify, useSlug } from 'vue-rtl-kit'
+
+slugify('مَرْحَبًا بِالْعَالَم') // 'مرحبا-بالعالم'
+slugify('إصدار Vue 3.5 الجديد') // 'اصدار-vue-3-5-الجديد'
+slugify('أخبار ٢٠٢٤', { digits: 'native' }) // 'اخبار-٢٠٢٤'
+slugify('القاهرة الجديدة', { mode: 'ascii' }) // 'alqahra-aljdyda'
+slugify('مرحبا بالعالم يا أصدقاء', { maxLength: 13 }) // 'مرحبا-بالعالم'
+slugify('؟؟؟', { fallback: 'untitled' }) // 'untitled'
+
+const title = ref('مرحبا بالعالم')
+const { slug, setManual, reset, isManual } = useSlug(title)
+slug.value // 'مرحبا-بالعالم'
+setManual('ما الجديد في Vue')
+slug.value // 'ما-الجديد-في-vue'
+isManual.value // true
+reset()
+slug.value // 'مرحبا-بالعالم'
+```
+
+| الخيار | الافتراضي | الوصف |
+| --- | --- | --- |
+| `mode` | `'unicode'` | `'unicode'` أو `'ascii'`. |
+| `separator` | `'-'` | السلسلة التي توضع بين الكلمات. تُنقّى: لا يبقى منها إلا `-` و`.` و`_` و`~` (علامات الترقيم التي يعدّها RFC 3986 غير محجوزة). والفاصل الذي يخلو منها تبقى حروفه وأرقامه التي تعيدها `slugify` دون تغيير بالخيارات نفسها، فيبقى `é` في `mode: 'unicode'` ويُحذف في `mode: 'ascii'`. ويُحذف كل ما عدا ذلك (المسافة و`%` و`/` وفاصل الأسطر والرمز التعبيري)، وإذا لم يبقَ شيء صار الفاصل `-`. والسلسلة الفارغة تصل الكلمات مباشرة. راجع [الفاصل وحالة الأحرف](/ar/guide/slugify#separator-and-case). |
+| `maxLength` | `80` | أطول نتيجة بوحدات ترميز UTF-16؛ و`Infinity` تلغي الحد، والقيمة غير الصالحة تعود إلى `80`. |
+| `lowercase` | `true` | تحويل الحروف إلى حالتها الصغيرة. |
+| `digits` | `'latin'` | `'latin'` يكتب `0`–`9`؛ و`'native'` يُبقي الأرقام العربية الهندية والفارسية كما أُدخلت. والوضع `mode: 'ascii'` يكتب `0`–`9` دائمًا. |
+| `fallback` | `''` | تُعاد كما هي إذا كانت النتيجة فارغة أو لم يكن `text` سلسلة نصية. |
 
 ## المدد الزمنية {#format-duration}
 
@@ -740,6 +780,29 @@ interface TruncateOptions {
   unit?: 'grapheme' | 'word' // الافتراضي 'grapheme'
   locale?: string // لغة BCP 47 تُمرَّر إلى Intl.Segmenter؛ يعود الوسم غير الصالح إلى الافتراضي لبيئة التشغيل
   isolate?: boolean // الافتراضي false؛ تغليف النتيجة بـ FSI ... PDI
+}
+```
+
+## أنواع الأسماء اللطيفة
+
+```ts
+type SlugMode = 'unicode' | 'ascii'
+type SlugDigits = 'latin' | 'native'
+
+interface SlugOptions {
+  mode?: SlugMode
+  separator?: string
+  maxLength?: number
+  lowercase?: boolean
+  digits?: SlugDigits
+  fallback?: string
+}
+
+interface UseSlugReturn {
+  slug: ComputedRef<string>
+  setManual: (value: string) => void
+  reset: () => void
+  isManual: ComputedRef<boolean>
 }
 ```
 

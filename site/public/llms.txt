@@ -36,6 +36,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [CSS utilities](https://marwanmaher0.github.io/vue-rtl-kit/guide/css-utilities): Optional logical spacing, positioning, borders, text isolation, and icon helpers.
 - [Browser support](https://marwanmaher0.github.io/vue-rtl-kit/guide/browser-support): Support floors, :dir() and scale fallbacks, and toPhysicalStyle targets.
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-format): Scope-aware Intl numbers, currencies, dates, and numbering systems.
+- [Slugs for Arabic titles](https://marwanmaher0.github.io/vue-rtl-kit/guide/slugify): slugify and useSlug for URL slugs that keep Arabic letters, strip tashkeel, tatweel, and bidi controls, unify digits, or write ASCII with a documented table.
 - [Formatting durations](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-duration): formatDuration for video lengths, delivery estimates, and timers with Arabic plural forms and digit shapes.
 - [Phone numbers](https://marwanmaher0.github.io/vue-rtl-kit/guide/phone-numbers): normalizePhone, validatePhone, and formatPhone for SA, AE, KW, QA, BH, OM, EG, and JO with LRI...PDI isolation.
 - [Formatting file sizes](https://marwanmaher0.github.io/vue-rtl-kit/guide/file-sizes): formatFileSize for upload widgets and download lists with si and iec units, Arabic unit names, and digit shapes.
@@ -63,6 +64,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [أدوات CSS](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/css-utilities): أدوات تخطيط اختيارية.
 - [دعم المتصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/browser-support): حدود الدعم وبدائل :dir() وscale وأهداف toPhysicalStyle.
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-format): تنسيق حسب اللغة.
+- [الأسماء اللطيفة للعناوين العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/slugify): إنشاء أسماء لطيفة للروابط تحتفظ بالحروف العربية عبر slugify وuseSlug، مع حذف التشكيل والتطويل ومحارف الاتجاه وتوحيد الأرقام.
 - [تنسيق المدد الزمنية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-duration): تنسيق مدة الفيديو وموعد التوصيل والمؤقّت بصيغ الجمع العربية وأشكال الأرقام.
 - [أرقام الهاتف](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/phone-numbers): تطبيع أرقام الهاتف والتحقق منها وتنسيقها معزولة الاتجاه لثماني دول عربية.
 - [تنسيق أحجام الملفات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/file-sizes): تنسيق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وأشكال الأرقام.

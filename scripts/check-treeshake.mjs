@@ -30,6 +30,8 @@ const CASES = [
   { spec: 'directionOfLocale', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'findSearchMatches', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'truncateText', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'slugify', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useSlug', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDuration', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'formatFileSize', maxGzip: 1.5 * 1024, forbidVue: true, forbidCollation: true },
   { spec: 'formatPlural', maxGzip: MAX_GZIP, forbidVue: true },
