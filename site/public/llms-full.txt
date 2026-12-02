@@ -313,6 +313,63 @@ Sources:
 - [الأسماء اللطيفة للعناوين العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/slugify)
 - [Slugs API](https://marwanmaher0.github.io/vue-rtl-kit/api#slugify)
 
+## Wrong keyboard layout: convertLayout, guessLayoutMistake, and useLayoutFix
+
+A search box meant for Arabic receives `;jhf` when the reader meant `كتاب`, because the operating system was on the US layout. Nothing matches, the results page is empty, and nobody says why. Three exports close that gap, and none of them touches the network, a dictionary or the DOM.
+
+convertLayout(text, { from, to }) is a pure Vue-free function that maps every character between the US QWERTY layout and the Microsoft Arabic (101) layout — the layout Windows installs for Saudi Arabia, Egypt, the Levant, Iraq and the Gulf — key by key. Both options may be omitted, and then default to the primary mistake, `{ from: 'us', to: 'ar' }`:
+- Both layers: `q` gives `ض`, `Q` gives the fatha `َ`, the Shift layer carries the rest of the harakat, the tatweel and the Arabic punctuation `،` `؛` `؟`.
+- The lam-alef key: `b` types two characters, `لا`, and the other lam-alef forms sit on Shift (`لآ`, `لأ`, `آ`).
+- Digits and characters the layouts do not share pass through unchanged: `2024`, an emoji, an Arabic-Indic digit `٢٠٢٤`, a space, a newline.
+- The layouts disagree beyond the letters, so the table does too: Shift+9 is `)` on Arabic (101) and `(` on US, and `<` `>` sit next to `[` `]`.
+- Both directions are bijections, so converting back returns the original string; the US sequence `gh` is the one documented exception, as `لا` comes back as the single key `b`.
+
+guessLayoutMistake(text, options?) decides whether a string looks like text typed on the wrong layout and returns `{ mistaken, from, to, converted, score }`. `converted` is the conversion when `mistaken` is true and the original text when it is false, so it can be applied without checking the flag. A `text` that is not a string (`null`, `undefined`) is treated as an empty string and answered neutrally: `mistaken: false`, `converted: ''`, `score: 0`. The heuristics are documented and cheap:
+1. Fewer than `minLength` letters (default 3) is not examined at all: `mistaken: false`, `score: 0`.
+2. The script picks the direction; text that mixes Arabic and Latin letters is returned untouched with `score: 0`.
+3. The share of the converted letters that belongs to the target script carries `0.4`.
+4. A known word after the conversion carries `0.35` — from the small built-in list of very common Arabic and English short words and everyday technical tokens (`html`, `http`, `css`), or from `options.words`.
+5. A known word before the conversion takes `0.35` off, which keeps correct text and your own vocabulary out of the hint.
+6. Latin letters that cannot be English carry `0.25`: at least 4 letters, no vowel at all — `y` counts as a vowel — not all capitals, no known English word (`hgjv`); a technical token such as `html` is a known English word rather than a mash, and URLs and e-mail addresses always contain a vowel, so they stay below the line.
+
+The rounded sum needs `0.6` or more to be a mistake: a known word alone gives `0.4 + 0.35 = 0.75` and a key-mash alone gives `0.4 + 0.25 = 0.65`, while correct text only scores the script share or less.
+
+useLayoutFix(source, options?) wraps that decision in computed refs: `{ mistaken, suggestion, apply }`. `suggestion` is `''` while there is no mistake, `apply()` returns exactly what the hint showed, both arguments accept a value, a ref or a getter, and the result is recomputed only when one of them changes. It holds only computed refs, so it is SSR-safe and works outside `setup()`.
+
+```ts
+import { convertLayout, guessLayoutMistake } from 'vue-rtl-kit'
+
+convertLayout(';jhf', { from: 'us', to: 'ar' }) // 'كتاب'
+convertLayout('كتاب', { from: 'ar', to: 'us' }) // ';jhf'
+convertLayout('hello 2024!', { from: 'us', to: 'ar' }) // 'اثممخ 2024!'
+convertLayout('(', { from: 'us', to: 'ar' }) // ')'
+convertLayout('42', { from: 'us', to: 'ar' }) // '42'
+guessLayoutMistake(';jhf') // { mistaken: true, from: 'us', to: 'ar', converted: 'كتاب', score: 0.75 }
+guessLayoutMistake('اثممخ') // { mistaken: true, from: 'ar', to: 'us', converted: 'hello', score: 0.75 }
+guessLayoutMistake('hello world') // { mistaken: false, from: 'us', to: 'ar', converted: 'hello world', score: 0.05 }
+guessLayoutMistake('oqhv') // { mistaken: false, from: 'us', to: 'ar', converted: 'oqhv', score: 0.4 }
+guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: 'us', to: 'ar', converted: 'خضار', score: 0.75 }
+```
+
+```ts
+import { ref } from 'vue'
+import { useLayoutFix } from 'vue-rtl-kit'
+
+const query = ref('hgjv')
+const { mistaken, suggestion, apply } = useLayoutFix(query)
+
+mistaken.value // true
+suggestion.value // 'التر'
+query.value = apply()
+query.value // 'التر'
+mistaken.value // false
+```
+
+Sources:
+- [Wrong keyboard layout](https://marwanmaher0.github.io/vue-rtl-kit/guide/layout)
+- [تخطيط لوحة المفاتيح الخاطئ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/layout)
+- [Layout API](https://marwanmaher0.github.io/vue-rtl-kit/api#layout)
+
 ## Locale-aware durations
 
 Video lengths, delivery estimates and timers built as `hours + ' ساعة و ' + minutes + ' دقيقة'` are wrong in Arabic: two hours is the dual `ساعتان` with no number, 3 to 10 take one plural (`3 ساعات`), 11 and up take the singular again (`11 ساعة`, `11 يومًا`), the conjunction `و` attaches to the next word, and the digits may be `٠١٢٣`. formatDuration(duration, options?) is a pure Vue-free export that returns those forms from Intl.DurationFormat. duration is an object of units (years, months, weeks, days, hours, minutes, seconds, milliseconds; every field optional) or a number of milliseconds.

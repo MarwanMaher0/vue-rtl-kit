@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 90.46 kB / ≤ 90.71 kB | 28.31 kB / ≤ 28.41 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 66.46 kB / ≤ 66.71 kB | 24.35 kB / ≤ 24.45 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 93.68 kB / ≤ 93.87 kB | 29.67 kB / ≤ 29.75 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 68.99 kB / ≤ 69.20 kB | 25.68 kB / ≤ 25.75 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, if `{ createTypeahead }` or `{ useTypeahead }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }` or `{ useLayoutFix }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -127,6 +127,9 @@ result against the size and dependency limits below:
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ slugify }` | 1.24 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ useSlug }` | 1.37 kB / ≤ 1.50 kB | components, directives, collation |
+| `{ convertLayout }` | 0.71 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
+| `{ guessLayoutMistake }` | 1.37 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
+| `{ useLayoutFix }` | 1.47 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
@@ -283,6 +286,7 @@ excluded from `ModuleOptions`.
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
+| `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 
 ### Components
@@ -874,6 +878,69 @@ slug.value // 'عنوان-اخر'
 A manual value goes through `slugify` with the same options. `useSlug` holds only refs, so it is
 SSR-safe; import it explicitly in Nuxt. See the [slug guide](./site/guide/slugify.md)
 ([العربية](./site/ar/guide/slugify.md)).
+
+### Keyboard layouts
+
+A search box for Arabic receives `;jhf` when the reader meant `كتاب` and the operating system was
+sitting on the US layout. Nothing matches, and nobody says why. `convertLayout` maps a string
+between the two layouts, `guessLayoutMistake` decides whether a string is one of these mistakes and
+what it was meant to be, and `useLayoutFix` turns that into a "did you mean …?" hint. `src/layout.ts`
+has no DOM access and no Vue import, so the functions are SSR-safe on their own.
+
+```ts
+import { convertLayout, guessLayoutMistake } from 'vue-rtl-kit'
+
+convertLayout(';jhf', { from: 'us', to: 'ar' }) // 'كتاب'
+convertLayout(';jhf') // 'كتاب'
+convertLayout('كتاب', { from: 'ar', to: 'us' }) // ';jhf'
+convertLayout('hello 2024!', { from: 'us', to: 'ar' }) // 'اثممخ 2024!'
+convertLayout('b', { from: 'us', to: 'ar' }) // 'لا'
+convertLayout('(', { from: 'us', to: 'ar' }) // ')'
+guessLayoutMistake(';jhf') // { mistaken: true, from: 'us', to: 'ar', converted: 'كتاب', score: 0.75 }
+guessLayoutMistake('hello world') // { mistaken: false, from: 'us', to: 'ar', converted: 'hello world', score: 0.05 }
+guessLayoutMistake('oqhv') // { mistaken: false, from: 'us', to: 'ar', converted: 'oqhv', score: 0.4 }
+guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: 'us', to: 'ar', converted: 'خضار', score: 0.75 }
+```
+
+The table is Microsoft's Arabic (101) layout read key for key against US QWERTY: both layers (`q`
+gives `ض`, `Q` gives the fatha `َ`), the lam-alef key (`b` gives `لا`), digits unchanged, and any
+character the two layouts do not share passes through. Both directions are bijections, so
+converting back returns the original string — the US sequence `gh` is the one documented exception.
+`options` may be omitted, and then both layouts default to the primary mistake,
+`{ from: 'us', to: 'ar' }`.
+
+`guessLayoutMistake(text, options?)` returns `{ mistaken, from, to, converted, score }` from
+documented heuristics with no network, no dictionary and no model: the share of the converted
+letters in the target script (`0.4`), a known word after the conversion (`0.35`, from a small
+built-in list of very common Arabic and English short words, everyday technical tokens such as
+`html`, `http` and `scss`, or your own `words`), the same evidence before the conversion (`-0.35`),
+and Latin letters that cannot be English (`0.25`, with `y` counting as a vowel). A mistake needs
+`0.6`, so `;jhf` (a known word) and `hgjv` (a key-mash) are flagged, while `hello world`, `html`,
+`crypt`, `psst`, URLs, e-mail addresses, numbers, all-caps abbreviations and text that mixes both
+scripts are not. `converted` is the conversion when `mistaken` is `true` and the original text when
+it is `false`. A `text` that is not a string — `null`, `undefined` — is treated as an empty string
+and answered neutrally: `mistaken: false`, `converted: ''`, `score: 0`.
+
+`useLayoutFix(source, options?)` wraps that decision for a search box:
+
+```ts
+import { ref } from 'vue'
+import { useLayoutFix } from 'vue-rtl-kit'
+
+const query = ref('hgjv')
+const { mistaken, suggestion, apply } = useLayoutFix(query)
+
+mistaken.value // true
+suggestion.value // 'التر'
+query.value = apply()
+query.value // 'التر'
+mistaken.value // false
+```
+
+Both arguments accept a value, a ref or a getter, `suggestion` is `''` while there is no mistake,
+and `apply()` returns exactly what the hint showed. Options are `minLength` (default `3`, the
+fewest letters before the text is examined) and `words` for your application's own vocabulary. See
+the [layout guide](./site/guide/layout.md) ([العربية](./site/ar/guide/layout.md)).
 
 ### Durations
 

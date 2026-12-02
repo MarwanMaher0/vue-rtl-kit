@@ -38,6 +38,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [Browser support](https://marwanmaher0.github.io/vue-rtl-kit/guide/browser-support): Support floors, :dir() and scale fallbacks, and toPhysicalStyle targets.
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-format): Scope-aware Intl numbers, currencies, dates, and numbering systems.
 - [Slugs for Arabic titles](https://marwanmaher0.github.io/vue-rtl-kit/guide/slugify): slugify and useSlug for URL slugs that keep Arabic letters, strip tashkeel, tatweel, and bidi controls, unify digits, or write ASCII with a documented table.
+- [Wrong keyboard layout](https://marwanmaher0.github.io/vue-rtl-kit/guide/layout): convertLayout, guessLayoutMistake, and useLayoutFix for queries typed on the wrong keyboard layout, converting between US QWERTY and Arabic (101) and showing a did-you-mean hint.
 - [Formatting durations](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-duration): formatDuration for video lengths, delivery estimates, and timers with Arabic plural forms and digit shapes.
 - [Phone numbers](https://marwanmaher0.github.io/vue-rtl-kit/guide/phone-numbers): normalizePhone, validatePhone, and formatPhone for SA, AE, KW, QA, BH, OM, EG, and JO with LRI...PDI isolation.
 - [IBANs](https://marwanmaher0.github.io/vue-rtl-kit/guide/iban): Validate IBANs for 21 countries, display isolated groups of four in RTL text, and build a reactive field with useIban.

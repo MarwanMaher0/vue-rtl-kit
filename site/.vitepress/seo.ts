@@ -80,6 +80,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['slugify and useSlug: URL slugs for Arabic titles', 'Build URL slugs that keep Arabic letters: strip tashkeel, tatweel, and bidi controls, fold alef forms, unify digits, or write ASCII with a documented table.'],
     ar: ['أسماء لطيفة للعناوين العربية عبر slugify وuseSlug', 'أنشئ أسماء لطيفة للروابط تحتفظ بالحروف العربية: احذف التشكيل والتطويل ومحارف الاتجاه، ووحّد أشكال الألف والأرقام، أو اكتبها بحروف ASCII وفق جدول موثّق.'],
   },
+  'guide/layout': {
+    en: ['Wrong keyboard layout: convertLayout and useLayoutFix', 'Detect search text typed on the wrong keyboard layout, convert it between US QWERTY and Arabic (101) key by key, and show a did-you-mean hint with useLayoutFix.'],
+    ar: ['تخطيط لوحة المفاتيح الخاطئ: convertLayout وuseLayoutFix', 'اكتشف النص المكتوب بتخطيط لوحة مفاتيح خاطئ، وحوّل بين الأمريكي QWERTY والعربية (101) مفتاحًا بمفتاح، واعرض تلميح «هل تقصد» عبر useLayoutFix.'],
+  },
   'guide/format-duration': {
     en: ['formatDuration: Arabic plural forms and digits', 'Format video lengths, delivery estimates, and timers with the dual, 3-10, and 11+ plural forms and Arabic-Indic or Western digits, with a fallback when Intl.DurationFormat is missing.'],
     ar: ['تنسيق المدد الزمنية عبر formatDuration', 'نسّق مدة الفيديو وموعد التوصيل والمؤقّت بصيغ المثنى والجمع الصحيحة وبالأرقام العربية الهندية أو الغربية، مع بديل يعمل عند غياب Intl.DurationFormat.'],

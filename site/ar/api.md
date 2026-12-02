@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
+| `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
@@ -388,6 +389,37 @@ slug.value // 'مرحبا-بالعالم'
 | `lowercase` | `true` | تحويل الحروف إلى حالتها الصغيرة. |
 | `digits` | `'latin'` | `'latin'` يكتب `0`–`9`؛ و`'native'` يُبقي الأرقام العربية الهندية والفارسية كما أُدخلت. والوضع `mode: 'ascii'` يكتب `0`–`9` دائمًا. |
 | `fallback` | `''` | تُعاد كما هي إذا كانت النتيجة فارغة أو لم يكن `text` سلسلة نصية. |
+
+## تخطيط لوحة المفاتيح {#layout}
+
+الكشف عن النص المكتوب بتخطيط لوحة مفاتيح خاطئ وإصلاحه: كان القارئ يقصد `كتاب` بينما كان نظام التشغيل يعمل على التخطيط الأمريكي، فاستلم الحقل `;jhf` بدلًا منها. كل من `convertLayout` و`guessLayoutMistake` دالات نقبيات بلا اعتماد على Vue، و`useLayoutFix` يغلّفهما في تلميح تفاعلي، ولا شيء في هذه الصفحة يمسّ الشبكة أو القاموس أو DOM. راجع [تخطيط لوحة المفاتيح الخاطئ](/ar/guide/layout) لمعرفة قواعد الحدس ومثال صندوق البحث.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `convertLayout` | `(text: string, options?: ConvertLayoutOptions) => string` | يحوّل كل محرف بين التخطيط الأمريكي QWERTY والتخطيط العربي (101) شاملاً الطبقتين: ‏`q` تعطي `ض`، و`Q` تعطي الفتحة `َ`، و`b` تعطي المحرفين `لا`، وتبقى الأرقام كما هي، ويمرّ المحرف الذي لا يشترك فيه التخطيطان (مسافة أو رمز تعبيري أو رقم عربي هندي) دون تغيير. كلتا الاتجاهين تقابلان تمامًا، فالتحويل العائد يعيد النص الأصلي — والتسلسل الأمريكي `gh` هو الاستثناء الوحيد الموثّق، إذ تعود `لا` بالمفتاح `b`. ويمكن إغفال `options` كاملة، فتُخدَم حينها القيم الافتراضية للخطأ الأساسي `{ from: 'us', to: 'ar' }`. |
+| `guessLayoutMistake` | `(text: string \| null \| undefined, options?: GuessLayoutMistakeOptions) => LayoutMistake` | يخمّن ما إذا كان `text` مكتوبًا بتخطيط خاطئ وما كان المقصود به. يعيد `{ mistaken, from, to, converted, score }`؛ و`converted` هي التحويل عندما يكون `mistaken` بقيمة `true` والنص الأصلي عندما تكون `false`، فيمكن تطبيقها دون شرط. والخطأ يحتاج `0.6` فأكثر. أمّا `text` الذي ليس حرفًا (`null` أو `undefined`) فيُعامَل كنص فارغ وتُعاد إجابة محايدة: `mistaken: false` و`converted: ''` و`score: 0`. |
+| `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | النسخة التفاعلية من `guessLayoutMistake`: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()` لتلميح «هل تقصد …؟» في مربع البحث. لا تحمل إلا مراجع تفاعلية، فهي آمنة مع SSR وتُستعمل خارج `setup()`. |
+
+```ts
+import { convertLayout, guessLayoutMistake } from 'vue-rtl-kit'
+
+convertLayout(';jhf', { from: 'us', to: 'ar' }) // 'كتاب'
+convertLayout(';jhf') // 'كتاب'
+convertLayout('كتاب', { from: 'ar', to: 'us' }) // ';jhf'
+convertLayout('hello 2024!', { from: 'us', to: 'ar' }) // 'اثممخ 2024!'
+convertLayout('(', { from: 'us', to: 'ar' }) // ')'
+guessLayoutMistake(';jhf') // { mistaken: true, from: 'us', to: 'ar', converted: 'كتاب', score: 0.75 }
+guessLayoutMistake('اثممخ') // { mistaken: true, from: 'ar', to: 'us', converted: 'hello', score: 0.75 }
+guessLayoutMistake('hello world') // { mistaken: false, from: 'us', to: 'ar', converted: 'hello world', score: 0.05 }
+guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: 'us', to: 'ar', converted: 'خضار', score: 0.75 }
+```
+
+| الخيار | يخصّ | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `from` | `convertLayout` | `'us'` | التخطيط الذي كُتب به النص: ‏`'us'` (الأمريكي QWERTY) أو `'ar'` (العربية 101). يلزم داخل كائن الخيارات؛ ومع غياب وسيلة `options` كاملة تكون القيمة الافتراضية للخطأ الأساسي: ‏`'us'` لـ `from` و`'ar'` لـ `to`. |
+| `to` | `convertLayout` | `'ar'` | التخطيط المقصود للنص: ‏`'us'` أو `'ar'`. الافتراضي نفسه كـ `from`. |
+| `minLength` | `guessLayoutMistake`, `useLayoutFix` | `3` | أقل عدد من الحروف قبل فحص النص أصلًا؛ ودونه تكون النتيجة دائمًا `mistaken: false` بدرجة `score: 0`. |
+| `words` | `guessLayoutMistake`, `useLayoutFix` | `[]` | مفردات التطبيق — أسماء المنتجات أو التصنيفات أو فهرس البحث. تُطابَق ككلمات كاملة دون تمييز بين الحروف الكبيرة والصغيرة، مع النص المحوَّل ومع النص كما كُتب، وكلمة مركّبة تُسهم بكل كلمة منها. |
 
 ## المدد الزمنية {#format-duration}
 
@@ -910,6 +942,36 @@ interface UseSlugReturn {
   setManual: (value: string) => void
   reset: () => void
   isManual: ComputedRef<boolean>
+}
+```
+
+## أنواع تخطيط لوحة المفاتيح
+
+```ts
+type KeyboardLayout = 'us' | 'ar'
+
+interface ConvertLayoutOptions {
+  from: KeyboardLayout // مطلوب: التخطيط الذي كُتب به النص
+  to: KeyboardLayout // مطلوب: التخطيط المقصود للنص
+}
+
+interface GuessLayoutMistakeOptions {
+  minLength?: number // الافتراضي 3؛ ودونه لا يُفحص النص أصلًا
+  words?: readonly string[] // مفردات التطبيق، تُطابَق ككلمات كاملة
+}
+
+interface LayoutMistake {
+  mistaken: boolean
+  from: KeyboardLayout
+  to: KeyboardLayout
+  converted: string // التحويل عند الخطأ، والنص الأصلي وإلا
+  score: number // الثقة ضمن [0, 1]؛ والخطأ يحتاج 0.6 فأكثر
+}
+
+interface UseLayoutFixReturn {
+  mistaken: ComputedRef<boolean>
+  suggestion: ComputedRef<string> // '' ما دام لا يوجد خطأ
+  apply: () => string
 }
 ```
 

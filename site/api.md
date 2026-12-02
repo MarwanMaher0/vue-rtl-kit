@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
+| `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
@@ -388,6 +389,37 @@ slug.value // 'مرحبا-بالعالم'
 | `lowercase` | `true` | Lowercase cased letters. |
 | `digits` | `'latin'` | `'latin'` writes `0`–`9`; `'native'` keeps Arabic-Indic and Persian digits as typed. `mode: 'ascii'` always writes `0`–`9`. |
 | `fallback` | `''` | Returned as given for an empty result or a `text` that is not a string. |
+
+## Keyboard layout {#layout}
+
+Detection and repair for text typed with the wrong keyboard layout: the reader meant `كتاب` while the operating system sat on the US layout, so the field received `;jhf`. `convertLayout` and `guessLayoutMistake` are pure and Vue-free, `useLayoutFix` wraps them in a reactive hint, and nothing here touches the network, a dictionary or the DOM. See [Wrong keyboard layout](/guide/layout) for the heuristics and the search-box example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `convertLayout` | `(text: string, options?: ConvertLayoutOptions) => string` | Map every character between US QWERTY and the Arabic (101) layout, both layers included: `q` gives `ض`, `Q` gives the fatha `َ`, `b` gives the two characters `لا`, digits stay as they are, and a character the layouts do not share (a space, an emoji, an Arabic-Indic digit) passes through unchanged. Both directions are bijections, so converting back returns the original string — the US sequence `gh` is the one documented exception, as `لا` comes back as `b`. `options` may be omitted and then defaults to the primary mistake, `{ from: 'us', to: 'ar' }`. |
+| `guessLayoutMistake` | `(text: string \| null \| undefined, options?: GuessLayoutMistakeOptions) => LayoutMistake` | Guess whether `text` was typed with the wrong layout and what it was meant to be. Returns `{ mistaken, from, to, converted, score }`; `converted` is the conversion when `mistaken` is `true` and the original text when it is `false`, so it can be applied unconditionally. A mistake needs `0.6` or more. A `text` that is not a string (`null`, `undefined`) is treated as an empty string and answered neutrally: `mistaken: false`, `converted: ''`, `score: 0`. |
+| `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | The reactive form of `guessLayoutMistake`: `mistaken` and `suggestion` computed refs plus `apply()` for a "did you mean …?" hint in a search box. Holds only computed refs, so it is SSR-safe and usable outside `setup()`. |
+
+```ts
+import { convertLayout, guessLayoutMistake } from 'vue-rtl-kit'
+
+convertLayout(';jhf', { from: 'us', to: 'ar' }) // 'كتاب'
+convertLayout(';jhf') // 'كتاب'
+convertLayout('كتاب', { from: 'ar', to: 'us' }) // ';jhf'
+convertLayout('hello 2024!', { from: 'us', to: 'ar' }) // 'اثممخ 2024!'
+convertLayout('(', { from: 'us', to: 'ar' }) // ')'
+guessLayoutMistake(';jhf') // { mistaken: true, from: 'us', to: 'ar', converted: 'كتاب', score: 0.75 }
+guessLayoutMistake('اثممخ') // { mistaken: true, from: 'ar', to: 'us', converted: 'hello', score: 0.75 }
+guessLayoutMistake('hello world') // { mistaken: false, from: 'us', to: 'ar', converted: 'hello world', score: 0.05 }
+guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: 'us', to: 'ar', converted: 'خضار', score: 0.75 }
+```
+
+| Option | Applies to | Default | Description |
+| --- | --- | --- | --- |
+| `from` | `convertLayout` | `'us'` | Layout the text was typed with: `'us'` (US QWERTY) or `'ar'` (Arabic 101). Required inside an options object; with no `options` argument at all, `from` and `to` default to the primary mistake, `'us'` and `'ar'`. |
+| `to` | `convertLayout` | `'ar'` | Layout the text was meant for: `'us'` or `'ar'`. Same default as `from`. |
+| `minLength` | `guessLayoutMistake`, `useLayoutFix` | `3` | Fewest letters before the text is examined at all; below it the answer is always `mistaken: false` with `score: 0`. |
+| `words` | `guessLayoutMistake`, `useLayoutFix` | `[]` | Application vocabulary — product names, categories, a search index. Matched as whole words, case-insensitively, against the converted text and against the text as typed; a phrase contributes each of its words. |
 
 ## Durations {#format-duration}
 
@@ -910,6 +942,36 @@ interface UseSlugReturn {
   setManual: (value: string) => void
   reset: () => void
   isManual: ComputedRef<boolean>
+}
+```
+
+## Layout types
+
+```ts
+type KeyboardLayout = 'us' | 'ar'
+
+interface ConvertLayoutOptions {
+  from: KeyboardLayout // required: the layout the text was typed with
+  to: KeyboardLayout // required: the layout the text was meant for
+}
+
+interface GuessLayoutMistakeOptions {
+  minLength?: number // default 3; below it the text is not examined at all
+  words?: readonly string[] // application vocabulary, matched as whole words
+}
+
+interface LayoutMistake {
+  mistaken: boolean
+  from: KeyboardLayout
+  to: KeyboardLayout
+  converted: string // the conversion when mistaken, the original text otherwise
+  score: number // confidence in [0, 1]; a mistake needs 0.6 or more
+}
+
+interface UseLayoutFixReturn {
+  mistaken: ComputedRef<boolean>
+  suggestion: ComputedRef<string> // '' while there is no mistake
+  apply: () => string
 }
 ```
 

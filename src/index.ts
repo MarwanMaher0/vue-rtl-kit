@@ -39,6 +39,8 @@ export { useIban } from './composables/useIban'
 export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
 export { useArabicWords } from './composables/useArabicWords'
 export type { ArabicWordsInput, UseArabicWordsOptions } from './composables/useArabicWords'
+export { useLayoutFix } from './composables/useLayoutFix'
+export type { UseLayoutFixReturn } from './composables/useLayoutFix'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -154,6 +156,14 @@ export {
   matchesSearch,
 } from './search'
 export type { SearchMatch, SearchOptions } from './search'
+
+export { convertLayout, guessLayoutMistake } from './layout'
+export type {
+  ConvertLayoutOptions,
+  GuessLayoutMistakeOptions,
+  KeyboardLayout,
+  LayoutMistake,
+} from './layout'
 
 export { truncateText } from './truncate'
 export type { TruncateOptions } from './truncate'

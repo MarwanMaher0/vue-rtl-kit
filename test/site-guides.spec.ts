@@ -23,6 +23,8 @@ import { createRtl } from '../src/core'
 import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
 import { slugify } from '../src/slug'
+import { convertLayout, guessLayoutMistake } from '../src/layout'
+import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 
@@ -305,8 +307,35 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented convertLayout, guessLayoutMistake and useLayoutFix result', async () => {
+    const markdown = await readSite('guide/layout.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['convertLayout', 'guessLayoutMistake', 'useLayoutFix', 'ref'],
+          [convertLayout, guessLayoutMistake, useLayoutFix, ref],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(8)
+    expect(results).toHaveLength(34)
+    for (const name of ['convertLayout', 'guessLayoutMistake']) {
+      expect(results.some(result => result.expression.includes(`${name}(`))).toBe(true)
+    }
+    expect(blocks.some(block => block.includes('useLayoutFix(query)'))).toBe(true)
+    expect(results.filter(result => result.expression.startsWith('guessLayoutMistake('))).toHaveLength(17)
+    expect(results.filter(result => result.expression === 'mistaken.value')).toHaveLength(2)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/words.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/words.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
