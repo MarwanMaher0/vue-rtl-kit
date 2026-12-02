@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
+| `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -580,6 +581,39 @@ export interface FormatOrdinalOptions {
 ```
 
 تُكتب الأعداد من ١ إلى ١٠٠ بالحروف في العربية (`ar` وأي وسم إقليمي مثل `ar-EG`)، مثل «الثاني» أو «الحادية والعشرون». عند تنكير المذكّر يحلّ تنوين الكسر (`U+064D`) محلّ الياء الأخيرة في «ثانٍ» وفي الأعداد المعطوفة مثل «حادٍ وعشرون» و«ثانٍ وعشرون»، لكن الياء تبقى في الأعداد المركّبة من ١١ إلى ١٩ مثل «ثاني عشر». لما فوق ١٠٠، أو مع `style: 'numeric'`، تسبق علامة «الـ» الأرقام المحلية، مثل «الـ ١٠١». يؤثّر `gender` و`definite` في الصيغة العربية المكتوبة بالحروف فقط. للإنجليزية والفارسية والعبرية صيغ رقمية مثل `21st` و«۱۵ام» و«ה־15»؛ وتستخدم بقية اللغات `Intl.NumberFormat` وحده. إذا كان وسم اللغة فارغًا أو غير صالح، تحاول الدالة استخدام اللغة الأساسية إن أمكن، ثم تنسّق الأرقام وفق الإنجليزية. يجب أن تكون القيمة عددًا صحيحًا موجبًا. ترمي الدالة `TypeError` في التطوير وتعيد `''` في الإنتاج عند تمرير قيمة غير صالحة. راجع [دليل تنسيق الأعداد الترتيبية](/ar/guide/format-ordinal) للأمثلة والمصادر.
+
+## تفقيط الأرقام والمبالغ {#arabic-words}
+
+دالتان نقيتان دون أي استيراد من Vue لتحويل الأرقام والمبالغ إلى كلمات عربية فصيحة، مع دالة تركيبية تفاعلية لـ Vue. راجع [دليل تفقيط الأرقام والمبالغ](/ar/guide/words) لتفاصيل القواعد والأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `numberToArabicWords` | `(value: number \| bigint, options?: NumberToArabicWordsOptions) => string` | تفقيط عدد صحيح ضمن النطاق `±999_999_999_999_999` بالعربية الفصحى في حالة الرفع. ترمي `RangeError` عند تمرير قيمة غير منتهية أو كسرية أو خارج النطاق. |
+| `amountToArabicWords` | `(value: number \| bigint \| string, options: AmountToArabicWordsOptions) => string` | تفقيط مبلغ مالي بوحدتيه الرئيسية والفرعية مع تقريب دقيق للنصف بعيدًا عن الصفر دون أخطاء الفاصلة العائمة. تدعم `SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`. ترمي `RangeError` للمدخلات غير الصالحة أو خارج النطاق أو العملات غير المدعومة. |
+| `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | دالة تركيبية تفاعلية تغلّف `numberToArabicWords` و`amountToArabicWords`. تعيد `''` مع `null` أو `undefined` أو النص الفارغ أو غير الصالح، وهي آمنة مع SSR. |
+
+```ts
+export type ArabicWordsGender = 'masculine' | 'feminine'
+export type ArabicCurrencyCode =
+  | 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD'
+  | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'
+
+export interface NumberToArabicWordsOptions {
+  gender?: ArabicWordsGender // الافتراضي: 'masculine'
+  negativePrefix?: string    // الافتراضي: 'سالب'
+  hundredAlef?: boolean      // الافتراضي: false ('مئة' مقابل 'مائة')
+}
+
+export interface AmountToArabicWordsOptions {
+  currency: ArabicCurrencyCode
+  only?: boolean             // الافتراضي: true ('فقط ... لا غير')
+  negativePrefix?: string    // الافتراضي: 'سالب'
+  hundredAlef?: boolean      // الافتراضي: false
+}
+
+export type ArabicWordsInput = number | bigint | string | null | undefined
+export type UseArabicWordsOptions = NumberToArabicWordsOptions | AmountToArabicWordsOptions
+```
 
 ## البيئة
 

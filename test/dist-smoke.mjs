@@ -23,6 +23,7 @@ function check(label, api) {
     'useInlineScroll', 'formatNumber', 'formatPlural', 'formatDisplayName', 'formatDuration', 'normalizePhone', 'validatePhone', 'formatPhone', 'directionOfLocale', 'foldSearchText', 'matchesSearch',
     'findSearchMatches', 'BidiText', 'RtlProvider', 'vRtl',
     'resolvePlacement', 'toLogicalPlacement', 'useLogicalPlacement',
+    'numberToArabicWords', 'amountToArabicWords', 'useArabicWords',
   ]) {
     assert.equal(typeof api[name], name === 'BidiText' || name === 'RtlProvider' || name === 'vRtl' ? 'object' : 'function', `${label}: missing export ${name}`)
   }
@@ -57,6 +58,8 @@ function check(label, api) {
   assert.equal(api.normalizePhone('٠٥٠ ١٢٣ ٤٥٦٧', { defaultRegion: 'SA' }), '+966501234567', `${label}: normalizePhone SA`)
   assert.deepEqual(api.validatePhone('+20 10 1234 5678', { mobileOnly: true }), { valid: true, e164: '+201012345678', region: 'EG', type: 'mobile' }, `${label}: validatePhone EG`)
   assert.equal(api.formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' }), '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069', `${label}: formatPhone ar-EG`)
+  assert.equal(api.numberToArabicWords(2025), 'ألفان وخمسة وعشرون', `${label}: numberToArabicWords`)
+  assert.equal(api.amountToArabicWords('12.500', { currency: 'KWD' }), 'فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير', `${label}: amountToArabicWords`)
 
   const rtl = api.createRtl({ locales: { en: 'ltr', ar: 'rtl' }, defaultLocale: 'ar' })
   assert.deepEqual(rtl.htmlAttrs(), { dir: 'rtl', lang: 'ar' }, `${label}: htmlAttrs`)

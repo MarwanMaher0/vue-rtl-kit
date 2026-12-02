@@ -37,6 +37,8 @@ export { useSlug } from './composables/useSlug'
 export type { UseSlugReturn } from './composables/useSlug'
 export { useIban } from './composables/useIban'
 export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
+export { useArabicWords } from './composables/useArabicWords'
+export type { ArabicWordsInput, UseArabicWordsOptions } from './composables/useArabicWords'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -189,6 +191,14 @@ export type {
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
+
+export { amountToArabicWords, numberToArabicWords } from './words'
+export type {
+  AmountToArabicWordsOptions,
+  ArabicCurrencyCode,
+  ArabicWordsGender,
+  NumberToArabicWordsOptions,
+} from './words'
 
 export { isClient, isServer } from './env'
 

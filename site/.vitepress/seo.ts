@@ -60,6 +60,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['formatOrdinal: Arabic ranks, steps, and floors', 'Spell out Arabic ordinals for ranks, steps, and floors, or use localized digits with formatOrdinal.'],
     ar: ['تنسيق الأعداد الترتيبية عبر formatOrdinal', 'نسّق الأعداد الترتيبية للمراتب والخطوات والطوابق بالحروف العربية أو بالأرقام المحلية باستخدام formatOrdinal.'],
   },
+  'guide/words': {
+    en: ['Arabic words (tafqit): numbers and currency amounts', 'Spell integers and monetary amounts in Modern Standard Arabic words with gender agreement, exact decimal rounding, 10 built-in currencies, and useArabicWords.'],
+    ar: ['تفقيط الأرقام والمبالغ بالعربية الفصحى', 'حوّل الأعداد الصحيحة والمبالغ المالية إلى كلمات عربية فصيحة مع مطابقة الجنس والتقريب الدقيق وعشر عملات مدمجة عبر numberToArabicWords وamountToArabicWords وuseArabicWords.'],
+  },
   'guide/bidi-text': {
     en: ['BidiText: isolate mixed-direction plain text', 'Use BidiText for simplified plain-text bidi run isolation with bdi elements or Unicode characters; learn its props, strategies, and rich-markup limits.'],
     ar: ['عزل النص العادي مختلط الاتجاهات عبر BidiText', 'استخدم BidiText لعزل مبسط لمقاطع النص العادي بعناصر bdi أو محارف Unicode، وتعرّف على خصائصه واستراتيجياته وحدوده مع الوسوم الغنية.'],

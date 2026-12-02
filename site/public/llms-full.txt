@@ -805,6 +805,31 @@ formatOrdinal(101, { locale: 'ar-EG', numberingSystem: 'arab' }) // 'الـ ١٠
 - [تنسيق الأعداد الترتيبية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-ordinal)
 - [Ordinal formatting API](https://marwanmaher0.github.io/vue-rtl-kit/api#format-ordinal)
 
+## Arabic words (tafqit)
+
+Pure, Vue-free Arabic number and currency spell-out helpers plus a reactive Vue composable:
+
+- `numberToArabicWords(value: number | bigint, options?: NumberToArabicWordsOptions): string` spells safe integers and `bigint` values within `±999_999_999_999_999` in Modern Standard Arabic unvocalized nominative style, using tanwīn fatḥah (`ً`, `U+064B`) only on declinable accusative nouns and adjectives and no kasratān or other harakat. Options: `gender` (`'masculine'` default or `'feminine'`), `negativePrefix` (default `'سالب'`), and `hundredAlef` (default `false` for `مئة` / `مئتان` / `مئتا`, or `true` for `مائة` / `مائتان` / `مائتا`). Applies full Arabic grammar: 1–2 agree with gender, 3–10 take the opposite gender, feminine 8 uses `ثمان` standalone/compound and `ثماني` in construct or teens, 11–19 form compounds, tens join with `و`, thousands through trillions inflect across singular, dual, plural (3–10), and accusative singular (11–99), and counts above a hundred ending in 1 or 2 follow the cheque form (`101000` -> `مئة ألف وألف`, `101000000` -> `مئة مليون ومليون`, vs `103000` -> `مئة وثلاثة آلاف`).
+- `amountToArabicWords(value: number | bigint | string, options: AmountToArabicWordsOptions): string` spells monetary amounts with both major and minor units in their grammatical gender and inflection (singular, dual, plural 3–10, accusative singular 11–99 with tanwīn fatḥah on declinable nouns/adjectives including `هللةً` and `بيسةً`, genitive singular 100+, dual construct dropping `ن` directly before the unit, and without repeating country adjectives on remainder 1 or 2 such as `101 SAR` -> `مئة ريال سعودي وريال واحد`), joined with `و`. Built-in currencies: `SAR` (ريال سعودي / هللة, 2 digits), `AED` (درهم إماراتي / فلس, 2), `EGP` (جنيه مصري / قرش, 2), `KWD` (دينار كويتي / فلس, 3), `BHD` (دينار بحريني / فلس, 3), `OMR` (ريال عماني / بيسة, 3), `QAR` (ريال قطري / درهم, 2), `JOD` (دينار أردني / فلس, 3), `USD` (دولار أمريكي / سنت, 2), and `EUR` (يورو / سنت, 2). Exact decimal string parsing rounds half away from zero with integer arithmetic so values like `0.005`, `2.675`, and `1.995` never suffer floating-point drift. `only` defaults to `true`, wrapping the output with `فقط ... لا غير`.
+- Both helpers throw `RangeError` for non-finite, malformed, fractional (for `numberToArabicWords`), unsupported currency, or out-of-range inputs.
+- `useArabicWords(value, options?)` returns `ComputedRef<string>`, switches between integer and currency mode based on whether `options` includes `currency`, returns `''` for `null`, `undefined`, empty, or invalid live form input without throwing, holds no DOM references, and is SSR-safe. Import explicitly in Nuxt.
+
+```ts
+import { amountToArabicWords, numberToArabicWords, useArabicWords } from 'vue-rtl-kit'
+
+numberToArabicWords(2025) // 'ألفان وخمسة وعشرون'
+numberToArabicWords(21, { gender: 'feminine' }) // 'إحدى وعشرون'
+amountToArabicWords('1250.75', { currency: 'SAR' })
+// 'فقط ألف ومئتان وخمسون ريالًا سعوديًا وخمس وسبعون هللةً لا غير'
+amountToArabicWords('12.500', { currency: 'KWD' })
+// 'فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير'
+```
+
+Sources:
+- [Arabic words (tafqit)](https://marwanmaher0.github.io/vue-rtl-kit/guide/words)
+- [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
+- [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
+
 ## Locale-aware comparison and sorting
 
 Import compareText and sortByLocale from vue-rtl-kit. The standalone functions are pure, default to locale: 'en', and are not auto-imported in Nuxt. They use a bounded cache of Intl.Collator instances and retain locale-specific letter ordering rather than applying foldSearchText.
@@ -895,6 +920,7 @@ Core types:
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
 - FileSizeStandard is 'si' | 'iec'; FormatFileSizeOptions contains optional locale, standard, maximumFractionDigits (0 to 20, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', si only), and numberingSystem for formatFileSize.
+- ArabicWordsGender is 'masculine' | 'feminine'; ArabicCurrencyCode is 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD' | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'; NumberToArabicWordsOptions contains optional gender, negativePrefix (default 'سالب'), and hundredAlef (default false); AmountToArabicWordsOptions requires currency and accepts optional only (default true), negativePrefix, and hundredAlef; ArabicWordsInput is number | bigint | string | null | undefined; UseArabicWordsOptions is NumberToArabicWordsOptions | AmountToArabicWordsOptions.
 - RtlDirectiveValue accepts DirectionOrAuto, boolean, undefined, null, or { dir?, isolate? }.
 
 The reference includes signatures for every export and complete type shapes:
@@ -915,6 +941,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
 لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 للتأكد من الآيبان استخدم `validateIban` على النص الذي أدخله المستخدم نفسه. عند النجاح يحتوي `iban` على الرقم متصلًا بحروف كبيرة وأرقام ASCII. أما `normalizeIban` و`formatIban` فتعملان حتى قبل اكتمال الرقم، ولا يدل ناتجهما على صحّته. تضع `formatIban` كل أربع خانات في مجموعة وتعزل الرقم من اليسار إلى اليمين داخل الجملة العربية. تربط `useIban` هذه القيم بحقل تفاعلي، وتعيد `getIbanCountries()` رموز الدول الإحدى والعشرين المدعومة.
+لتفقيط الأعداد الصحيحة والمبالغ المالية بالعربية الفصحى استخدم `numberToArabicWords` و`amountToArabicWords` (نقيتان بلا استيراد من Vue) والدالة التركيبية التفاعلية `useArabicWords`. تدعم الدالتان النطاق `±999_999_999_999_999` بما في ذلك `bigint`، وتطبّقان قواعد التذكير والتأنيث والمثنى والجمع والمفرد المنصوب وخيار `hundredAlef` (`مئة` مقابل `مائة`) وبادئة السالب، وتقرّب `amountToArabicWords` الكسور العشرية بدقة دون أخطاء الفاصلة العائمة لعشر عملات مدمجة (`SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`) مع خيار `only` (`فقط ... لا غير`). ترمي المدخلات غير الصالحة أو خارج النطاق استثناء `RangeError`، بينما تعيد `useArabicWords` سلسلة فارغة `''` أثناء تحرير الحقول.
 
 يوحّد التوجيه v-digits شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال. مثلًا، تصبح قيمة رقم الطلب ٠۰٤۲ هي النص '0042'، وتبقى الأصفار في بدايته. لا يغيّر التوجيه القيمة الأولية أو النص الذي لا يزال المستخدم يركّبه بمحرّر أساليب الإدخال.
 

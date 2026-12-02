@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
+| `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -580,6 +581,39 @@ export interface FormatOrdinalOptions {
 ```
 
 Arabic (`ar` and `ar-*`) spells out 1–100, for example `الثاني` or `الحادية والعشرون`. In indefinite masculine forms, kasratan (`U+064D`) replaces the final `ي` in `ثانٍ` and in compounds such as `حادٍ وعشرون` and `ثانٍ وعشرون`, but not in the teens (`ثاني عشر`). Above 100, or with `style: 'numeric'`, the article marker `الـ` precedes the localized digits (`الـ ١٠١`). `gender` and `definite` affect only Arabic words. English, Persian, and Hebrew have numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` alone. For an empty or malformed locale tag, the formatter tries the base language if available, then English number formatting. The value must be a positive integer. Invalid values throw `TypeError` in development and return `''` in production. See [Formatting ordinals](/guide/format-ordinal) for examples and sources.
+
+## Arabic words (tafqit) {#arabic-words}
+
+Pure, Vue-free Arabic number and currency spell-out helpers plus a reactive Vue composable. See [Arabic words (tafqit)](/guide/words) for grammar details and examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `numberToArabicWords` | `(value: number \| bigint, options?: NumberToArabicWordsOptions) => string` | Spell an integer within `±999_999_999_999_999` in Modern Standard Arabic nominative words. Throws `RangeError` for non-finite, fractional, or out-of-range inputs. |
+| `amountToArabicWords` | `(value: number \| bigint \| string, options: AmountToArabicWordsOptions) => string` | Spell a monetary amount with major and minor currency units rounded half away from zero without floating-point drift. Supports `SAR`, `AED`, `EGP`, `KWD`, `BHD`, `OMR`, `QAR`, `JOD`, `USD`, and `EUR`. Throws `RangeError` for invalid, out-of-range, or unsupported currency inputs. |
+| `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactive Vue composable wrapping `numberToArabicWords` and `amountToArabicWords`. Returns `''` for `null`, `undefined`, empty, or invalid input; SSR-safe. |
+
+```ts
+export type ArabicWordsGender = 'masculine' | 'feminine'
+export type ArabicCurrencyCode =
+  | 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD'
+  | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'
+
+export interface NumberToArabicWordsOptions {
+  gender?: ArabicWordsGender // Default: 'masculine'
+  negativePrefix?: string    // Default: 'سالب'
+  hundredAlef?: boolean      // Default: false ('مئة' vs 'مائة')
+}
+
+export interface AmountToArabicWordsOptions {
+  currency: ArabicCurrencyCode
+  only?: boolean             // Default: true ('فقط ... لا غير')
+  negativePrefix?: string    // Default: 'سالب'
+  hundredAlef?: boolean      // Default: false
+}
+
+export type ArabicWordsInput = number | bigint | string | null | undefined
+export type UseArabicWordsOptions = NumberToArabicWordsOptions | AmountToArabicWordsOptions
+```
 
 ## Environment
 

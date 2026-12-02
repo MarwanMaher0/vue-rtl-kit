@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { compareText, copyText, createRovingFocus, digitsDirective, formatIban, formatOrdinal, normalizeIban, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban } from '../src'
+import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatIban, formatOrdinal, normalizeIban, numberToArabicWords, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -728,6 +728,31 @@ describe('slugify and useSlug on the server', () => {
     )
     expect(await renderToString(app)).toBe(
       '<article><a href="/posts/تعلم-vue-في-30-يوما">تعلّم Vue في ٣٠ يومًا</a><code data-manual="true">dlyl-almbtdyyn</code></article>',
+    )
+  })
+})
+
+describe('Arabic words (tafqit) on the server', () => {
+  it('imports numberToArabicWords, amountToArabicWords, and useArabicWords without a DOM and renders server HTML', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(numberToArabicWords(2025)).toBe('ألفان وخمسة وعشرون')
+    expect(numberToArabicWords(21, { gender: 'feminine' })).toBe('إحدى وعشرون')
+    expect(amountToArabicWords('1250.75', { currency: 'SAR' })).toBe(
+      'فقط ألف ومئتان وخمسون ريالًا سعوديًا وخمس وسبعون هللةً لا غير',
+    )
+
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const total = ref('12.500')
+          const spelled = useArabicWords(total, { currency: 'KWD' })
+          return () => h('p', { dir: 'rtl', lang: 'ar' }, spelled.value)
+        },
+      }),
+    )
+    expect(await renderToString(app)).toBe(
+      '<p dir="rtl" lang="ar">فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير</p>',
     )
   })
 })

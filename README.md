@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 84.25 kB / ≤ 84.50 kB | 26.23 kB / ≤ 26.33 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 61.70 kB / ≤ 61.95 kB | 22.38 kB / ≤ 22.48 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 90.46 kB / ≤ 90.71 kB | 28.31 kB / ≤ 28.41 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 66.46 kB / ≤ 66.71 kB | 24.35 kB / ≤ 24.45 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -147,6 +147,8 @@ result against the size and dependency limits below:
 | `{ validateIban }` | 0.75 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useIban }` | 0.96 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
+| `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -281,6 +283,7 @@ excluded from `ModuleOptions`.
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
+| `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 
 ### Components
 
@@ -1049,6 +1052,30 @@ formatOrdinal(102) // '102nd'
 `style: 'numeric'` and Arabic values above 100 use localized digits and the `الـ` marker shown in the [CLDR Arabic ordinal example](https://www.unicode.org/cldr/charts/49/verify/numbers/ar.html#ar). The marker comes before the digits in the string and appears to their right in RTL text. Use `numberingSystem: 'latn'` for Western digits or `'arab'` for Arabic-Indic digits. English, Persian, and Hebrew use locale-specific numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` digits alone. `gender` and `definite` only affect Arabic words.
 
 An empty or malformed locale tag falls back to its base language if usable, then to English number formatting. The helper has no Vue dependency, works in SSR, and is not bound to `useFormat()`. It throws `TypeError` in development for values other than positive integers and returns `''` for them in production. The exported types are `FormatOrdinalOptions`, `OrdinalGender`, and `OrdinalStyle`. See the [ordinals guide](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-ordinal) or [دليل تنسيق الأعداد الترتيبية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-ordinal) for the language rules and sources.
+
+### Arabic words (tafqit)
+
+Invoices, receipts, contracts, and cheques in Arabic spell numbers and monetary amounts out in Modern Standard Arabic (*tafqit*), where gender polarity, dual construct forms, scale inflections, and 2- vs. 3-digit minor currency units all interact. `numberToArabicWords` and `amountToArabicWords` (pure, zero Vue imports) handle integers and decimal amounts with one consistent unvocalized nominative style (tanwīn fatḥah `ً` only on declinable accusative nouns and adjectives, no kasratān or other harakat) and exact string/integer rounding with no floating-point drift, and `useArabicWords` wraps them as a reactive Vue composable:
+
+```ts
+import { amountToArabicWords, numberToArabicWords, useArabicWords } from 'vue-rtl-kit'
+
+numberToArabicWords(2025) // 'ألفان وخمسة وعشرون'
+numberToArabicWords(21, { gender: 'feminine' }) // 'إحدى وعشرون'
+numberToArabicWords(200, { hundredAlef: true }) // 'مائتان'
+numberToArabicWords(-11000) // 'سالب أحد عشر ألفًا'
+
+amountToArabicWords('1250.75', { currency: 'SAR' })
+// 'فقط ألف ومئتان وخمسون ريالًا سعوديًا وخمس وسبعون هللةً لا غير'
+
+amountToArabicWords('12.500', { currency: 'KWD' })
+// 'فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير'
+
+amountToArabicWords('2.675', { currency: 'SAR', only: false })
+// 'ريالان سعوديان وثمان وستون هللةً'
+```
+
+Built-in currencies cover `SAR`, `AED`, `EGP`, `KWD` (3 minor digits, fils), `BHD` (3, fils), `OMR` (3, feminine baisa), `QAR`, `JOD` (3, fils), `USD`, and `EUR`. Both helpers accept integers and `bigint` up to `±999_999_999_999_999` (`amountToArabicWords` also accepts exact decimal strings) and throw `RangeError` for non-finite, malformed, unsupported currency, or out-of-range inputs. `useArabicWords(value, options?)` returns a `ComputedRef<string>` that yields `''` while a form field is empty or invalid, is SSR-safe, and must be imported explicitly in Nuxt. See the [Arabic words guide](./site/guide/words.md) ([العربية](./site/ar/guide/words.md)).
 
 ## CSS utilities
 

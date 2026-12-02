@@ -24,6 +24,7 @@ import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
 import { slugify } from '../src/slug'
 import { useSlug } from '../src/composables/useSlug'
+import { amountToArabicWords, numberToArabicWords } from '../src/words'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -291,8 +292,21 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches the documented Arabic words (tafqit) examples', async () => {
+    const results = documentedResults(await readSite('guide/words.md'))
+    expect(results).toHaveLength(25)
+    for (const { expression, expected } of results) {
+      const actual = await evaluate(
+        `return (${expression})`,
+        ['numberToArabicWords', 'amountToArabicWords'],
+        [numberToArabicWords, amountToArabicWords],
+      )
+      expect({ expression, value: actual }).toEqual({ expression, value: await evaluate(`return (${expected})`) })
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/words.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
