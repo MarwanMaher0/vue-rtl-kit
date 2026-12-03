@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
+| `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -578,6 +579,59 @@ interface UseAddressOptions extends Omit<FormatAddressTextOptions, 'country'> {
 interface UseAddressReturn {
   lines: ComputedRef<string[]>
   text: ComputedRef<string>
+}
+```
+
+## National IDs {#national-id}
+
+Import these helpers from `vue-rtl-kit`. The four standalone functions are Vue-free; all five exports work without the DOM or network. See the [National IDs guide](/guide/national-id) for country rules, Egyptian governorate codes, and a Vue sign-up form.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `normalizeNationalId` | `(value: string, country: NationalIdCountry) => string` | Strip spaces, dashes, and Unicode bidi controls, and convert Arabic-Indic (`٠–٩`) and Persian (`۰–۹`) digits to ASCII `0–9`. |
+| `validateNationalId` | `(value: string, country: NationalIdCountry) => NationalIdValidationResult` | Validate a `SA`, `AE`, `EG`, or `KW` national ID and return `{ valid, normalized, reason? }` with stable reason codes (`'length'`, `'characters'`, `'checksum'`, `'date'`, `'region'`, `'prefix'`). |
+| `parseNationalId` | `<C extends NationalIdCountry>(value: string, country: C) => NationalIdInfoMap[C] \| null` | Validate and extract encoded fields (`holderType` for `SA`, `birthYear` for `AE`, `birthDate`/`birthYear`/`governorateCode`/`governorate`/`gender` for `EG`, `birthDate`/`birthYear` for `KW`), or `null` when invalid. |
+| `formatNationalId` | `(value: string, country: NationalIdCountry, options?: FormatNationalIdOptions) => string` | Group digits according to the country convention (`XXXX XXX XXX`, `784-YYYY-NNNNNNN-C`, `X XXXXXX XX XXXXX`, `X XXXXXX XXXXX`) and wrap non-empty output in `LRI` (`U+2066`) … `PDI` (`U+2069`) by default. |
+| `useNationalId` | `<C extends NationalIdCountry = NationalIdCountry>(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only computed refs (`valid`, `normalized`, `formatted`, `info`, `reason`) reacting to source, country, and formatting options. |
+
+```ts
+type NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'
+type NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'
+type NationalIdHolderType = 'citizen' | 'resident'
+type NationalIdGender = 'male' | 'female'
+
+interface NationalIdValidationResult {
+  valid: boolean
+  normalized: string
+  reason?: NationalIdInvalidReason
+}
+
+interface SaudiNationalIdInfo { country: 'SA'; holderType: NationalIdHolderType }
+interface EmiratesNationalIdInfo { country: 'AE'; birthYear: number }
+interface EgyptianNationalIdInfo {
+  country: 'EG'
+  birthDate: string
+  birthYear: number
+  governorateCode: string
+  governorate: string
+  gender: NationalIdGender
+}
+interface KuwaitiNationalIdInfo { country: 'KW'; birthDate: string; birthYear: number }
+interface NationalIdInfoMap {
+  SA: SaudiNationalIdInfo
+  AE: EmiratesNationalIdInfo
+  EG: EgyptianNationalIdInfo
+  KW: KuwaitiNationalIdInfo
+}
+type NationalIdInfo = NationalIdInfoMap[NationalIdCountry]
+
+interface FormatNationalIdOptions { isolate?: boolean }
+interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
+  valid: ComputedRef<boolean>
+  normalized: ComputedRef<string>
+  formatted: ComputedRef<string>
+  info: ComputedRef<NationalIdInfoMap[C] | null>
+  reason: ComputedRef<NationalIdInvalidReason | undefined>
 }
 ```
 

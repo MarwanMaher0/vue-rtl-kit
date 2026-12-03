@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
+| `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | [حالة حقل الهوية الوطنية](#national-id) للقراءة فقط (`valid` و`normalized` و`formatted` و`info` و`reason`)، وتتبع تغيّر المصدر والدولة وتعمل عند العرض على الخادم. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
@@ -578,6 +579,59 @@ interface UseAddressOptions extends Omit<FormatAddressTextOptions, 'country'> {
 interface UseAddressReturn {
   lines: ComputedRef<string[]>
   text: ComputedRef<string>
+}
+```
+
+## أرقام الهوية الوطنية {#national-id}
+
+استورد هذه الدوال من `vue-rtl-kit`. لا تستورد الدوال الأربع المستقلة أي شيء من Vue، وتعمل الصادرات الخمسة كلها دون DOM أو شبكة. راجع [دليل أرقام الهوية الوطنية](/ar/guide/national-id) لقواعد الدول ورموز المحافظات المصرية ومثال نموذج التسجيل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `normalizeNationalId` | `(value: string, country: NationalIdCountry) => string` | تزيل المسافات والشرطات ومحارف التحكم في الاتجاه وتحوّل الأرقام العربية الهندية (`٠–٩`) والفارسية (`۰–۹`) إلى أرقام ASCII (`0–9`). |
+| `validateNationalId` | `(value: string, country: NationalIdCountry) => NationalIdValidationResult` | تتحقق من رقم الهوية لدول `SA` و`AE` و`EG` و`KW` وتعيد `{ valid, normalized, reason? }` مع رموز أسباب ثابتة (`'length'` و`'characters'` و`'checksum'` و`'date'` و`'region'` و`'prefix'`). |
+| `parseNationalId` | `<C extends NationalIdCountry>(value: string, country: C) => NationalIdInfoMap[C] \| null` | تتحقق من الرقم وتستخرج المعلومات المضمّنة فيه (`holderType` للسعودية، `birthYear` للإمارات، `birthDate` و`birthYear` و`governorateCode` و`governorate` و`gender` لمصر، و`birthDate` و`birthYear` للكويت)، أو تعيد `null` عند عدم الصلاحية. |
+| `formatNationalId` | `(value: string, country: NationalIdCountry, options?: FormatNationalIdOptions) => string` | تجمّع الخانات بحسب التنسيق المعتاد لكل دولة (`XXXX XXX XXX` و`784-YYYY-NNNNNNN-C` و`X XXXXXX XX XXXXX` و`X XXXXXX XXXXX`) وتغلّف الناتج غير الفارغ بـ `LRI` (`U+2066`) … `PDI` (`U+2069`) افتراضيًا. |
+| `useNationalId` | `<C extends NationalIdCountry = NationalIdCountry>(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | تتيح مراجع محسوبة للقراءة فقط (`valid` و`normalized` و`formatted` و`info` و`reason`) تستجيب لتغيّر المصدر والدولة وخيارات التنسيق. |
+
+```ts
+type NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'
+type NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'
+type NationalIdHolderType = 'citizen' | 'resident'
+type NationalIdGender = 'male' | 'female'
+
+interface NationalIdValidationResult {
+  valid: boolean
+  normalized: string
+  reason?: NationalIdInvalidReason
+}
+
+interface SaudiNationalIdInfo { country: 'SA'; holderType: NationalIdHolderType }
+interface EmiratesNationalIdInfo { country: 'AE'; birthYear: number }
+interface EgyptianNationalIdInfo {
+  country: 'EG'
+  birthDate: string
+  birthYear: number
+  governorateCode: string
+  governorate: string
+  gender: NationalIdGender
+}
+interface KuwaitiNationalIdInfo { country: 'KW'; birthDate: string; birthYear: number }
+interface NationalIdInfoMap {
+  SA: SaudiNationalIdInfo
+  AE: EmiratesNationalIdInfo
+  EG: EgyptianNationalIdInfo
+  KW: KuwaitiNationalIdInfo
+}
+type NationalIdInfo = NationalIdInfoMap[NationalIdCountry]
+
+interface FormatNationalIdOptions { isolate?: boolean }
+interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
+  valid: ComputedRef<boolean>
+  normalized: ComputedRef<string>
+  formatted: ComputedRef<string>
+  info: ComputedRef<NationalIdInfoMap[C] | null>
+  reason: ComputedRef<NationalIdInvalidReason | undefined>
 }
 ```
 

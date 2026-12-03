@@ -37,6 +37,8 @@ export { useSlug } from './composables/useSlug'
 export type { UseSlugReturn } from './composables/useSlug'
 export { useIban } from './composables/useIban'
 export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
+export { useNationalId } from './composables/useNationalId'
+export type { UseNationalIdReturn } from './composables/useNationalId'
 export { useArabicWords } from './composables/useArabicWords'
 export type { ArabicWordsInput, UseArabicWordsOptions } from './composables/useArabicWords'
 export { useLayoutFix } from './composables/useLayoutFix'
@@ -216,6 +218,27 @@ export type {
   PostalCodeValidationResult,
   SaudiShortAddressResult,
 } from './address'
+
+export {
+  formatNationalId,
+  normalizeNationalId,
+  parseNationalId,
+  validateNationalId,
+} from './nationalid'
+export type {
+  EgyptianNationalIdInfo,
+  EmiratesNationalIdInfo,
+  FormatNationalIdOptions,
+  KuwaitiNationalIdInfo,
+  NationalIdCountry,
+  NationalIdGender,
+  NationalIdHolderType,
+  NationalIdInfo,
+  NationalIdInfoMap,
+  NationalIdInvalidReason,
+  NationalIdValidationResult,
+  SaudiNationalIdInfo,
+} from './nationalid'
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'

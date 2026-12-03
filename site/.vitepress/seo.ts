@@ -100,6 +100,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Postal addresses: Arab line orders, Saudi short codes, and validation', 'Format country-aware Arab postal addresses for SA, AE, EG, JO, KW, QA, BH, OM, and MA, parse Saudi short addresses, validate postal codes, and build checkout forms with useAddress.'],
     ar: ['العناوين البريدية: تنسيق عربي وتحليل العنوان المختصر والتحقق من الرمز البريدي', 'نسّق العناوين البريدية حسب قواعد السعودية والإمارات ومصر والأردن والكويت وقطر والبحرين وعُمان والمغرب، وحلّل العنوان الوطني المختصر وتحقق من الرموز البريدية مع useAddress.'],
   },
+  'guide/national-id': {
+    en: ['National IDs: validate, parse, and isolate in RTL forms', 'Normalize Arabic-Indic and Persian digits, validate Saudi, Emirati, Egyptian, and Kuwaiti national IDs, extract encoded fields, and display grouped numbers left to right with useNationalId.'],
+    ar: ['أرقام الهوية الوطنية: التحقق والاستخراج والعرض في النماذج العربية', 'طبّع الأرقام العربية الهندية والفارسية، وتحقق من أرقام الهوية السعودية والإماراتية والمصرية والكويتية، واستخرج الحقول المضمّنة واعرضها معزولة الاتجاه عبر useNationalId.'],
+  },
   'guide/file-sizes': {
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],

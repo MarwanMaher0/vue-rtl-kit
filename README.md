@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 98.17 kB / ≤ 98.42 kB | 31.30 kB / ≤ 31.40 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 72.59 kB / ≤ 72.84 kB | 27.23 kB / ≤ 27.33 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 102.15 kB / ≤ 102.40 kB | 32.69 kB / ≤ 32.79 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 75.75 kB / ≤ 76.00 kB | 28.41 kB / ≤ 28.51 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -151,6 +151,8 @@ result against the size and dependency limits below:
 | `{ useIban }` | 0.96 kB / < 1.50 kB | components, directives, collation |
 | `{ formatAddress }` | 1.45 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useAddress }` | 1.72 kB / < 2.00 kB | components, directives, collation |
+| `{ validateNationalId }` | 1.21 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useNationalId }` | 1.42 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -288,6 +290,7 @@ excluded from `ModuleOptions`.
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
+| `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
@@ -1115,6 +1118,46 @@ uppercase Latin + ASCII), `validatePostalCode` strips inner whitespace and accep
 codes (`13337-1234`), and each line is wrapped for RTL-safe display of mixed Arabic and Latin
 street names by default. See the [Postal addresses guide](./site/guide/address.md)
 ([العربية](./site/ar/guide/address.md)) for national line orders and a checkout form example.
+
+### National IDs
+
+Sign-up and verification forms for Arab users receive national IDs with Arabic-Indic (`٠–٩`) or
+Persian (`۰–۹`) digits, spaces, and dashes, and displaying a grouped ID such as
+`784-1990-0000000-2` inside Arabic text without a left-to-right isolate reverses the groups.
+`normalizeNationalId`, `validateNationalId`, `parseNationalId`, and `formatNationalId` (pure, zero
+Vue imports, SSR-safe, no DOM or network access) support Saudi Arabia (`SA`), the UAE (`AE`),
+Egypt (`EG`), and Kuwait (`KW`), with `useNationalId` for reactive Vue forms:
+
+```ts
+import {
+  formatNationalId,
+  normalizeNationalId,
+  parseNationalId,
+  validateNationalId,
+} from 'vue-rtl-kit'
+
+normalizeNationalId('١٠٠٠ ٠٠٠ ٠٠٨', 'SA')         // '1000000008'
+validateNationalId('١٠٠٠ ٠٠٠ ٠٠٨', 'SA')          // { valid: true, normalized: '1000000008' }
+parseNationalId('2000000006', 'SA')               // { country: 'SA', holderType: 'resident' }
+parseNationalId('784-1990-0000000-2', 'AE')       // { country: 'AE', birthYear: 1990 }
+parseNationalId('29001150100010', 'EG')
+// { country: 'EG', birthDate: '1990-01-15', birthYear: 1990, governorateCode: '01', governorate: 'Cairo', gender: 'male' }
+parseNationalId('290011500009', 'KW')             // { country: 'KW', birthDate: '1990-01-15', birthYear: 1990 }
+formatNationalId('784199000000002', 'AE')         // '\u2066784-1990-0000000-2\u2069'
+```
+
+| Country | Length | Checks and parsed fields |
+| --- | --- | --- |
+| `SA` | 10 | Prefix `1` (citizen) or `2` (resident Iqama), Luhn check digit; parses `holderType`. |
+| `AE` | 15 | Prefix `784`, birth year `1900–2099`, Luhn check digit; parses `birthYear` and formats `784-YYYY-NNNNNNN-C`. |
+| `EG` | 14 | Century `2`/`3`, real calendar date `YYMMDD`, official 28 governorate codes (`01–04`, `11–19`, `21–29`, `31–35`, `88` outside Egypt), gender from 13th digit (14th check digit is not public so not verified). |
+| `KW` | 12 | Century `2`/`3`, real calendar date `YYMMDD`, documented PACI weighted modulo-11 checksum; parses `birthDate` and `birthYear`. |
+
+On failure, `validateNationalId` returns a stable `reason` code (`'length'`, `'characters'`,
+`'checksum'`, `'date'`, `'region'`, or `'prefix'`) for your app to translate. `formatNationalId`
+wraps non-empty grouped output in `LRI` (`U+2066`) … `PDI` (`U+2069`) by default (`isolate: true`).
+For a reactive sign-up form, use `useNationalId(source, country, options?)` and see the
+[National IDs guide](./site/guide/national-id.md) ([العربية](./site/ar/guide/national-id.md)).
 
 ### File sizes
 

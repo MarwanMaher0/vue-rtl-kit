@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatOrdinal, normalizeIban, numberToArabicWords, parseSaudiShortAddress, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validatePostalCode } from '../src'
+import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useNationalId, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validateNationalId, validatePostalCode } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -806,6 +806,34 @@ describe('address helpers and useAddress on the server', () => {
     rtl.dispose()
     expect(html).toBe(
       '<address dir="rtl" lang="ar-EG"><div>١٥ شارع التحرير</div><div>القاهرة</div><div>الرمز البريدي ١١٥١١</div></address>',
+    )
+  })
+})
+
+describe('national ID helpers on the server', () => {
+  it('imports national ID helpers and useNationalId without a DOM and renders isolated server HTML', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+
+    const raw = '٧٨٤ ١٩٩٠ ٠٠٠٠٠٠٠ ٢'
+    const display = `${LRI}784-1990-0000000-2${PDI}`
+    expect(normalizeNationalId(raw, 'AE')).toBe('784199000000002')
+    expect(validateNationalId(raw, 'AE')).toEqual({ valid: true, normalized: '784199000000002' })
+    expect(parseNationalId(raw, 'AE')).toEqual({ country: 'AE', birthYear: 1990 })
+    expect(formatNationalId(raw, 'AE')).toBe(display)
+
+    const app = createSSRApp({
+      setup() {
+        const field = useNationalId(raw, 'AE')
+        return () => h(
+          'p',
+          { dir: 'rtl', lang: 'ar', 'data-valid': String(field.valid.value), 'data-year': String(field.info.value?.birthYear) },
+          `رقم الهوية: ${field.formatted.value}`,
+        )
+      },
+    })
+    expect(await renderToString(app)).toBe(
+      `<p dir="rtl" lang="ar" data-valid="true" data-year="1990">رقم الهوية: ${display}</p>`,
     )
   })
 })
