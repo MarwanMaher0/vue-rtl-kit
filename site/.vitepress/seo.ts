@@ -112,6 +112,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Workweek and business days: Arab weekends, holidays, and useBusinessDays', 'Compute Arab-region weekends, first day of week, observed holidays, and DST-safe business days across SA, AE, EG, JO, KW, QA, BH, OM, and MA with addBusinessDays and useBusinessDays.'],
     ar: ['أيام العمل والعطلات الأسبوعية: جداول الدول العربية والإجازات وuseBusinessDays', 'احسب العطلة الأسبوعية وبداية الأسبوع وأيام العمل عبر المناطق الزمنية والإجازات المعتمدة للسعودية والإمارات ومصر والأردن والكويت وقطر والبحرين وعُمان والمغرب مع addBusinessDays وuseBusinessDays.'],
   },
+  'guide/zatca': {
+    en: ['ZATCA QR codes: Fatoora phase 1 TLV payloads for Saudi invoices', 'Build and read the Base64 TLV text of a Saudi simplified tax invoice QR code with UTF-8 byte lengths for Arabic seller names, validate the VAT number, check VAT against the total, and follow a reactive invoice with useZatcaQr.'],
+    ar: ['رمز QR للفاتورة الضريبية السعودية: نص TLV للمرحلة الأولى من «فاتورة»', 'أنشئ نص Base64 بصيغة TLV لرمز QR في الفاتورة الضريبية المبسطة واقرأه، بأطوال محسوبة ببايتات UTF-8 لأسماء البائعين العربية، وتحقق من الرقم الضريبي وطابق الضريبة مع الإجمالي، وتابع فاتورة تفاعلية عبر useZatcaQr.'],
+  },
   'guide/file-sizes': {
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],

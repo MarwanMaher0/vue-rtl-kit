@@ -61,6 +61,8 @@ const CASES = [
   { spec: 'useAddress', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'validateNationalId', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useNationalId', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'encodeZatcaQr', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useZatcaQr', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'normalizePhone, validatePhone, formatPhone', maxGzip: Math.round(2.5 * 1024), forbidVue: true, forbidCollation: true },
   { spec: 'numberToArabicWords', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'amountToArabicWords', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

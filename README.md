@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 111.13 kB / ≤ 111.38 kB | 36.03 kB / ≤ 36.13 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 82.56 kB / ≤ 82.81 kB | 31.37 kB / ≤ 31.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 116.24 kB / ≤ 116.49 kB | 37.72 kB / ≤ 37.82 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 86.47 kB / ≤ 86.72 kB | 32.95 kB / ≤ 33.05 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -155,6 +155,8 @@ result against the size and dependency limits below:
 | `{ useAddress }` | 1.72 kB / < 2.00 kB | components, directives, collation |
 | `{ validateNationalId }` | 1.21 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useNationalId }` | 1.42 kB / < 1.50 kB | components, directives, collation |
+| `{ encodeZatcaQr }` | 1.32 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -296,6 +298,7 @@ excluded from `ModuleOptions`.
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
+| `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
@@ -1288,6 +1291,91 @@ days in `options.timeZone` (defaulting to the runtime zone) so DST and midnight 
 shift days, return new `Date` instances without mutating inputs, and throw `RangeError` on invalid
 inputs. Both `{ addBusinessDays }` and `{ useBusinessDays }` tree-shake under 1.5 kB gzip. See the
 [Workweek and business days guide](./site/guide/workweek.md) ([العربية](./site/ar/guide/workweek.md)).
+
+### ZATCA QR codes
+
+A Saudi simplified tax invoice prints a QR code, and ZATCA fixes its text for phase 1 of Fatoora
+e-invoicing: the Base64 of five TLV records (seller name, VAT number, timestamp, total with VAT,
+VAT total). Each record states the length of its value in UTF-8 bytes. An Arabic letter is two
+bytes, so code that writes `sellerName.length` produces a code that cannot be read back as soon as
+the seller name is Arabic. `encodeZatcaQr`, `decodeZatcaQr`, `validateVatNumber`, and
+`checkVatConsistency` (pure, zero Vue imports, SSR-safe, no DOM access, no network) build and read
+that text:
+
+```ts
+import { checkVatConsistency, decodeZatcaQr, encodeZatcaQr, validateVatNumber } from 'vue-rtl-kit'
+
+// 20 characters and 38 UTF-8 bytes: the first record starts 01 26, not 01 14.
+const invoice = {
+  sellerName: 'مؤسسة الرياض للتجارة',
+  vatNumber: '٣١٠١٢٢٣٩٣٥٠٠٠٠٣',
+  timestamp: '2024-03-10T14:45:30+03:00',
+  total: 115,
+  vat: 15,
+}
+encodeZatcaQr(invoice) // 'ASbZhdik2LPYs9ipINin2YTYsdmK2KfYtiDZhNmE2KrYrNin2LHYqQIPMzEwMTIyMzkzNTAwMDAzAxQyMDI0LTAzLTEwVDExOjQ1OjMwWgQGMTE1LjAwBQUxNS4wMA=='
+
+// The worked example from ZATCA's QR code guide, field by field.
+const decoded = decodeZatcaQr('AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA==')
+decoded.sellerName // 'Bobs Records'
+decoded.vatNumber  // '310122393500003'
+decoded.timestamp  // '2022-04-25T15:30:00Z'
+decoded.total      // '1000.00'
+decoded.vat        // '150.00'
+decoded.problems   // []
+
+decodeZatcaQr('AQxCb2Jz').problems[0]    // { code: 'truncated', tag: 1, field: 'sellerName', offset: 0 }
+validateVatNumber('٣١٠ ١٢٢ ٣٩٣ ٥٠٠ ٠٠٣') // { valid: true, normalized: '310122393500003' }
+validateVatNumber('310122393500004')     // { valid: false, normalized: '310122393500004', reason: 'suffix' }
+checkVatConsistency(115, 15)             // { consistent: true, expectedVat: 15, difference: 0 }
+checkVatConsistency(115, 15.02)          // { consistent: false, expectedVat: 15, difference: 0.02 }
+```
+
+`encodeZatcaQr` writes the seller name trimmed, the VAT number as 15 ASCII digits, the timestamp
+in UTC as `YYYY-MM-DDTHH:mm:ssZ`, and both amounts with two decimals and ASCII digits. `timestamp`
+accepts a `Date`, epoch milliseconds, or an ISO 8601 date-time string; a string with no zone is
+read as Saudi time (UTC+03:00), never in the zone of the machine, so a server and a browser print
+the same code. Amounts accept numbers or decimal strings, including Arabic-Indic digits and `٫`,
+and round half away from zero on the decimal digits (`1.005` gives `1.01`). An invoice that cannot
+be written in full (a field that is `empty`, `invalid`, or `too-long` for the 255 bytes one length
+byte can state) throws a `RangeError` naming each field instead of returning a partial payload.
+
+`decodeZatcaQr` never throws: it returns the five values as written plus a `problems` list with
+the codes `'base64'`, `'truncated'`, `'unknown-tag'`, `'duplicate-tag'`, `'missing-tag'`, and
+`'invalid-utf8'`. `validateVatNumber` checks the documented format (15 digits, first and last
+`3`), accepts Arabic-Indic and Persian digits and spaces, and returns the reason `'empty'`,
+`'characters'`, `'length'`, `'prefix'`, or `'suffix'`; it does not confirm that the number is
+registered. `checkVatConsistency(total, vat, { rate = 0.15, tolerance = 0.01 })` compares `vat`
+with the VAT a total including VAT holds, `total × rate ÷ (1 + rate)`, within one halala by
+default. It is a separate check because an invoice with zero-rated lines is correct and still
+fails it.
+
+For a form, `useZatcaQr(source)` follows a reactive invoice and reports the same field codes as a
+list instead of throwing:
+
+```ts
+import { reactive } from 'vue'
+import { useZatcaQr } from 'vue-rtl-kit'
+
+const invoice = reactive({ sellerName: 'متجر النور', vatNumber: '', timestamp: '2022-04-25T18:30', total: 115, vat: 15 })
+const { payload, valid, problems } = useZatcaQr(invoice)
+
+valid.value    // false
+payload.value  // ''
+problems.value // [{ code: 'empty', tag: 2, field: 'vatNumber' }]
+
+invoice.vatNumber = '310122393500003'
+valid.value    // true
+payload.value  // 'ARPZhdiq2KzYsSDYp9mE2YbZiNixAg8zMTAxMjIzOTM1MDAwMDMDFDIwMjItMDQtMjVUMTU6MzA6MDBaBAYxMTUuMDAFBTE1LjAw'
+```
+
+vue-rtl-kit builds the text and stops there: it does not draw the image and adds no QR dependency.
+Pass the string unchanged to the QR component you already use, for example
+`<QrcodeVue v-if="valid" :value="payload" />` with [`qrcode.vue`](https://github.com/scopewu/qrcode.vue).
+Only phase 1 (tags 1 to 5) is covered; the cryptographic stamp of phase 2 (tags 6 to 9) is not
+produced. See the [ZATCA QR codes guide](./site/guide/zatca.md)
+([العربية](./site/ar/guide/zatca.md)) for the byte layout, every accepted input, and a complete
+Arabic receipt.
 
 ### File sizes
 

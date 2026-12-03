@@ -570,6 +570,67 @@ Sources:
 - [أرقام الهوية الوطنية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/national-id)
 - [National IDs API](https://marwanmaher0.github.io/vue-rtl-kit/api#national-id)
 
+## ZATCA QR codes: Fatoora phase 1 TLV payloads for Saudi invoices
+
+A Saudi simplified tax invoice prints a QR code, and ZATCA (the Zakat, Tax and Customs Authority) fixes its text for phase 1 of Fatoora e-invoicing: the Base64 of five TLV records. Each record is one tag byte, one length byte, then the value in UTF-8, and the length is the UTF-8 byte length. An Arabic letter is two bytes, so code that writes the JavaScript string length produces a code whose records cannot be read back as soon as the seller name is Arabic. `encodeZatcaQr(invoice)`, `decodeZatcaQr(base64)`, `validateVatNumber(value)`, and `checkVatConsistency(total, vat, options?)` in `src/zatca.ts` are pure, Vue-free, SSR-safe helpers (no DOM access, no network, no `btoa`, `atob`, or `Buffer`), paired with the reactive `useZatcaQr(source)` composable. They build and read the text only: the library does not draw the QR image and adds no QR dependency. Phase 2 (the cryptographic stamp in tags 6 to 9) is not produced.
+
+- `encodeZatcaQr({ sellerName, vatNumber, timestamp, total, vat })` returns the Base64 text of tags 1 to 5 in that order:
+  - Tag 1 `sellerName`: a string, trimmed and otherwise written as given, at most 255 UTF-8 bytes (127 Arabic letters).
+  - Tag 2 `vatNumber`: a string that `validateVatNumber` accepts, written as 15 ASCII digits.
+  - Tag 3 `timestamp`: a `Date`, epoch milliseconds, or an ISO 8601 date-time string (`YYYY-MM-DD`, then `T` or a space, then `HH:mm` or `HH:mm:ss`, then an optional `Z` or `±HH:mm`), written in UTC as `YYYY-MM-DDTHH:mm:ssZ`. A string with no zone is read as Saudi time (UTC+03:00), never in the zone of the machine, so server and browser output match. Fractions of a second are dropped.
+  - Tags 4 `total` (the invoice total including VAT) and 5 `vat` (the VAT total): a number or a decimal string with ASCII, Arabic-Indic, or Persian digits, `.` or the Arabic decimal separator `٫`, and the Arabic thousands separator `٬`. Written with two decimals and ASCII digits, rounded half away from zero on the decimal digits, so `1.005` gives `1.01`. A comma, `NaN`, and `Infinity` are rejected.
+  - It throws a `RangeError` whose message names each field that is `empty`, `invalid`, or `too-long` (for example `[vue-rtl-kit] encodeZatcaQr: vatNumber is invalid, total is empty`), so a returned payload is always complete.
+- `decodeZatcaQr(base64)` returns `{ sellerName, vatNumber, timestamp, total, vat, problems }` with each value exactly as written and `''` for an absent value. It never throws. Each problem is `{ code, tag?, field?, offset? }` with the code `'base64'` (not Base64, nothing read), `'truncated'` (a record states more bytes than are left; reading stops), `'unknown-tag'` (a tag other than 1 to 5, including the phase 2 tags; skipped), `'duplicate-tag'` (the first value is kept), `'missing-tag'`, or `'invalid-utf8'` (bad bytes are returned as `U+FFFD`). Whitespace, missing `=` padding, and the URL-safe alphabet are accepted. The values themselves are not checked.
+- `validateVatNumber(value)` checks the documented format of a Saudi VAT registration number, 15 digits with the first and the last being `3`, and returns `{ valid, normalized, reason? }` with the reason `'empty'`, `'characters'`, `'length'`, `'prefix'`, or `'suffix'`. Spaces and invisible direction marks are removed and Arabic-Indic and Persian digits become ASCII. It does not confirm that the number is registered with ZATCA.
+- `checkVatConsistency(total, vat, { rate = 0.15, tolerance = 0.01 })` compares `vat` with the VAT that a total including VAT holds, `total × rate ÷ (1 + rate)`, computed in halalas and rounded to two decimals, and returns `{ consistent, expectedVat, difference }`. The tolerance is inclusive and defaults to one halala. Use it for invoices taxed at one rate; `encodeZatcaQr` and `useZatcaQr` do not apply it, because an invoice with zero-rated or exempt lines is correct and still fails it. It never throws.
+- `useZatcaQr(source)` accepts a reactive invoice object, a ref, or a getter whose fields may be missing or `null`, and returns three read-only computed refs: `payload` (`''` whenever the invoice is not valid), `valid`, and `problems` (`{ code: 'empty' | 'invalid' | 'too-long', tag, field }` for each field). It never throws, holds no DOM or lifecycle state, and is SSR-safe.
+
+```ts
+import { reactive } from 'vue'
+import { checkVatConsistency, decodeZatcaQr, encodeZatcaQr, useZatcaQr, validateVatNumber } from 'vue-rtl-kit'
+
+// 20 characters and 38 UTF-8 bytes: the first record starts 01 26.
+const receipt = {
+  sellerName: 'مؤسسة الرياض للتجارة',
+  vatNumber: '٣١٠١٢٢٣٩٣٥٠٠٠٠٣',
+  timestamp: '2024-03-10T14:45:30+03:00',
+  total: 115,
+  vat: 15,
+}
+encodeZatcaQr(receipt) // 'ASbZhdik2LPYs9ipINin2YTYsdmK2KfYtiDZhNmE2KrYrNin2LHYqQIPMzEwMTIyMzkzNTAwMDAzAxQyMDI0LTAzLTEwVDExOjQ1OjMwWgQGMTE1LjAwBQUxNS4wMA=='
+
+// The worked example from ZATCA's QR code guide.
+const decoded = decodeZatcaQr('AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA==')
+decoded.sellerName // 'Bobs Records'
+decoded.vatNumber // '310122393500003'
+decoded.timestamp // '2022-04-25T15:30:00Z'
+decoded.total // '1000.00'
+decoded.vat // '150.00'
+decoded.problems // []
+
+decodeZatcaQr('AQxCb2Jz').problems[0] // { code: 'truncated', tag: 1, field: 'sellerName', offset: 0 }
+decodeZatcaQr('not base64!').problems // [{ code: 'base64' }]
+validateVatNumber('٣١٠ ١٢٢ ٣٩٣ ٥٠٠ ٠٠٣') // { valid: true, normalized: '310122393500003' }
+validateVatNumber('110122393500003') // { valid: false, normalized: '110122393500003', reason: 'prefix' }
+checkVatConsistency(115, 15) // { consistent: true, expectedVat: 15, difference: 0 }
+checkVatConsistency(115, 15.02) // { consistent: false, expectedVat: 15, difference: 0.02 }
+
+const invoice = reactive({ sellerName: 'متجر النور', vatNumber: '', timestamp: '2022-04-25T18:30', total: 115, vat: 15 })
+const { payload, valid, problems } = useZatcaQr(invoice)
+valid.value // false
+payload.value // ''
+problems.value // [{ code: 'empty', tag: 2, field: 'vatNumber' }]
+invoice.vatNumber = '310122393500003'
+payload.value // 'ARPZhdiq2KzYsSDYp9mE2YbZiNixAg8zMTAxMjIzOTM1MDAwMDMDFDIwMjItMDQtMjVUMTU6MzA6MDBaBAYxMTUuMDAFBTE1LjAw'
+```
+
+To draw the code, pass the string unchanged as the text or value of any QR component, for example `<QrcodeVue v-if="valid" :value="payload" />` with `qrcode.vue`. Do not decode it, wrap it in a URL or in JSON, or add a prefix.
+
+Sources:
+- [ZATCA QR codes](https://marwanmaher0.github.io/vue-rtl-kit/guide/zatca)
+- [رمز QR للفاتورة الضريبية السعودية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/zatca)
+- [ZATCA QR codes API](https://marwanmaher0.github.io/vue-rtl-kit/api#zatca)
+
 ## Locale-aware file sizes
 
 Upload widgets and download lists built as `(bytes / 1e6).toFixed(1) + ' MB'` keep Latin units and Western digits on Arabic pages, never change the unit with the size (a 999-byte file reads `0.0 MB`), round against the binary float instead of the decimal the reader sees, and turn a bigint byte count from the File System Access API into NaN. formatFileSize(bytes, options?) is a pure Vue-free export that scales the byte count to the largest unit whose value is at least 1 and returns the unit names, plural forms and digits from CLDR. bytes is a number or a bigint.
@@ -1117,6 +1178,7 @@ Core types:
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
 - NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'; NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'; NationalIdHolderType = 'citizen' | 'resident'; NationalIdGender = 'male' | 'female'; NationalIdValidationResult contains valid, normalized, and optional reason; NationalIdInfoMap maps each country to SaudiNationalIdInfo, EmiratesNationalIdInfo, EgyptianNationalIdInfo, or KuwaitiNationalIdInfo (union NationalIdInfo); FormatNationalIdOptions contains optional isolate (default true); UseNationalIdReturn exposes computed valid, normalized, formatted, info, and reason.
+- ZatcaInvoice contains sellerName (string), vatNumber (string), timestamp (Date | number | string), total (number | string), and vat (number | string); ZatcaInvoiceInput is the same with every field optional and nullable; ZatcaQrField = 'sellerName' | 'vatNumber' | 'timestamp' | 'total' | 'vat'; ZatcaQrProblemCode = 'empty' | 'invalid' | 'too-long' | 'base64' | 'truncated' | 'unknown-tag' | 'duplicate-tag' | 'missing-tag' | 'invalid-utf8'; ZatcaQrProblem contains code and optional tag, field, and offset; DecodedZatcaQr contains sellerName, vatNumber, timestamp, total, and vat strings plus problems; VatNumberInvalidReason = 'empty' | 'characters' | 'length' | 'prefix' | 'suffix'; VatNumberValidationResult contains valid, normalized, and optional reason; VatConsistencyOptions contains optional rate (default 0.15) and tolerance (default 0.01); VatConsistencyResult contains consistent, expectedVat, and difference; UseZatcaQrReturn contains payload, valid, and problems computed refs.
 - FileSizeStandard is 'si' | 'iec'; FormatFileSizeOptions contains optional locale, standard, maximumFractionDigits (0 to 20, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', si only), and numberingSystem for formatFileSize.
 - ArabicWordsGender is 'masculine' | 'feminine'; ArabicCurrencyCode is 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD' | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'; NumberToArabicWordsOptions contains optional gender, negativePrefix (default 'سالب'), and hundredAlef (default false); AmountToArabicWordsOptions requires currency and accepts optional only (default true), negativePrefix, and hundredAlef; ArabicWordsInput is number | bigint | string | null | undefined; UseArabicWordsOptions is NumberToArabicWordsOptions | AmountToArabicWordsOptions.
 - WorkweekCountry is 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'; Weekday is 0 | 1 | 2 | 3 | 4 | 5 | 6 (Sunday = 0); DateInput is Date | number | string; HolidayRange is { start: string, end: string }; HolidayInput is string | HolidayRange; WeekendOptions, WeekendCheckOptions, BusinessDayOptions, and BusinessDaysBetweenOptions configure country, weekend, holidays, timeZone, and inclusive; UseBusinessDaysOptions accepts refs/getters for country, weekend, holidays, and timeZone; UseBusinessDaysReturn exposes computed weekend and firstDayOfWeek plus bound helpers.
@@ -1141,6 +1203,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 للتأكد من الآيبان استخدم `validateIban` على النص الذي أدخله المستخدم نفسه. عند النجاح يحتوي `iban` على الرقم متصلًا بحروف كبيرة وأرقام ASCII. أما `normalizeIban` و`formatIban` فتعملان حتى قبل اكتمال الرقم، ولا يدل ناتجهما على صحّته. تضع `formatIban` كل أربع خانات في مجموعة وتعزل الرقم من اليسار إلى اليمين داخل الجملة العربية. تربط `useIban` هذه القيم بحقل تفاعلي، وتعيد `getIbanCountries()` رموز الدول الإحدى والعشرين المدعومة.
 للتحقق من أرقام الهوية الوطنية في السعودية (`SA`) والإمارات (`AE`) ومصر (`EG`) والكويت (`KW`) استخدم الدوال النقية `normalizeNationalId` و`validateNationalId` و`parseNationalId` و`formatNationalId` والدالة التركيبية `useNationalId`. تحوّل الدوال الأرقام العربية الهندية والفارسية وتزيل المسافات والشرطات، وتفحص البادئة والتاريخ الميلادي الحقيقي ورموز المحافظات المصرية الرسمية وخوارزمية Luhn للسعودية والإمارات والمجموع الموزون الموثّق للكويت (مع الإشارة إلى أن خانة التحقق الرابعة عشرة لمصر غير منشورة فلا يُتحقّق منها)، وتعيد رموز أخطاء ثابتة (`length` و`characters` و`checksum` و`date` و`region` و`prefix`) وتنسّق الرقم معزولًا بـ `LRI`…`PDI` داخل النص العربي.
+لإنشاء نص رمز QR في الفاتورة الضريبية المبسطة السعودية وفق المرحلة الأولى من «فاتورة» لدى هيئة الزكاة والضريبة والجمارك استخدم الدوال النقية `encodeZatcaQr` و`decodeZatcaQr` و`validateVatNumber` و`checkVatConsistency` والدالة التركيبية `useZatcaQr`. تكتب `encodeZatcaQr` الوسوم الخمسة (اسم البائع، والرقم الضريبي، والطابع الزمني بتوقيت UTC، والإجمالي شاملًا الضريبة، وإجمالي الضريبة) بصيغة TLV ثم بترميز Base64، وتحسب طول كل قيمة بعدد بايتات UTF-8 لا بعدد المحارف، فالاسم `مؤسسة الرياض للتجارة` طوله 38 بايتًا لا 20. تُكتب المبالغ بخانتين عشريتين وأرقام ASCII، وتُقرأ السلسلة الزمنية الخالية من المنطقة الزمنية بتوقيت السعودية. تعيد `decodeZatcaQr` القيم الخمس مع قائمة بالمشكلات ولا ترمي استثناء أبدًا، وتتحقق `validateVatNumber` من أن الرقم الضريبي 15 رقمًا أولها وآخرها `3` وتقبل الأرقام العربية الهندية والمسافات، وتطابق `checkVatConsistency` الضريبة مع الإجمالي بنسبة 15% افتراضيًا وبهامش هللة واحدة. لا ترسم المكتبة صورة الرمز ولا تضيف أي مكتبة QR: مرّر النص كما هو إلى أي مكوّن QR.
 لتفقيط الأعداد الصحيحة والمبالغ المالية بالعربية الفصحى استخدم `numberToArabicWords` و`amountToArabicWords` (نقيتان بلا استيراد من Vue) والدالة التركيبية التفاعلية `useArabicWords`. تدعم الدالتان النطاق `±999_999_999_999_999` بما في ذلك `bigint`، وتطبّقان قواعد التذكير والتأنيث والمثنى والجمع والمفرد المنصوب وخيار `hundredAlef` (`مئة` مقابل `مائة`) وبادئة السالب، وتقرّب `amountToArabicWords` الكسور العشرية بدقة دون أخطاء الفاصلة العائمة لعشر عملات مدمجة (`SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`) مع خيار `only` (`فقط ... لا غير`). ترمي المدخلات غير الصالحة أو خارج النطاق استثناء `RangeError`، بينما تعيد `useArabicWords` سلسلة فارغة `''` أثناء تحرير الحقول.
 لحساب العطلات الأسبوعية وأيام العمل في الدول العربية (`SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA`) استخدم `getWeekend` و`getFirstDayOfWeek` و`isWeekend` و`isBusinessDay` و`addBusinessDays` و`businessDaysBetween` و`nextBusinessDay` و`previousBusinessDay` والدالة التركيبية `useBusinessDays`. تعيد `getWeekend` القيمة `[5, 6]` للجمعة والسبت أو `[6, 0]` للسبت والأحد (منها الإمارات منذ 2022 والمغرب والقيمة الاحتياطية) مع دعم التخصيص عبر `options.weekend`، وتفضّل `getFirstDayOfWeek` بيانات `Intl.Locale` (`weekInfo`) مع جدول CLDR احتياطي، وتنفّذ دوال الحساب عملياتها داخل `options.timeZone` بأمان عبر تغييرات التوقيت الصيفي ومنتصف الليل مع تمرير الإجازات المعتمدة عبر `options.holidays` دون جدول هجري ثابت لتفادي فروق تحرّي الهلال والقرارات الرسمية.
 

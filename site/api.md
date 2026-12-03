@@ -26,6 +26,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
+| `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -729,6 +730,121 @@ interface UseBusinessDaysReturn {
   businessDaysBetween: (start: DateInput, end: DateInput, overrides?: BusinessDaysBetweenOptions) => number
   nextBusinessDay: (date: DateInput, overrides?: BusinessDayOptions) => Date
   previousBusinessDay: (date: DateInput, overrides?: BusinessDayOptions) => Date
+}
+```
+
+## ZATCA QR codes {#zatca}
+
+Import these helpers from `vue-rtl-kit`. The four standalone functions are Vue-free; all five exports work without the DOM or network and add no QR dependency. They build and read the text of the QR code on a Saudi tax invoice for phase 1 of Fatoora (TLV tags 1 to 5) and do not draw the image. See the [ZATCA QR codes guide](/guide/zatca) for the byte layout, every accepted input, and an Arabic receipt.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `encodeZatcaQr` | `(invoice: ZatcaInvoice) => string` | Return the Base64 text of TLV tags 1 to 5. Each length is the UTF-8 byte length of the value. Throws a `RangeError` naming each field that is `empty`, `invalid`, or `too-long`, so a returned payload is always complete. |
+| `decodeZatcaQr` | `(base64: string) => DecodedZatcaQr` | Return the five values exactly as written, `''` for an absent value, and a `problems` list. Never throws. Accepts whitespace, missing `=` padding, and the URL-safe alphabet. The values themselves are not checked. |
+| `validateVatNumber` | `(value: string) => VatNumberValidationResult` | Check the format of a Saudi VAT registration number (15 digits, first and last `3`) and return `{ valid, normalized, reason? }`. Arabic-Indic and Persian digits and spaces are accepted. It does not confirm registration. |
+| `checkVatConsistency` | `(total: number \| string, vat: number \| string, options?: VatConsistencyOptions) => VatConsistencyResult` | Compare `vat` with the VAT that a total including VAT holds, `total × rate ÷ (1 + rate)`, and return `{ consistent, expectedVat, difference }`. `rate` defaults to `0.15` and `tolerance` to `0.01` (one halala, inclusive). Never throws. |
+| `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only computed refs (`payload`, `valid`, `problems`) that follow a reactive invoice object, ref, or getter. Fields may be missing or `null`; `payload` is `''` whenever `valid` is `false`. Never throws. |
+
+```ts
+import { checkVatConsistency, decodeZatcaQr, encodeZatcaQr, validateVatNumber } from 'vue-rtl-kit'
+
+const payload = encodeZatcaQr({
+  sellerName: 'متجر النور',
+  vatNumber: '310122393500003',
+  timestamp: '2022-04-25T18:30:00+03:00',
+  total: 115,
+  vat: 15,
+})
+decodeZatcaQr(payload).sellerName // 'متجر النور'
+decodeZatcaQr(payload).timestamp  // '2022-04-25T15:30:00Z'
+decodeZatcaQr(payload).total      // '115.00'
+
+const decoded = decodeZatcaQr('AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA==')
+decoded.sellerName // 'Bobs Records'
+decoded.vatNumber  // '310122393500003'
+decoded.timestamp  // '2022-04-25T15:30:00Z'
+decoded.total      // '1000.00'
+decoded.vat        // '150.00'
+decoded.problems   // []
+
+decodeZatcaQr('AQxCb2Jz').problems[0]       // { code: 'truncated', tag: 1, field: 'sellerName', offset: 0 }
+validateVatNumber('٣١٠١٢٢٣٩٣٥٠٠٠٠٣')        // { valid: true, normalized: '310122393500003' }
+validateVatNumber('31012239350000')         // { valid: false, normalized: '31012239350000', reason: 'length' }
+checkVatConsistency('115.00', '15.00')      // { consistent: true, expectedVat: 15, difference: 0 }
+checkVatConsistency(105, 5, { rate: 0.05 }) // { consistent: true, expectedVat: 5, difference: 0 }
+```
+
+`encodeZatcaQr` writes each field as follows; `useZatcaQr` applies the same rules.
+
+| Field | Tag | Accepts | Written as |
+| --- | --- | --- | --- |
+| `sellerName` | 1 | A string of at most 255 UTF-8 bytes | Trimmed, otherwise as given |
+| `vatNumber` | 2 | A string that `validateVatNumber` accepts | 15 ASCII digits |
+| `timestamp` | 3 | A `Date`, epoch milliseconds, or an ISO 8601 date-time string. A string with no zone is read as Saudi time, UTC+03:00 | `YYYY-MM-DDTHH:mm:ssZ` in UTC |
+| `total` | 4 | A number or a decimal string, with ASCII, Arabic-Indic, or Persian digits and `.` or `٫` | Two decimals and ASCII digits, rounded half away from zero |
+| `vat` | 5 | The same as `total` | The same as `total` |
+
+Each problem has a `code`, the `tag` it belongs to, the `field` for tags 1 to 5, and, from `decodeZatcaQr`, the byte `offset` of the record.
+
+| Code | Reported by | Meaning |
+| --- | --- | --- |
+| `'empty'` | `useZatcaQr`, `encodeZatcaQr` | The field is missing, `null`, or blank. |
+| `'invalid'` | `useZatcaQr`, `encodeZatcaQr` | The VAT number, timestamp, or amount cannot be read. |
+| `'too-long'` | `useZatcaQr`, `encodeZatcaQr` | The value is longer than 255 UTF-8 bytes, the most one length byte can state. |
+| `'base64'` | `decodeZatcaQr` | The text is not Base64. Nothing was read. |
+| `'truncated'` | `decodeZatcaQr` | A record states more bytes than the payload has left. Reading stops. |
+| `'unknown-tag'` | `decodeZatcaQr` | A tag other than 1 to 5, including the phase 2 tags 6 to 9. The record is skipped. |
+| `'duplicate-tag'` | `decodeZatcaQr` | A tag appears again. The first value is kept. |
+| `'missing-tag'` | `decodeZatcaQr` | One of the tags 1 to 5 is absent. |
+| `'invalid-utf8'` | `decodeZatcaQr` | The value is not UTF-8. Bad bytes are returned as `U+FFFD`. |
+
+```ts
+interface ZatcaInvoice {
+  sellerName: string
+  vatNumber: string
+  timestamp: Date | number | string
+  total: number | string
+  vat: number | string
+}
+type ZatcaInvoiceInput = { [Field in keyof ZatcaInvoice]?: ZatcaInvoice[Field] | null }
+type ZatcaQrField = keyof ZatcaInvoice
+
+type ZatcaQrProblemCode =
+  | 'empty' | 'invalid' | 'too-long'
+  | 'base64' | 'truncated' | 'unknown-tag' | 'duplicate-tag' | 'missing-tag' | 'invalid-utf8'
+interface ZatcaQrProblem {
+  code: ZatcaQrProblemCode
+  tag?: number
+  field?: ZatcaQrField
+  offset?: number
+}
+interface DecodedZatcaQr {
+  sellerName: string
+  vatNumber: string
+  timestamp: string
+  total: string
+  vat: string
+  problems: ZatcaQrProblem[]
+}
+
+type VatNumberInvalidReason = 'empty' | 'characters' | 'length' | 'prefix' | 'suffix'
+interface VatNumberValidationResult {
+  valid: boolean
+  normalized: string
+  reason?: VatNumberInvalidReason
+}
+
+interface VatConsistencyOptions { rate?: number; tolerance?: number }
+interface VatConsistencyResult {
+  consistent: boolean
+  expectedVat: number
+  difference: number
+}
+
+interface UseZatcaQrReturn {
+  payload: ComputedRef<string>
+  valid: ComputedRef<boolean>
+  problems: ComputedRef<ZatcaQrProblem[]>
 }
 ```
 

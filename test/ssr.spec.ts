@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { addBusinessDays, amountToArabicWords, businessDaysBetween, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, getFirstDayOfWeek, getWeekend, isBusinessDay, isWeekend, nextBusinessDay, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, previousBusinessDay, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useBusinessDays, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, validateIban, validateNationalId, validatePostalCode, vAutoDir, vCopy, vDigits, vRoving } from '../src'
+import { addBusinessDays, amountToArabicWords, businessDaysBetween, checkVatConsistency, compareText, copyText, createRovingFocus, decodeZatcaQr, digitsDirective, encodeZatcaQr, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, getFirstDayOfWeek, getWeekend, isBusinessDay, isWeekend, nextBusinessDay, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, previousBusinessDay, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useBusinessDays, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, useZatcaQr, validateIban, validateNationalId, validatePostalCode, validateVatNumber, vAutoDir, vCopy, vDigits, vRoving } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -908,5 +908,76 @@ describe('workweek helpers and useBusinessDays on the server', () => {
     expect(await renderToString(app)).toBe(
       '<div dir="rtl" lang="ar" data-weekend="5,6" data-first-day="0">موعد التسليم: 2026-03-25</div>',
     )
+  })
+})
+
+describe('ZATCA QR helpers on the server', () => {
+  it('imports the ZATCA helpers and useZatcaQr without a DOM and renders the payload into server HTML', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+
+    const reference = 'AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA=='
+    expect(encodeZatcaQr({
+      sellerName: 'Bobs Records',
+      vatNumber: '310122393500003',
+      timestamp: '2022-04-25T15:30:00Z',
+      total: 1000,
+      vat: 150,
+    })).toBe(reference)
+    expect(decodeZatcaQr(reference)).toEqual({
+      sellerName: 'Bobs Records',
+      vatNumber: '310122393500003',
+      timestamp: '2022-04-25T15:30:00Z',
+      total: '1000.00',
+      vat: '150.00',
+      problems: [],
+    })
+    expect(validateVatNumber('٣١٠١٢٢٣٩٣٥٠٠٠٠٣')).toEqual({ valid: true, normalized: '310122393500003' })
+    expect(checkVatConsistency(115, 15)).toEqual({ consistent: true, expectedVat: 15, difference: 0 })
+
+    const receipt = {
+      sellerName: 'مؤسسة الرياض للتجارة',
+      vatNumber: '٣١٠١٢٢٣٩٣٥٠٠٠٠٣',
+      timestamp: '2024-03-10T14:45:30',
+      total: '١١٥٫٠٠',
+      vat: 15,
+    }
+    const expected = 'ASbZhdik2LPYs9ipINin2YTYsdmK2KfYtiDZhNmE2KrYrNin2LHYqQIPMzEwMTIyMzkzNTAwMDAzAxQyMDI0LTAzLTEwVDExOjQ1OjMwWgQGMTE1LjAwBQUxNS4wMA=='
+    // The same bytes Node's own Buffer writes for these values.
+    expect(Buffer.from(expected, 'base64').subarray(0, 2)).toEqual(Buffer.from([1, Buffer.byteLength(receipt.sellerName)]))
+
+    const app = createSSRApp({
+      setup() {
+        const { payload, valid, problems } = useZatcaQr(receipt)
+        return () => h(
+          'figure',
+          { dir: 'rtl', lang: 'ar', 'data-valid': String(valid.value), 'data-problems': String(problems.value.length) },
+          h('code', { dir: 'ltr' }, payload.value),
+        )
+      },
+    })
+    expect(await renderToString(app)).toBe(
+      `<figure dir="rtl" lang="ar" data-valid="true" data-problems="0"><code dir="ltr">${expected}</code></figure>`,
+    )
+  })
+
+  it('needs nothing but the UTF-8 codecs every server runtime has', () => {
+    // The module does its own Base64, so it must not depend on btoa, atob, or Buffer.
+    const globals = globalThis as Record<string, unknown>
+    const saved = { btoa: globals.btoa, atob: globals.atob, Buffer: globals.Buffer }
+    globals.btoa = globals.atob = globals.Buffer = undefined
+    let payload = ''
+    let seller = ''
+    try {
+      payload = encodeZatcaQr({ sellerName: 'متجر النور', vatNumber: '310122393500003', timestamp: 0, total: 1, vat: 0.13 })
+      seller = decodeZatcaQr(payload).sellerName
+    }
+    finally {
+      Object.assign(globals, saved)
+    }
+    expect(seller).toBe('متجر النور')
+    expect(payload).toBe(Buffer.from(payload, 'base64').toString('base64'))
+    expect(typeof TextEncoder).toBe('function')
+    expect(typeof TextDecoder).toBe('function')
   })
 })

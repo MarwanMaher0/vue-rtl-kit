@@ -39,6 +39,8 @@ export { useIban } from './composables/useIban'
 export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
 export { useNationalId } from './composables/useNationalId'
 export type { UseNationalIdReturn } from './composables/useNationalId'
+export { useZatcaQr } from './composables/useZatcaQr'
+export type { UseZatcaQrReturn } from './composables/useZatcaQr'
 export { useArabicWords } from './composables/useArabicWords'
 export type { ArabicWordsInput, UseArabicWordsOptions } from './composables/useArabicWords'
 export { useLayoutFix } from './composables/useLayoutFix'
@@ -266,6 +268,25 @@ export type {
   WeekendOptions,
   WorkweekCountry,
 } from './workweek'
+
+export {
+  checkVatConsistency,
+  decodeZatcaQr,
+  encodeZatcaQr,
+  validateVatNumber,
+} from './zatca'
+export type {
+  DecodedZatcaQr,
+  VatConsistencyOptions,
+  VatConsistencyResult,
+  VatNumberInvalidReason,
+  VatNumberValidationResult,
+  ZatcaInvoice,
+  ZatcaInvoiceInput,
+  ZatcaQrField,
+  ZatcaQrProblem,
+  ZatcaQrProblemCode,
+} from './zatca'
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
