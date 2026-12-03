@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 116.24 kB / ≤ 116.49 kB | 37.72 kB / ≤ 37.82 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 86.47 kB / ≤ 86.72 kB | 32.95 kB / ≤ 33.05 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 120.77 kB / ≤ 121.02 kB | 39.61 kB / ≤ 39.71 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 89.94 kB / ≤ 90.19 kB | 34.60 kB / ≤ 34.70 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -162,6 +162,8 @@ result against the size and dependency limits below:
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ addBusinessDays }` | 1.08 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
+| `{ computePrayerTimes }` | 1.21 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ usePrayerTimes }` | 1.60 kB / < 2.00 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -297,6 +299,7 @@ excluded from `ModuleOptions`.
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
+| `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
@@ -1234,6 +1237,26 @@ On failure, `validateNationalId` returns a stable `reason` code (`'length'`, `'c
 wraps non-empty grouped output in `LRI` (`U+2066`) … `PDI` (`U+2069`) by default (`isolate: true`).
 For a reactive sign-up form, use `useNationalId(source, country, options?)` and see the
 [National IDs guide](./site/guide/national-id.md) ([العربية](./site/ar/guide/national-id.md)).
+
+### Prayer times and Qibla
+
+Use the mosque's coordinates and IANA time zone, not the visitor's clock, to calculate the five prayers and sunrise. For example, this instant is already **2 June** in Riyadh:
+
+```ts
+import { computePrayerTimes, nextPrayer } from 'vue-rtl-kit'
+
+const now = new Date('2026-06-01T22:30:00Z')
+const mosque = { latitude: 24.7136, longitude: 46.6753, timeZone: 'Asia/Riyadh' }
+const times = computePrayerTimes(now, mosque)
+const clock = new Intl.DateTimeFormat('ar-SA', { timeZone: mosque.timeZone, timeStyle: 'short' })
+const fajrLabel = Number.isNaN(times.fajr.getTime()) ? '—' : clock.format(times.fajr)
+const next = nextPrayer(now, times) // { name, remainingMinutes } or null; never sunrise
+```
+
+The returned `Date`s are instants, not rounded clock readings; a missing event is an `Invalid Date`.
+`qiblaBearing(mosque)` gives the initial bearing to the Kaaba clockwise from true north;
+`qiblaDistanceKm(mosque)` gives the great-circle distance in kilometres. For the `usePrayerTimes`
+Vue component example, calculation methods and high-latitude rules, see the [mosque widget guide](./site/guide/prayer.md) ([العربية](./site/ar/guide/prayer.md)).
 
 ### Workweek and business days
 

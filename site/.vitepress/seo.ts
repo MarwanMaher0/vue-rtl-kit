@@ -108,6 +108,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['National IDs: validate, parse, and isolate in RTL forms', 'Normalize Arabic-Indic and Persian digits, validate Saudi, Emirati, Egyptian, and Kuwaiti national IDs, extract encoded fields, and display grouped numbers left to right with useNationalId.'],
     ar: ['أرقام الهوية الوطنية: التحقق والاستخراج والعرض في النماذج العربية', 'طبّع الأرقام العربية الهندية والفارسية، وتحقق من أرقام الهوية السعودية والإماراتية والمصرية والكويتية، واستخرج الحقول المضمّنة واعرضها معزولة الاتجاه عبر useNationalId.'],
   },
+  'guide/prayer': {
+    en: ['Prayer times and Qibla for a mosque timetable', 'Calculate the five prayer times and sunrise, choose twilight and Asr rules, and show the next prayer with a live Vue countdown in the mosque’s time zone.'],
+    ar: ['مواقيت الصلاة واتجاه القبلة للمسجد', 'احسب مواقيت الصلوات الخمس والشروق، واختر طريقة حساب الشفق والعصر، واعرض الوقت المتبقي للصلاة التالية بتوقيت المسجد في مكوّن Vue.'],
+  },
   'guide/workweek': {
     en: ['Workweek and business days: Arab weekends, holidays, and useBusinessDays', 'Compute Arab-region weekends, first day of week, observed holidays, and DST-safe business days across SA, AE, EG, JO, KW, QA, BH, OM, and MA with addBusinessDays and useBusinessDays.'],
     ar: ['أيام العمل والعطلات الأسبوعية: جداول الدول العربية والإجازات وuseBusinessDays', 'احسب العطلة الأسبوعية وبداية الأسبوع وأيام العمل عبر المناطق الزمنية والإجازات المعتمدة للسعودية والإمارات ومصر والأردن والكويت وقطر والبحرين وعُمان والمغرب مع addBusinessDays وuseBusinessDays.'],

@@ -48,6 +48,8 @@ export type { UseLayoutFixReturn } from './composables/useLayoutFix'
 export { useAddress } from './composables/useAddress'
 export type { UseAddressOptions, UseAddressReturn } from './composables/useAddress'
 export { useRomanize } from './composables/useRomanize'
+export { usePrayerTimes } from './composables/usePrayerTimes'
+export type { UsePrayerTimesReturn } from './composables/usePrayerTimes'
 export { useBusinessDays } from './composables/useBusinessDays'
 export type { UseBusinessDaysOptions, UseBusinessDaysReturn } from './composables/useBusinessDays'
 
@@ -298,6 +300,18 @@ export type {
   ArabicWordsGender,
   NumberToArabicWordsOptions,
 } from './words'
+
+export { computePrayerTimes, nextPrayer, qiblaBearing, qiblaDistanceKm } from './prayer'
+export type {
+  AsrRule,
+  Coordinates,
+  HighLatitudeRule,
+  NextPrayer,
+  PrayerMethod,
+  PrayerName,
+  PrayerOptions,
+  PrayerTimes,
+} from './prayer'
 
 export { isClient, isServer } from './env'
 

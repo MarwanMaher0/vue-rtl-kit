@@ -25,6 +25,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | [حالة حقل الهوية الوطنية](#national-id) للقراءة فقط (`valid` و`normalized` و`formatted` و`info` و`reason`)، وتتبع تغيّر المصدر والدولة وتعمل عند العرض على الخادم. |
+| `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | مراجع محسوبة تعرض [مواقيت اليوم](#prayer) والصلاة التالية وعدد الثواني المتبقية. لا يبدأ المؤقّت عند العرض على الخادم. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | مرجعان محسوبان (`weekend` و`firstDayOfWeek`) مع دوال [أيام العمل والعطلات الأسبوعية](#workweek) المربوطة تفاعليًا بـ `country` و`weekend` و`holidays` و`timeZone`؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
@@ -668,6 +669,30 @@ interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
   reason: ComputedRef<NationalIdInvalidReason | undefined>
 }
 ```
+
+## مواقيت الصلاة والقبلة {#prayer}
+
+| الدالة | التوقيع | النتيجة |
+| --- | --- | --- |
+| `computePrayerTimes` | `(date: Date, options: PrayerOptions) => PrayerTimes` | كائنات `Date` غير مقرّبة لمواقيت `fajr` و`sunrise` و`dhuhr` و`asr` و`maghrib` و`isha` في الجدول المطلوب. إذا تعذّر حساب وقت كانت قيمته `Invalid Date` وليست `null`. |
+| `nextPrayer` | `(now: Date, times: PrayerTimes) => NextPrayer \| null` | مرّر الجدول الأصلي المحسوب. تختار أول صلاة بعد `now` حصرًا، وتشمل الأيام المحلية المجاورة وتتجاهل الشروق والمواقيت غير الصالحة. تعيد `{ name, remainingMinutes }` مع تقريب الدقائق إلى الأعلى، أو `null` عند غياب موعد تالٍ. |
+| `qiblaBearing` | `(location: Coordinates) => number` | زاوية الانطلاق نحو الكعبة على دائرة عظمى، بالدرجات مع عقارب الساعة من الشمال الحقيقي، ضمن `[0, 360)`. |
+| `qiblaDistanceKm` | `(location: Coordinates) => number` | طول أقصر قوس على سطح الأرض إلى الكعبة بالكيلومتر، بافتراض أن الأرض كرة متوسط نصف قطرها ٦٣٧١٫٠٠٨٨ كم. |
+| `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>) => UsePrayerTimesReturn` | ثلاثة مراجع محسوبة: `times: ComputedRef<PrayerTimes>` و`next: ComputedRef<NextPrayer \| null>` و`countdown: ComputedRef<number \| null>` (الثواني المتبقية مقرّبة إلى الأعلى). لا يعمل المؤقّت إلا بعد تركيب المكوّن وحتى إزالته. |
+
+يتطلب النوع `Coordinates` خط العرض `latitude` (من ‎−٩٠° إلى ٩٠°، موجب شمالًا) وخط الطول `longitude` (من ‎−١٨٠° إلى ١٨٠°، موجب شرقًا). يتطلب `PrayerOptions` كذلك منطقة زمنية `timeZone` بصيغة IANA. تُحسب مواقيت اليوم الميلادي الذي تقع فيه اللحظة `date` **بتوقيت تلك المنطقة**. لعرضها استخدم `Intl.DateTimeFormat` مع المنطقة نفسها. يمثّل `PrayerName` اسم إحدى الصلوات الخمس دون الشروق.
+
+| الحقل الاختياري | القيم وما يُستخدم افتراضيًا |
+| --- | --- |
+| `method: PrayerMethod` | `'mwl'` (الافتراضية)، أو `'egyptian'` أو `'isna'` أو `'karachi'` أو `'ummAlQura'`. |
+| `asr: AsrRule` | `'standard'` (الافتراضية) أو `'hanafi'`: عندما يبلغ الظلّ مِثل طول الشيء أو مِثليه، على الترتيب، مضافًا إليه ظلّ الزوال. |
+| `highLatitude: HighLatitudeRule` | `'none'` (الافتراضية)، أو `'middleOfTheNight'` أو `'oneSeventh'` أو `'angleBased'`. تحدّ الخيارات الثلاثة الأخيرة مدة الشفق بنصف الليل أو سُبعه أو جزء منه يساوي الزاوية مقسومة على ٦٠. ويُقاس الليل بين غروبه وشروقه الفعليين إن أمكن. |
+| `ramadan: boolean` | لطريقة أم القرى وحدها: عند ضبط `true` يحلّ العشاء بعد ١٢٠ دقيقة من الغروب بدلًا من ٩٠. يختار التطبيق القيمة؛ ولا تقصّر قواعد خطوط العرض العليا هذه المدة. |
+| `dhuhrOffsetMinutes: number` | عدد دقائق محدود غير سالب يُضاف إلى وقت الزوال لتحديد وقت الظهر (الافتراضي `0`). |
+
+إذا كان التاريخ غير صالح، أو كانت المنطقة الزمنية غير معروفة، أو خرجت الإحداثيات عن مجالها، أو كانت إزاحة الظهر غير صالحة، تطلق الدالة `RangeError`. أمّا إذا كانت المدخلات صحيحة ولم تحدث الظاهرة الشمسية المطلوبة فتعيد `Invalid Date` لذلك الموعد.
+
+راجع [مثال لوحة المسجد ومعادلات الحساب](/ar/guide/prayer) لمعرفة زوايا الشفق لكل طريقة وكيفية عرض المواقيت عند غياب بعض الظواهر الشمسية في المناطق القطبية.
 
 ## أيام العمل والعطلات الأسبوعية {#workweek}
 

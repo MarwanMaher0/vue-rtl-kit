@@ -25,6 +25,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
+| `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | Computed refs for the [prayer timetable](#prayer), next prayer and seconds remaining. No timer during SSR. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
@@ -668,6 +669,30 @@ interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
   reason: ComputedRef<NationalIdInvalidReason | undefined>
 }
 ```
+
+## Prayer times and Qibla {#prayer}
+
+| Export | Signature | Result |
+| --- | --- | --- |
+| `computePrayerTimes` | `(date: Date, options: PrayerOptions) => PrayerTimes` | Unrounded `Date` instants for `fajr`, `sunrise`, `dhuhr`, `asr`, `maghrib`, `isha` on the selected solar timetable. A missing event is an `Invalid Date`, not `null`. |
+| `nextPrayer` | `(now: Date, times: PrayerTimes) => NextPrayer \| null` | Pass the original computed timetable. Finds the first valid prayer strictly after `now`, skipping sunrise and including adjacent civil days. Returns `{ name, remainingMinutes }` (rounded up), or `null` if none is available. |
+| `qiblaBearing` | `(location: Coordinates) => number` | Initial great-circle bearing to the Kaaba in degrees clockwise from true north, in `[0, 360)`. |
+| `qiblaDistanceKm` | `(location: Coordinates) => number` | Great-circle distance to the Kaaba in kilometres, using a spherical Earth of mean radius 6371.0088 km. |
+| `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>) => UsePrayerTimesReturn` | `times: ComputedRef<PrayerTimes>`, `next: ComputedRef<NextPrayer \| null>`, `countdown: ComputedRef<number \| null>` (seconds remaining, rounded up). The timer runs only while mounted. |
+
+`Coordinates` requires `latitude` (−90 to 90°, north positive) and `longitude` (−180 to 180°, east positive). `PrayerOptions` adds a required IANA `timeZone`: the Gregorian day containing `date` **in that zone** selects the timetable. Format instants with `Intl.DateTimeFormat` in the same zone. `PrayerName` is one of the five prayers, excluding sunrise.
+
+| Optional field | Values and defaults |
+| --- | --- |
+| `method: PrayerMethod` | `'mwl'` (default), `'egyptian'`, `'isna'`, `'karachi'`, `'ummAlQura'`. |
+| `asr: AsrRule` | `'standard'` (default) or `'hanafi'`: noon shadow plus 1 or 2 times the object's height. |
+| `highLatitude: HighLatitudeRule` | `'none'` (default), `'middleOfTheNight'`, `'oneSeventh'`, `'angleBased'`. The latter three limit twilight to ½, ⅐, or angle/60 of the adjacent sunset-to-sunrise night, if available. |
+| `ramadan: boolean` | Only for Umm al-Qura: `true` selects 120 minutes after sunset for Isha instead of 90. The app supplies the flag; high-latitude adjustments do not shorten this interval. |
+| `dhuhrOffsetMinutes: number` | Finite, non-negative minutes added to solar noon for Dhuhr (default `0`). |
+
+An invalid input `Date`, unrecognized time zone, out-of-range coordinates or invalid Dhuhr offset throws `RangeError`. A valid input with a missing solar event instead produces `Invalid Date` for that event.
+
+See the [mosque widget and calculation formulas](/guide/prayer) for the method angles, polar conditions, and how to display the countdown.
 
 ## Workweek and business days {#workweek}
 

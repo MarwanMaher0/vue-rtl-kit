@@ -1060,6 +1060,23 @@ Sources:
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
 - [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
 
+## Prayer times and Qibla
+
+Import `computePrayerTimes`, `qiblaBearing`, `qiblaDistanceKm`, `nextPrayer`, and `usePrayerTimes` from `vue-rtl-kit`.
+
+- `computePrayerTimes(date: Date, options: PrayerOptions): PrayerTimes` selects the Gregorian day containing the instant in the required IANA `timeZone`. Pass latitude (degrees north) and longitude (degrees east). The six keys `fajr`, `sunrise`, `dhuhr`, `asr`, `maghrib`, `isha` hold unrounded `Date` instants. Missing events, including polar sunrise/sunset, are `Invalid Date`; check `Number.isNaN(d.getTime())` before formatting with `Intl.DateTimeFormat` in that zone.
+- `method` sets Fajr/Isha solar depression angles: `mwl` (default) 18°/17°, `egyptian` 19.5°/17.5°, `isna` 15°/15°, `karachi` 18°/18°, `ummAlQura` 18.5°/90 minutes after sunset. Only `ummAlQura` uses the caller's `ramadan: true` flag to extend Isha to 120 minutes. `asr: 'standard'` (default) or `'hanafi'` uses noon shadow plus one or two object heights. `dhuhrOffsetMinutes` defaults to zero and adjusts Dhuhr alone.
+- `highLatitude: 'none'` (default) leaves twilight unadjusted. `'middleOfTheNight'`, `'oneSeventh'`, and `'angleBased'` cap missing or overlong twilight at one half, one seventh, or angle/60 of the actual night: previous sunset to today's sunrise for Fajr, today's sunset to next sunrise for Isha. Without both endpoints there is no night-based estimate. Umm al-Qura's fixed Isha interval is unchanged when sunset exists.
+- `qiblaBearing({ latitude, longitude })` is the initial great-circle bearing to the Kaaba clockwise from true north in degrees `[0, 360)`. `qiblaDistanceKm` takes the same coordinates and returns the great-circle distance in kilometres using Earth's mean radius of 6371.0088 km.
+- `nextPrayer(now: Date, times: PrayerTimes): NextPrayer | null` requires the original computed timetable for adjacent-day lookup. It skips sunrise, invalid events, and events at or before `now`. The next civil day's timetable is calculated, not shifted by 24 hours. Returns `{ name, remainingMinutes }`, rounding minutes up, or `null` if no candidate exists.
+- `usePrayerTimes(options)` accepts a plain or reactive `PrayerOptions` object, a ref, or a getter. It returns `times`, `next`, and `countdown` computed refs. `countdown` is seconds remaining rounded up (or `null`, like `next`, when no candidate exists). Timer starts on mount, stops on unmount, and does not run during SSR.
+
+Sources:
+- [Prayer times and mosque widget](https://marwanmaher0.github.io/vue-rtl-kit/guide/prayer)
+- [مواقيت الصلاة والقبلة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/prayer)
+- [Prayer API](https://marwanmaher0.github.io/vue-rtl-kit/api#prayer)
+- [USNO approximate solar coordinates](https://aa.usno.navy.mil/faq/sun_approx) and [PrayTimes calculation](https://praytimes.org/docs/calculation).
+
 ## Workweek and business days
 
 Pure, Vue-free Arab-region workweek schedules and time-zone-safe business-day calculation helpers plus the reactive `useBusinessDays` composable:

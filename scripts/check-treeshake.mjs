@@ -68,6 +68,8 @@ const CASES = [
   { spec: 'amountToArabicWords', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'addBusinessDays', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useBusinessDays', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'computePrayerTimes', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'usePrayerTimes', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
 ]
 
 function formatKb(bytes) {
