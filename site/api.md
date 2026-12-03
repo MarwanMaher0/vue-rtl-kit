@@ -423,6 +423,38 @@ guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: '
 | `minLength` | `guessLayoutMistake`, `useLayoutFix` | `3` | Fewest letters before the text is examined at all; below it the answer is always `mistaken: false` with `score: 0`. |
 | `words` | `guessLayoutMistake`, `useLayoutFix` | `[]` | Application vocabulary — product names, categories, a search index. Matched as whole words, case-insensitively, against the converted text and against the text as typed; a phrase contributes each of its words. |
 
+## Romanizing names {#romanize}
+
+Latin spellings of Arabic names for the passport name, the bank transfer and the shipping label. `romanizeArabic` is pure and Vue-free, `useRomanize` wraps it in a computed ref, and nothing here touches the network or the DOM. The only word list is a fixed override list of nineteen common names in the simple scheme, documented in the guide. Both schemes first fold presentation forms (`ﷲ`, `ﻻ`, shaped letters) to base letters, write Arabic-Indic and Persian digits as `0`–`9`, and pass Latin text, punctuation and digits through. See [Romanizing Arabic names](/guide/romanize) for every rule and the passport-name form.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `romanizeArabic` | `(text: string, options?: RomanizeOptions) => string` | Write Arabic text in Latin letters. `scheme: 'icao'` follows the ICAO Doc 9303 Part 3 Appendix B transliteration used in the machine-readable zone of passports: upper-case `A`–`Z` only, one code per letter (`ح` `XH`, `ش` `XSH`, `ع` `E`, `ى` `XAY`), `ة` as `XAH` at the end of a name part and `XTA` elsewhere, shadda doubling, the article `AL` with no sun-letter assimilation, and no vowels. `scheme: 'simple'` (default) writes this library's readable mixed-case spelling (`Abd al-Aziz`, `Marwan`, `Salwa`), uses written short vowels, guesses unwritten ones with a documented syllable rule (`زياد` Ziyad, `هويدا` Huwayda, `دعاء` Du'a', `الشمس` al-Shams), and writes the nineteen words of a fixed override list (`محمد` Muhammad, `حياة` Hayat, `بن` bin) in their usual spelling when they carry no tashkeel. A `text` that is not a string returns `''`. Never throws. |
+| `useRomanize` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<RomanizeOptions \| undefined>) => ComputedRef<string>` | The reactive form of `romanizeArabic`: follows the text and the scheme, gives `''` for `null` and `undefined`, holds only a computed ref, and is SSR-safe and usable outside `setup()`. |
+
+```ts
+import { ref } from 'vue'
+import { romanizeArabic, useRomanize } from 'vue-rtl-kit'
+
+romanizeArabic('عبد العزيز', { scheme: 'icao' }) // 'EBD ALEZYZ'
+romanizeArabic('عبد العزيز') // 'Abd al-Aziz'
+romanizeArabic('مروان') // 'Marwan'
+romanizeArabic('زياد') // 'Ziyad'
+romanizeArabic('هويدا') // 'Huwayda'
+romanizeArabic('سلوى', { scheme: 'icao' }) // 'SLWXAY'
+romanizeArabic('فاطمة الزهراء', { scheme: 'icao' }) // 'FAXTTMXAH ALZHRAXE'
+romanizeArabic('\uFDF2') // 'Allah'
+romanizeArabic('Dr. علي ٢٠٢٤') // 'Dr. Ali 2024'
+
+const name = ref('خالد بن الوليد')
+const latin = useRomanize(name, { scheme: 'icao' })
+latin.value // 'XKHALD BN ALWLYD'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `scheme` | `'simple'` | `'icao'` for the ICAO Doc 9303 passport transliteration, `'simple'` for the readable mixed-case spelling. Any other value is treated as `'simple'`. |
+
 ## Durations {#format-duration}
 
 Pure, Vue-free duration formatting over `Intl.DurationFormat`, so plural forms, the conjunction and the digits come from CLDR instead of a hand-joined string: Arabic writes the dual without a number (`ساعتان`), uses one plural for 3 to 10 (`3 ساعات`) and the singular from 11 up (`11 ساعة`). See [Formatting durations](/guide/format-duration) for the full guide.
@@ -1097,6 +1129,16 @@ interface UseLayoutFixReturn {
   mistaken: ComputedRef<boolean>
   suggestion: ComputedRef<string> // '' while there is no mistake
   apply: () => string
+}
+```
+
+## Romanize types
+
+```ts
+type RomanizeScheme = 'icao' | 'simple'
+
+interface RomanizeOptions {
+  scheme?: RomanizeScheme // default 'simple'
 }
 ```
 

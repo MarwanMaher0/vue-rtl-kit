@@ -423,6 +423,38 @@ guessLayoutMistake('oqhv', { words: ['خضار'] }) // { mistaken: true, from: '
 | `minLength` | `guessLayoutMistake`, `useLayoutFix` | `3` | أقل عدد من الحروف قبل فحص النص أصلًا؛ ودونه تكون النتيجة دائمًا `mistaken: false` بدرجة `score: 0`. |
 | `words` | `guessLayoutMistake`, `useLayoutFix` | `[]` | مفردات التطبيق — أسماء المنتجات أو التصنيفات أو فهرس البحث. تُطابَق ككلمات كاملة دون تمييز بين الحروف الكبيرة والصغيرة، مع النص المحوَّل ومع النص كما كُتب، وكلمة مركّبة تُسهم بكل كلمة منها. |
 
+## كتابة الأسماء بالحروف اللاتينية {#romanize}
+
+تهجئة لاتينية للأسماء العربية لاسم جواز السفر والحوالة المصرفية وملصق الشحن. الدالة `romanizeArabic` نقية بلا اعتماد على Vue، و`useRomanize` يغلّفها في ref محسوب، ولا شيء هنا يمسّ الشبكة أو DOM. وقائمة الكلمات الوحيدة قائمة استثناءات ثابتة من تسع عشرة كلمة شائعة في النظام المبسّط، موثّقة في الدليل. يبدأ النظامان بردّ أشكال العرض (`ﷲ` و`ﻻ` والحروف المُشكَّلة) إلى حروفها الأساسية، وكتابة الأرقام العربية الهندية والفارسية على صورة `0`–`9`، وتمرير النص اللاتيني وعلامات الترقيم والأرقام كما هي. راجع [كتابة الأسماء العربية بالحروف اللاتينية](/ar/guide/romanize) لكل القواعد ولنموذج اسم جواز السفر.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `romanizeArabic` | `(text: string, options?: RomanizeOptions) => string` | تكتب النص العربي بحروف لاتينية. يتبع `scheme: 'icao'` نقحرة الملحق B من الجزء الثالث لوثيقة ICAO رقم 9303 المستخدمة في المنطقة المقروءة آليًا في جوازات السفر: حروف `A`–`Z` الكبيرة فقط، ورمز واحد لكل حرف (`ح` `XH`، `ش` `XSH`، `ع` `E`، `ى` `XAY`)، والتاء المربوطة `XAH` في آخر جزء الاسم و`XTA` في غيره، ومضاعفة الحرف المشدّد، وأداة التعريف `AL` بلا إدغام في الحروف الشمسية، وبلا حروف علة. ويكتب `scheme: 'simple'` (الافتراضي) التهجئة المقروءة الخاصة بهذه المكتبة بحروف كبيرة وصغيرة (`Abd al-Aziz`، `Marwan`، `Salwa`)، فيستخدم الحركات المكتوبة، ويخمّن غير المكتوبة بقاعدة مقطعية موثّقة (`زياد` Ziyad، `هويدا` Huwayda، `دعاء` Du'a'، `الشمس` al-Shams)، ويكتب كلمات قائمة الاستثناءات الثابتة التسع عشرة (`محمد` Muhammad، `حياة` Hayat، `بن` bin) بتهجئتها المعتادة إذا لم تحمل تشكيلًا. والمُدخل الذي ليس نصًا يعيد `''`. لا ترمي استثناءً أبدًا. |
+| `useRomanize` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<RomanizeOptions \| undefined>) => ComputedRef<string>` | النسخة التفاعلية من `romanizeArabic`: تتبع النص والنظام، وتعطي `''` مع `null` و`undefined`، ولا تحمل إلا ref محسوبًا، فهي آمنة مع SSR وتُستعمل خارج `setup()`. |
+
+```ts
+import { ref } from 'vue'
+import { romanizeArabic, useRomanize } from 'vue-rtl-kit'
+
+romanizeArabic('عبد العزيز', { scheme: 'icao' }) // 'EBD ALEZYZ'
+romanizeArabic('عبد العزيز') // 'Abd al-Aziz'
+romanizeArabic('مروان') // 'Marwan'
+romanizeArabic('زياد') // 'Ziyad'
+romanizeArabic('هويدا') // 'Huwayda'
+romanizeArabic('سلوى', { scheme: 'icao' }) // 'SLWXAY'
+romanizeArabic('فاطمة الزهراء', { scheme: 'icao' }) // 'FAXTTMXAH ALZHRAXE'
+romanizeArabic('\uFDF2') // 'Allah'
+romanizeArabic('Dr. علي ٢٠٢٤') // 'Dr. Ali 2024'
+
+const name = ref('خالد بن الوليد')
+const latin = useRomanize(name, { scheme: 'icao' })
+latin.value // 'XKHALD BN ALWLYD'
+```
+
+| الخيار | الافتراضي | الوصف |
+| --- | --- | --- |
+| `scheme` | `'simple'` | ‏`'icao'` لنقحرة جوازات السفر وفق وثيقة ICAO رقم 9303، و`'simple'` للتهجئة المقروءة بحروف كبيرة وصغيرة. وأي قيمة أخرى تُعامل معاملة `'simple'`. |
+
 ## المدد الزمنية {#format-duration}
 
 تنسيق نقي للمدد الزمنية دون أي استيراد من Vue، مبني على `Intl.DurationFormat`، فتأتي صيغ الجمع وواو العطف والأرقام من CLDR لا من سلسلة مضمومة يدويًا: تكتب العربية المثنى دون رقم (`ساعتان`)، وتستخدم الجمع من 3 إلى 10 (`3 ساعات`) والمفرد من 11 فما فوق (`11 ساعة`). راجع [تنسيق المدد الزمنية](/ar/guide/format-duration) للاطلاع على الدليل الكامل.
@@ -1097,6 +1129,16 @@ interface UseLayoutFixReturn {
   mistaken: ComputedRef<boolean>
   suggestion: ComputedRef<string> // '' ما دام لا يوجد خطأ
   apply: () => string
+}
+```
+
+## أنواع الكتابة بالحروف اللاتينية
+
+```ts
+type RomanizeScheme = 'icao' | 'simple'
+
+interface RomanizeOptions {
+  scheme?: RomanizeScheme // default 'simple'
 }
 ```
 

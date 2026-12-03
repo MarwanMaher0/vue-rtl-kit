@@ -45,6 +45,7 @@ export { useLayoutFix } from './composables/useLayoutFix'
 export type { UseLayoutFixReturn } from './composables/useLayoutFix'
 export { useAddress } from './composables/useAddress'
 export type { UseAddressOptions, UseAddressReturn } from './composables/useAddress'
+export { useRomanize } from './composables/useRomanize'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -174,6 +175,9 @@ export type { TruncateOptions } from './truncate'
 
 export { slugify } from './slug'
 export type { SlugDigits, SlugMode, SlugOptions } from './slug'
+
+export { romanizeArabic } from './romanize'
+export type { RomanizeOptions, RomanizeScheme } from './romanize'
 
 export { formatDuration } from './duration'
 export type {

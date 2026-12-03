@@ -14,5 +14,5 @@
   "vueCompilerOptions": {
     "strictTemplates": true
   },
-  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts"]
+  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts", "romanize.ts"]
 }

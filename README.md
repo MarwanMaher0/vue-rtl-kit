@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 102.15 kB / ≤ 102.40 kB | 32.69 kB / ≤ 32.79 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 75.75 kB / ≤ 76.00 kB | 28.41 kB / ≤ 28.51 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 106.70 kB / ≤ 106.95 kB | 34.54 kB / ≤ 34.64 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 79.17 kB / ≤ 79.42 kB | 30.02 kB / ≤ 30.12 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }` or `{ formatDisplayName }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }` or `{ useLayoutFix }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }` or `{ useLayoutFix }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -130,6 +130,8 @@ result against the size and dependency limits below:
 | `{ convertLayout }` | 0.71 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ guessLayoutMistake }` | 1.37 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ useLayoutFix }` | 1.47 kB / ≤ 1.50 kB | components, directives, collation |
+| `{ romanizeArabic }` | 1.77 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
+| `{ useRomanize }` | 1.82 kB / ≤ 2.00 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
@@ -293,6 +295,7 @@ excluded from `ModuleOptions`.
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
+| `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 
 ### Components
@@ -947,6 +950,73 @@ Both arguments accept a value, a ref or a getter, `suggestion` is `''` while the
 and `apply()` returns exactly what the hint showed. Options are `minLength` (default `3`, the
 fewest letters before the text is examined) and `words` for your application's own vocabulary. See
 the [layout guide](./site/guide/layout.md) ([العربية](./site/ar/guide/layout.md)).
+
+### Romanizing Arabic names
+
+Arabic forms need the same name again in Latin letters for the passport name, the bank transfer,
+the shipping label and the English e-mail, and each one typed by hand comes out different
+(`Abdulaziz`, `Abd Al Aziz`, `Abdel-Aziz`). `romanizeArabic(text, { scheme })` writes it with one of
+two documented schemes. `src/romanize.ts` has no DOM access, no Vue import and no network; its
+only word list is a fixed, documented override list of nineteen names in the simple scheme. It is
+SSR-safe and tree-shakes on its own.
+
+```ts
+import { romanizeArabic } from 'vue-rtl-kit'
+
+romanizeArabic('عبد العزيز', { scheme: 'icao' }) // 'EBD ALEZYZ'
+romanizeArabic('عبد العزيز') // 'Abd al-Aziz'
+romanizeArabic('مروان') // 'Marwan'
+romanizeArabic('سلوى', { scheme: 'icao' }) // 'SLWXAY'
+romanizeArabic('فاطمة الزهراء', { scheme: 'icao' }) // 'FAXTTMXAH ALZHRAXE'
+romanizeArabic('مُحَمَّد', { scheme: 'icao' }) // 'MXHMMD'
+romanizeArabic('\uFDF2') // 'Allah'
+romanizeArabic('Dr. علي ٢٠٢٤') // 'Dr. Ali 2024'
+romanizeArabic('زياد') // 'Ziyad'
+romanizeArabic('هويدا') // 'Huwayda'
+romanizeArabic('دعاء') // "Du'a'"
+romanizeArabic('نور الشمس') // 'Nur al-Shams'
+```
+
+`scheme: 'icao'` follows the recommended transliteration for Standard Arabic in ICAO Doc 9303
+Part 3, Appendix B, the table used in the machine-readable zone of passports: upper-case `A`–`Z`
+only, one code per letter with `X` as the escape (`ح` `XH`, `ش` `XSH`, `ع` `E`, `ى` `XAY`, `أ`
+`XAE`, `إ` `I`, `ؤ` `U`, `ئ` `XI`), `ة` as `XAH` at the end of a name part and `XTA` elsewhere,
+shadda doubling, the article `AL` with no sun-letter assimilation (`الرازي` is `ALRAZY`, `الله` is
+`ALLH`), and tashkeel and tanween dropped with no vowels added. The Persian, Urdu and Pashto
+letters of section B.5.6 are in the table too.
+
+`scheme: 'simple'` (the default) is this library's readable mixed-case spelling for a UI. `و` and
+`ي` are `w` and `y` at the start of a word, before alef (`مروان` Marwan, `سلوى` Salwa, `زياد`
+Ziyad), after a long vowel or a fatha, and in the diminutive (`هويدا` Huwayda); after a consonant
+and before a consonant they are the long vowels `u` and `i` (`محمود` Mahmud, `فيلم` Film). Written
+short vowels are used and shadda doubles (`مُحَمَّد` Muhammad); unwritten ones are guessed with
+one documented syllable rule (`خالد` Khalid, `يوسف` Yusuf, `دعاء` Du'a', `الشمس` al-Shams). A
+fixed override list of nineteen common words the rules misread, such as `محمد` Muhammad, `حياة`
+Hayat and the connectors `عبد` Abd and `بن` bin, is written in its usual spelling when the word
+carries no tashkeel; the guide lists all nineteen.
+The article is `al-` (`عبد العزيز` Abd al-Aziz, `عبد الله` Abdullah), every name part is
+capitalized, and `al-`, `bin`, `ibn` and `bint` stay lower-case inside a name.
+
+Both schemes fold presentation forms first (`ﷲ`, `ﻻ`, shaped letters), write Arabic-Indic and
+Persian digits as `0`–`9`, and pass Latin text, punctuation and digits through unchanged.
+`useRomanize(source, options?)` keeps a Latin field in step with the Arabic one:
+
+```ts
+import { ref } from 'vue'
+import { useRomanize } from 'vue-rtl-kit'
+
+const name = ref('خالد بن الوليد')
+const scheme = ref('icao')
+const latin = useRomanize(name, () => ({ scheme: scheme.value }))
+
+latin.value // 'XKHALD BN ALWLYD'
+scheme.value = 'simple'
+latin.value // 'Khalid bin al-Walid'
+```
+
+Both arguments accept a value, a ref or a getter; `null` and `undefined` give `''`. See the
+[romanization guide](./site/guide/romanize.md) ([العربية](./site/ar/guide/romanize.md)) for every
+rule, the full ICAO table and a passport-name form.
 
 ### Durations
 

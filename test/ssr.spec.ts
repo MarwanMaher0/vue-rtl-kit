@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useNationalId, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validateNationalId, validatePostalCode } from '../src'
+import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validateNationalId, validatePostalCode } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -729,6 +729,39 @@ describe('slugify and useSlug on the server', () => {
     expect(await renderToString(app)).toBe(
       '<article><a href="/posts/تعلم-vue-في-30-يوما">تعلّم Vue في ٣٠ يومًا</a><code data-manual="true">dlyl-almbtdyyn</code></article>',
     )
+  })
+})
+
+describe('romanizeArabic and useRomanize on the server', () => {
+  it('imports romanizeArabic and useRomanize with no window or document', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    const module = await import('../src/romanize')
+    expect(Object.keys(module)).toEqual(['romanizeArabic'])
+    expect(romanizeArabic('عبد العزيز', { scheme: 'icao' })).toBe('EBD ALEZYZ')
+    expect(romanizeArabic('عبد العزيز')).toBe('Abd al-Aziz')
+    expect(romanizeArabic('\uFDF2 ١٢')).toBe('Allah 12')
+
+    const name = ref('مروان')
+    const scheme = ref<'simple' | 'icao'>('simple')
+    const latin = useRomanize(name, () => ({ scheme: scheme.value }))
+    expect(latin.value).toBe('Marwan')
+    scheme.value = 'icao'
+    expect(latin.value).toBe('MRWAN')
+  })
+
+  it('renders the passport name into server HTML', async () => {
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const name = ref('فاطمة الزهراء')
+          const passport = useRomanize(name, { scheme: 'icao' })
+          const display = useRomanize(name)
+          return () => h('dl', [h('dt', display.value), h('dd', passport.value)])
+        },
+      }),
+    )
+    expect(await renderToString(app)).toBe('<dl><dt>Fatima al-Zahra&#39;</dt><dd>FAXTTMXAH ALZHRAXE</dd></dl>')
   })
 })
 

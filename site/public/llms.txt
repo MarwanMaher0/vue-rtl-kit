@@ -39,6 +39,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-format): Scope-aware Intl numbers, currencies, dates, and numbering systems.
 - [Slugs for Arabic titles](https://marwanmaher0.github.io/vue-rtl-kit/guide/slugify): slugify and useSlug for URL slugs that keep Arabic letters, strip tashkeel, tatweel, and bidi controls, unify digits, or write ASCII with a documented table.
 - [Wrong keyboard layout](https://marwanmaher0.github.io/vue-rtl-kit/guide/layout): convertLayout, guessLayoutMistake, and useLayoutFix for queries typed on the wrong keyboard layout, converting between US QWERTY and Arabic (101) and showing a did-you-mean hint.
+- [Romanizing Arabic names](https://marwanmaher0.github.io/vue-rtl-kit/guide/romanize): romanizeArabic and useRomanize write Arabic names in Latin letters with the ICAO Doc 9303 passport table (upper-case A-Z, EBD ALEZYZ) or a readable mixed-case spelling (Abd al-Aziz) for forms.
 - [Formatting durations](https://marwanmaher0.github.io/vue-rtl-kit/guide/format-duration): formatDuration for video lengths, delivery estimates, and timers with Arabic plural forms and digit shapes.
 - [Phone numbers](https://marwanmaher0.github.io/vue-rtl-kit/guide/phone-numbers): normalizePhone, validatePhone, and formatPhone for SA, AE, KW, QA, BH, OM, EG, and JO with LRI...PDI isolation.
 - [IBANs](https://marwanmaher0.github.io/vue-rtl-kit/guide/iban): Validate IBANs for 21 countries, display isolated groups of four in RTL text, and build a reactive field with useIban.
@@ -72,6 +73,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [دعم المتصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/browser-support): حدود الدعم وبدائل :dir() وscale وأهداف toPhysicalStyle.
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-format): تنسيق حسب اللغة.
 - [الأسماء اللطيفة للعناوين العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/slugify): إنشاء أسماء لطيفة للروابط تحتفظ بالحروف العربية عبر slugify وuseSlug، مع حذف التشكيل والتطويل ومحارف الاتجاه وتوحيد الأرقام.
+- [كتابة الأسماء العربية بالحروف اللاتينية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/romanize): كتابة الأسماء العربية بحروف لاتينية لجواز السفر والحوالة المصرفية وملصق الشحن عبر romanizeArabic وuseRomanize، وفق جدول ICAO 9303 أو تهجئة مقروءة مثل Abd al-Aziz.
 - [تنسيق المدد الزمنية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/format-duration): تنسيق مدة الفيديو وموعد التوصيل والمؤقّت بصيغ الجمع العربية وأشكال الأرقام.
 - [أرقام الهاتف](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/phone-numbers): تطبيع أرقام الهاتف والتحقق منها وتنسيقها معزولة الاتجاه لثماني دول عربية.
 - [رقم الحساب المصرفي الدولي (الآيبان)](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/iban): التحقق من أرقام الآيبان في 21 دولة وعرضها بالترتيب الصحيح داخل النص العربي وربطها بحقل تفاعلي عبر useIban.

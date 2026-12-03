@@ -35,6 +35,8 @@ const CASES = [
   { spec: 'convertLayout', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'guessLayoutMistake', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useLayoutFix', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
+  { spec: 'romanizeArabic', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useRomanize', maxGzip: MAX_GZIP, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDuration', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'formatFileSize', maxGzip: 1.5 * 1024, forbidVue: true, forbidCollation: true },
   { spec: 'formatPlural', maxGzip: MAX_GZIP, forbidVue: true },

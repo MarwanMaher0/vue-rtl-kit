@@ -26,6 +26,8 @@ import { slugify } from '../src/slug'
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
+import { romanizeArabic } from '../src/romanize'
+import { useRomanize } from '../src/composables/useRomanize'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
 
@@ -335,8 +337,40 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented romanizeArabic and useRomanize result', async () => {
+    const markdown = await readSite('guide/romanize.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(block, ['romanizeArabic', 'useRomanize', 'ref'], [romanizeArabic, useRomanize, ref]),
+      )
+    }
+
+    expect(blocks).toHaveLength(8)
+    expect(results).toHaveLength(54)
+    expect(results.filter(result => result.expression.includes("scheme: 'icao'"))).toHaveLength(10)
+    // The hand-checked regression set for the vowel guess.
+    for (const name of ['Ziyad', "Diya'", "Du'a'", 'Huwayda', 'Nur al-Shams', 'Film', 'Ayman', 'A']) {
+      expect(results.some(result => result.expected === name)).toBe(true)
+    }
+    expect(results.filter(result => result.expression === 'latin.value')).toHaveLength(3)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('documents the passport-name form with useRomanize in both languages', async () => {
+    for (const path of ['guide/romanize.md', 'ar/guide/romanize.md']) {
+      const vue = fencedBlocks(await readSite(path), 'vue')
+      expect(vue).toHaveLength(1)
+      expect(vue[0]).toContain("useRomanize(arabicName, { scheme: 'icao' })")
+      expect(vue[0]).toContain('الاسم كما في جواز السفر')
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/words.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

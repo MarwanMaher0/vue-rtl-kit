@@ -84,6 +84,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Wrong keyboard layout: convertLayout and useLayoutFix', 'Detect search text typed on the wrong keyboard layout, convert it between US QWERTY and Arabic (101) key by key, and show a did-you-mean hint with useLayoutFix.'],
     ar: ['تخطيط لوحة المفاتيح الخاطئ: convertLayout وuseLayoutFix', 'اكتشف النص المكتوب بتخطيط لوحة مفاتيح خاطئ، وحوّل بين الأمريكي QWERTY والعربية (101) مفتاحًا بمفتاح، واعرض تلميح «هل تقصد» عبر useLayoutFix.'],
   },
+  'guide/romanize': {
+    en: ['romanizeArabic and useRomanize: Arabic names in Latin letters', 'Write Arabic names in Latin letters for passports, bank transfers and shipping labels: the ICAO Doc 9303 passport table or a readable Abd al-Aziz spelling.'],
+    ar: ['كتابة الأسماء العربية بالحروف اللاتينية عبر romanizeArabic', 'اكتب الأسماء العربية بحروف لاتينية لجواز السفر والحوالة المصرفية وملصق الشحن: جدول ICAO 9303 لجوازات السفر أو تهجئة مقروءة مثل Abd al-Aziz.'],
+  },
   'guide/format-duration': {
     en: ['formatDuration: Arabic plural forms and digits', 'Format video lengths, delivery estimates, and timers with the dual, 3-10, and 11+ plural forms and Arabic-Indic or Western digits, with a fallback when Intl.DurationFormat is missing.'],
     ar: ['تنسيق المدد الزمنية عبر formatDuration', 'نسّق مدة الفيديو وموعد التوصيل والمؤقّت بصيغ المثنى والجمع الصحيحة وبالأرقام العربية الهندية أو الغربية، مع بديل يعمل عند غياب Intl.DurationFormat.'],

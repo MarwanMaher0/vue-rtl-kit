@@ -370,6 +370,70 @@ Sources:
 - [تخطيط لوحة المفاتيح الخاطئ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/layout)
 - [Layout API](https://marwanmaher0.github.io/vue-rtl-kit/api#layout)
 
+## Romanizing Arabic names: romanizeArabic and useRomanize
+
+Arabic forms need a Latin spelling of the same name for the passport name, the bank transfer, the shipping label and the English e-mail, and each one typed by hand ends up spelled differently (`Abdulaziz`, `Abd Al Aziz`, `Abdel-Aziz`). romanizeArabic(text, { scheme }) is a pure Vue-free function with two documented schemes, no network and no DOM access. Its only word list is the fixed nineteen-word override list of simple-scheme rule 7.
+
+Both schemes first fold Arabic presentation forms to base letters (the `ﷲ` ligature becomes `الله`, lam-alef ligatures such as `ﻻ` become `لا`, shaped letters such as `ﻣﺤﻤﺪ` become `محمد`), write Arabic-Indic and Persian digits as `0`-`9` and `،` `؛` `؟` as `,` `;` `?`, remove tatweel and bidi controls, and pass everything that is not Arabic script (Latin letters, spaces, punctuation, digits, emoji) through unchanged. A word written `عبدال…` is the two name parts `عبد` and `ال…`. A `text` that is not a string returns `''`; the function never throws.
+
+`scheme: 'icao'` follows the recommended transliteration for Standard Arabic in ICAO Doc 9303 Part 3, Appendix B (B.5.3 to B.5.6), the table used in the machine-readable zone of passports:
+1. Upper-case `A`-`Z` only, one code per letter, `X` as the escape for letters Latin has no single character for: `ء` XE, `آ` XAA, `أ` XAE, `ؤ` U, `إ` I, `ئ` XI, `ا` A, `ب` B, `ت` T, `ث` XTH, `ج` J, `ح` XH, `خ` XKH, `د` D, `ذ` XDH, `ر` R, `ز` Z, `س` S, `ش` XSH, `ص` XSS, `ض` XDZ, `ط` XTT, `ظ` XZZ, `ع` E, `غ` G, `ف` F, `ق` Q, `ك` K, `ل` L, `م` M, `ن` N, `ه` H, `و` W, `ى` XAY, `ي` Y, `ٱ` XXA, `ڤ` V, `ڥ` XF, plus the Persian, Urdu and Pashto letters of B.5.6 (`پ` P, `چ` XC, `ژ` XJ, `ک` XKK, `گ` XGG, `ی` XYA and the rest).
+2. `ة` is XAH at the end of a name part and XTA elsewhere (B.5.5.6).
+3. Shadda writes the letter's code twice (B.5.5.11): `بشّار` is BXSHXSHAR.
+4. The article is AL, joined to its word, with no sun-letter assimilation (B.5.3): `الرازي` is ALRAZY. The shadda on the letter after the article marks the assimilation and is not doubled, so `الله` is ALLH.
+5. Tashkeel, tanween, sukun and the superscript alef are not written, and no vowels are added (B.5.5.10, B.5.5.12, B.5.5.13). Name parts are separated by a space; replace it with `<` for the MRZ itself.
+
+`scheme: 'simple'` (default) is the library's own readable mixed-case spelling for a UI:
+1. Consonants `th` `kh` `dh` `sh` `gh`; the emphatic letters share the plain letter (`ص` s, `ض` d, `ط` t, `ظ` z), `ح` and `ه` are both h.
+2. Hamza, the hamza seats and ain are `'` inside a word and silent at its start, where `إ` says i and the others a. A lone `ا` is a.
+3. `و` and `ي` are the consonants w and y at the start of a word, before alef or alef maqsura (Marwan, Salwa, Ziyad), after a long vowel, after a fatha (written, or the unwritten one of a word-initial `أ`: Ayman), and with a mark or shadda of their own. A `و` before `ي` is the w of the diminutive and that `ي` is ay (Huwayda, Kuwayt). Otherwise, after a consonant and before a consonant or at the end, they are the long vowels u and i (Mahmud, Sa'id).
+4. `ا`, `ى` and the superscript alef are a; `آ` is a hamza and a; a final `ة` is a, or t after alef (Najat).
+5. Written short vowels are used (fatha a, damma u, kasra i, sukun nothing) and shadda doubles the consonant; tanween is not written.
+6. Unwritten short vowels are guessed: a consonant takes one unless it is the last letter, is followed by a long vowel, or closes a syllable. After a short vowel it closes one when the next consonant is not doubled and is not last, is a final hamza (Bad'), or ends a falling cluster (ain, l, m, n, r, w or y before any other consonant) in a word that does not start with a silent letter (al-Shams, Sa'd; but Anas). After a long i, ain, l, m, n, r, w and y close one before a consonant (Film, Nirmin). The vowel is i on `إ` and `ئ`, after a long a (Khalid) and before a consonant `ي` followed by alef (Diya'); u after a long u (Yusuf), before `ؤ`, before `ع` followed by alef (Du'a', Su'ad) and before the w of the diminutive (Huwayda); and a otherwise.
+7. A fixed override list of nineteen common words the rules misread is written in its usual spelling when the word carries no tashkeel: Muhammad, Umar, Amr, Husayn, Zaynab, Layla, Maryam, Usama, Mustafa, Uthman, Zayd, Hind, Bakr, Badr, Hayat and the connectors Abd, bin, ibn, bint. It is the only word list in the module.
+8. The article is `al-` without assimilation and without doubling the sun letter; `الله` is Allah and `عبد الله` is Abdullah.
+9. Every name part starts with a capital; `al-`, `bin`, `ibn` and `bint` stay lower-case unless they start the text.
+
+useRomanize(source, options?) returns a computed string that follows the text and the scheme; both arguments accept a value, a ref or a getter, `null` and `undefined` give `''`, and it holds only a computed ref, so it is SSR-safe and works outside `setup()`.
+
+```ts
+import { romanizeArabic } from 'vue-rtl-kit'
+
+romanizeArabic('عبد العزيز', { scheme: 'icao' }) // 'EBD ALEZYZ'
+romanizeArabic('عبد العزيز') // 'Abd al-Aziz'
+romanizeArabic('مروان') // 'Marwan'
+romanizeArabic('سلوى') // 'Salwa'
+romanizeArabic('سلوى', { scheme: 'icao' }) // 'SLWXAY'
+romanizeArabic('فاطمة الزهراء', { scheme: 'icao' }) // 'FAXTTMXAH ALZHRAXE'
+romanizeArabic('مُحَمَّد', { scheme: 'icao' }) // 'MXHMMD'
+romanizeArabic('خالد بن الوليد') // 'Khalid bin al-Walid'
+romanizeArabic('زياد') // 'Ziyad'
+romanizeArabic('هويدا') // 'Huwayda'
+romanizeArabic('دعاء') // "Du'a'"
+romanizeArabic('نور الشمس') // 'Nur al-Shams'
+romanizeArabic('فيلم') // 'Film'
+romanizeArabic('\uFDF2') // 'Allah'
+romanizeArabic('Dr. علي ٢٠٢٤') // 'Dr. Ali 2024'
+```
+
+```ts
+import { ref } from 'vue'
+import { useRomanize } from 'vue-rtl-kit'
+
+const name = ref('عبد العزيز')
+const scheme = ref('icao')
+const latin = useRomanize(name, () => ({ scheme: scheme.value }))
+
+latin.value // 'EBD ALEZYZ'
+scheme.value = 'simple'
+latin.value // 'Abd al-Aziz'
+```
+
+Sources:
+- [Romanizing Arabic names](https://marwanmaher0.github.io/vue-rtl-kit/guide/romanize)
+- [كتابة الأسماء العربية بالحروف اللاتينية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/romanize)
+- [Romanize API](https://marwanmaher0.github.io/vue-rtl-kit/api#romanize)
+
 ## Locale-aware durations
 
 Video lengths, delivery estimates and timers built as `hours + ' ساعة و ' + minutes + ' دقيقة'` are wrong in Arabic: two hours is the dual `ساعتان` with no number, 3 to 10 take one plural (`3 ساعات`), 11 and up take the singular again (`11 ساعة`, `11 يومًا`), the conjunction `و` attaches to the next word, and the digits may be `٠١٢٣`. formatDuration(duration, options?) is a pure Vue-free export that returns those forms from Intl.DurationFormat. duration is an object of units (years, months, weeks, days, hours, minutes, seconds, milliseconds; every field optional) or a number of milliseconds.
