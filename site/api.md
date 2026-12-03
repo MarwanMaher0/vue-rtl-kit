@@ -25,6 +25,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
+| `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -664,6 +665,70 @@ interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
   formatted: ComputedRef<string>
   info: ComputedRef<NationalIdInfoMap[C] | null>
   reason: ComputedRef<NationalIdInvalidReason | undefined>
+}
+```
+
+## Workweek and business days {#workweek}
+
+Arab-region weekend schedules, calendar week-start resolution, and time-zone-safe business-day arithmetic for `SA`, `AE`, `EG`, `JO`, `KW`, `QA`, `BH`, `OM`, and `MA` (plus a `[6, 0]` / Monday fallback). All eight standalone functions have zero Vue imports, no DOM access, and no network calls; `useBusinessDays` is SSR-safe and tracks reactive `country`, `weekend`, `holidays`, and `timeZone` options. No built-in Hijri / lunar holiday table is shipped because crescent-sighting announcements and cabinet leave decrees vary by country and year — pass observed dates or `{ start, end }` ranges in `options.holidays`. See the [Workweek and business days guide](/guide/workweek) for country tables and a delivery-date estimator example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `getWeekend` | `(country?: (WorkweekCountry \| (string & {})) \| null, options?: WeekendOptions) => Weekday[]` | Return weekend weekdays (`0` = Sunday … `6` = Saturday): `[5, 6]` for `SA`, `EG`, `JO`, `KW`, `QA`, `BH`, `OM`; `[6, 0]` for `AE` (since 2022), `MA`, and unlisted/omitted countries; or a fresh copy of `options.weekend`. |
+| `getFirstDayOfWeek` | `(country?: (WorkweekCountry \| (string & {})) \| null) => Weekday` | Return `0` (Sunday), `1` (Monday), or `6` (Saturday), preferring `Intl.Locale` (`getWeekInfo()` / `weekInfo`) on `und-${country}` and falling back to the built-in CLDR table (`0` for `SA`; `6` for `EG`, `JO`, `KW`, `QA`, `BH`, `OM`; `1` for `AE`, `MA`, and fallback). |
+| `isWeekend` | `(date: DateInput, countryOrOptions?: (WorkweekCountry \| (string & {})) \| WeekendCheckOptions \| null, options?: Omit<WeekendCheckOptions, 'country'>) => boolean` | Check whether `date` falls on a weekend day in `options.timeZone` (defaulting to the runtime zone). |
+| `isBusinessDay` | `(date: DateInput, options?: BusinessDayOptions) => boolean` | Return `true` when `date` is neither a weekend day nor an observed holiday in `options.holidays` (`'YYYY-MM-DD'` strings or inclusive `{ start, end }` ranges). |
+| `addBusinessDays` | `(date: DateInput, n: number, options?: BusinessDayOptions) => Date` | Step `n` business days (`> 0`, `< 0`, or `0`) in `options.timeZone`, preserving wall-clock time across DST transitions without mutating `date`. |
+| `businessDaysBetween` | `(start: DateInput, end: DateInput, options?: BusinessDaysBetweenOptions) => number` | Count business days over half-open `[start, end)` by default (`0` when equal, negative when `end < start`), or closed `[start, end]` when `options.inclusive` is `true`. |
+| `nextBusinessDay` | `(date: DateInput, options?: BusinessDayOptions) => Date` | Return a new `Date` on the first business day strictly after `date` (`addBusinessDays(date, 1, options)`). |
+| `previousBusinessDay` | `(date: DateInput, options?: BusinessDayOptions) => Date` | Return a new `Date` on the last business day strictly before `date` (`addBusinessDays(date, -1, options)`). |
+| `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Return reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound business-day helpers that follow reactive options. |
+
+```ts
+type WorkweekCountry = 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'
+type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+type DateInput = Date | number | string
+
+interface HolidayRange {
+  start: string // 'YYYY-MM-DD' (inclusive)
+  end: string   // 'YYYY-MM-DD' (inclusive)
+}
+
+type HolidayInput = string | HolidayRange
+
+interface WeekendOptions {
+  weekend?: readonly Weekday[]
+}
+
+interface WeekendCheckOptions extends WeekendOptions {
+  country?: WorkweekCountry | (string & {})
+  timeZone?: string // IANA zone; defaults to runtime zone
+}
+
+interface BusinessDayOptions extends WeekendCheckOptions {
+  holidays?: readonly HolidayInput[]
+}
+
+interface BusinessDaysBetweenOptions extends BusinessDayOptions {
+  inclusive?: boolean // default false ([start, end)); true counts [start, end]
+}
+
+interface UseBusinessDaysOptions {
+  country?: MaybeRefOrGetter<(WorkweekCountry | (string & {})) | undefined>
+  weekend?: MaybeRefOrGetter<readonly Weekday[] | undefined>
+  holidays?: MaybeRefOrGetter<readonly HolidayInput[] | undefined>
+  timeZone?: MaybeRefOrGetter<string | undefined>
+}
+
+interface UseBusinessDaysReturn {
+  weekend: ComputedRef<Weekday[]>
+  firstDayOfWeek: ComputedRef<Weekday>
+  isWeekend: (date: DateInput, overrides?: WeekendCheckOptions) => boolean
+  isBusinessDay: (date: DateInput, overrides?: BusinessDayOptions) => boolean
+  addBusinessDays: (date: DateInput, n: number, overrides?: BusinessDayOptions) => Date
+  businessDaysBetween: (start: DateInput, end: DateInput, overrides?: BusinessDaysBetweenOptions) => number
+  nextBusinessDay: (date: DateInput, overrides?: BusinessDayOptions) => Date
+  previousBusinessDay: (date: DateInput, overrides?: BusinessDayOptions) => Date
 }
 ```
 

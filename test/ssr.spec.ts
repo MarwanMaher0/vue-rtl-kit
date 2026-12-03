@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validateNationalId, validatePostalCode } from '../src'
+import { addBusinessDays, amountToArabicWords, businessDaysBetween, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, getFirstDayOfWeek, getWeekend, isBusinessDay, isWeekend, nextBusinessDay, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, previousBusinessDay, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useBusinessDays, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, validateIban, validateNationalId, validatePostalCode, vAutoDir, vCopy, vDigits, vRoving } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -867,6 +867,46 @@ describe('national ID helpers on the server', () => {
     })
     expect(await renderToString(app)).toBe(
       `<p dir="rtl" lang="ar" data-valid="true" data-year="1990">رقم الهوية: ${display}</p>`,
+    )
+  })
+})
+
+describe('workweek helpers and useBusinessDays on the server', () => {
+  it('imports workweek helpers without a DOM and renders useBusinessDays into server HTML', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(getWeekend('SA')).toEqual([5, 6])
+    expect(getWeekend('AE')).toEqual([6, 0])
+    expect(getFirstDayOfWeek('EG')).toBe(6)
+    expect(isWeekend('2026-04-10', { country: 'SA', timeZone: 'Asia/Riyadh' })).toBe(true)
+    expect(isBusinessDay('2026-09-23', { country: 'SA', holidays: ['2026-09-23'], timeZone: 'Asia/Riyadh' })).toBe(false)
+    expect(businessDaysBetween('2026-04-05', '2026-04-12', { country: 'SA', timeZone: 'Asia/Riyadh' })).toBe(5)
+    expect(nextBusinessDay('2026-04-09T09:00:00Z', { country: 'SA', timeZone: 'UTC' }).toISOString()).toBe('2026-04-12T09:00:00.000Z')
+    expect(previousBusinessDay('2026-04-12T09:00:00Z', { country: 'SA', timeZone: 'UTC' }).toISOString()).toBe('2026-04-09T09:00:00.000Z')
+    expect(addBusinessDays('2026-04-09T09:00:00Z', 2, { country: 'SA', timeZone: 'UTC' }).toISOString()).toBe('2026-04-13T09:00:00.000Z')
+
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const country = ref('SA')
+          const { weekend, firstDayOfWeek, addBusinessDays: addDays } = useBusinessDays({
+            country,
+            holidays: [{ start: '2026-03-20', end: '2026-03-23' }],
+            timeZone: 'UTC',
+          })
+          const eta = addDays('2026-03-19T12:00:00Z', 2).toISOString().slice(0, 10)
+          return () =>
+            h('div', {
+              'dir': 'rtl',
+              'lang': 'ar',
+              'data-weekend': weekend.value.join(','),
+              'data-first-day': String(firstDayOfWeek.value),
+            }, `موعد التسليم: ${eta}`)
+        },
+      }),
+    )
+    expect(await renderToString(app)).toBe(
+      '<div dir="rtl" lang="ar" data-weekend="5,6" data-first-day="0">موعد التسليم: 2026-03-25</div>',
     )
   })
 })

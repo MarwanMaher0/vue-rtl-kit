@@ -5,5 +5,5 @@
       "vue-rtl-kit": ["../../dist/index.d.cts"]
     }
   },
-  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts", "romanize.ts"]
+  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts", "address.ts", "nationalid.ts", "romanize.ts", "workweek.ts"]
 }

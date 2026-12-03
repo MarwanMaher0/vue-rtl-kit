@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 106.70 kB / ≤ 106.95 kB | 34.54 kB / ≤ 34.64 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 79.17 kB / ≤ 79.42 kB | 30.02 kB / ≤ 30.12 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 111.13 kB / ≤ 111.38 kB | 36.03 kB / ≤ 36.13 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 82.56 kB / ≤ 82.81 kB | 31.37 kB / ≤ 31.47 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -158,6 +158,8 @@ result against the size and dependency limits below:
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ addBusinessDays }` | 1.08 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -293,6 +295,7 @@ excluded from `ModuleOptions`.
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
+| `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
@@ -1228,6 +1231,63 @@ On failure, `validateNationalId` returns a stable `reason` code (`'length'`, `'c
 wraps non-empty grouped output in `LRI` (`U+2066`) … `PDI` (`U+2069`) by default (`isolate: true`).
 For a reactive sign-up form, use `useNationalId(source, country, options?)` and see the
 [National IDs guide](./site/guide/national-id.md) ([العربية](./site/ar/guide/national-id.md)).
+
+### Workweek and business days
+
+Weekend schedules and calendar week starts differ across Arab markets: `SA`, `EG`, `JO`, `KW`, `QA`,
+`BH`, and `OM` work Sunday–Thursday (`[5, 6]` Friday–Saturday weekend), while `AE` (since January
+2022) and `MA` work Monday–Friday (`[6, 0]` Saturday–Sunday weekend, also the fallback for unlisted
+countries). Calendar week starts also split across Sunday (`0` in `SA`), Saturday (`6` in `EG`,
+`JO`, `KW`, `QA`, `BH`, `OM`), and Monday (`1` in `AE`, `MA`, and the fallback).
+
+`getWeekend`, `getFirstDayOfWeek`, `isWeekend`, `isBusinessDay`, `addBusinessDays`,
+`businessDaysBetween`, `nextBusinessDay`, and `previousBusinessDay` are pure, Vue-free, DOM-free,
+and SSR-safe; `useBusinessDays(options?)` wraps them in reactive `weekend` and `firstDayOfWeek`
+computed refs plus pre-bound helpers.
+
+```ts
+import {
+  addBusinessDays,
+  businessDaysBetween,
+  getFirstDayOfWeek,
+  getWeekend,
+  isBusinessDay,
+  isWeekend,
+  nextBusinessDay,
+  previousBusinessDay,
+} from 'vue-rtl-kit'
+
+getWeekend('SA') // [5, 6] (Friday, Saturday)
+getWeekend('AE') // [6, 0] (Saturday, Sunday)
+getWeekend('AE', { weekend: [5, 6, 0] }) // [5, 6, 0] (custom override, e.g. Sharjah)
+
+getFirstDayOfWeek('SA') // 0 (Sunday)
+getFirstDayOfWeek('EG') // 6 (Saturday)
+getFirstDayOfWeek('AE') // 1 (Monday)
+
+isWeekend('2026-04-09T22:30:00Z', { country: 'SA', timeZone: 'UTC' }) // false (Thu 22:30 UTC)
+isWeekend('2026-04-09T22:30:00Z', { country: 'SA', timeZone: 'Asia/Riyadh' }) // true (Fri 01:30 +03:00)
+
+const holidays = ['2026-09-23', { start: '2026-03-19', end: '2026-03-24' }]
+isBusinessDay('2026-03-22', { country: 'SA', holidays, timeZone: 'Asia/Riyadh' }) // false
+
+addBusinessDays('2026-03-18T14:00:00+03:00', 2, { country: 'SA', holidays, timeZone: 'Asia/Riyadh' })
+// 2026-03-26T14:00:00+03:00 (skips Eid range + Fri-Sat weekend)
+
+nextBusinessDay('2026-04-09', { country: 'SA', timeZone: 'Asia/Riyadh' }) // Sunday 2026-04-12
+previousBusinessDay('2026-04-12', { country: 'SA', timeZone: 'Asia/Riyadh' }) // Thursday 2026-04-09
+businessDaysBetween('2026-04-05', '2026-04-09', { country: 'SA', inclusive: true }) // 5
+```
+
+`getFirstDayOfWeek` prefers `Intl.Locale` (`getWeekInfo()` / `weekInfo`) on `und-${country}` and
+falls back to the built-in CLDR table. No built-in Hijri / lunar holiday table is shipped because
+Eid and lunar holiday dates depend on official crescent-sighting announcements and cabinet decrees
+that differ by country and sector — pass observed dates or `{ start, end }` ranges in
+`options.holidays`. All date helpers accept `Date`, `number`, or ISO `string` inputs, step calendar
+days in `options.timeZone` (defaulting to the runtime zone) so DST and midnight boundaries never
+shift days, return new `Date` instances without mutating inputs, and throw `RangeError` on invalid
+inputs. Both `{ addBusinessDays }` and `{ useBusinessDays }` tree-shake under 1.5 kB gzip. See the
+[Workweek and business days guide](./site/guide/workweek.md) ([العربية](./site/ar/guide/workweek.md)).
 
 ### File sizes
 

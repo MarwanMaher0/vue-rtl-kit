@@ -46,6 +46,8 @@ export type { UseLayoutFixReturn } from './composables/useLayoutFix'
 export { useAddress } from './composables/useAddress'
 export type { UseAddressOptions, UseAddressReturn } from './composables/useAddress'
 export { useRomanize } from './composables/useRomanize'
+export { useBusinessDays } from './composables/useBusinessDays'
+export type { UseBusinessDaysOptions, UseBusinessDaysReturn } from './composables/useBusinessDays'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -243,6 +245,27 @@ export type {
   NationalIdValidationResult,
   SaudiNationalIdInfo,
 } from './nationalid'
+export {
+  addBusinessDays,
+  businessDaysBetween,
+  getFirstDayOfWeek,
+  getWeekend,
+  isBusinessDay,
+  isWeekend,
+  nextBusinessDay,
+  previousBusinessDay,
+} from './workweek'
+export type {
+  BusinessDayOptions,
+  BusinessDaysBetweenOptions,
+  DateInput,
+  HolidayInput,
+  HolidayRange,
+  Weekday,
+  WeekendCheckOptions,
+  WeekendOptions,
+  WorkweekCountry,
+} from './workweek'
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'

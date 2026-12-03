@@ -25,6 +25,7 @@ function check(label, api) {
     'resolvePlacement', 'toLogicalPlacement', 'useLogicalPlacement',
     'numberToArabicWords', 'amountToArabicWords', 'useArabicWords',
     'formatAddress', 'formatAddressText', 'parseSaudiShortAddress', 'validatePostalCode', 'useAddress',
+    'getWeekend', 'getFirstDayOfWeek', 'isWeekend', 'isBusinessDay', 'addBusinessDays', 'businessDaysBetween', 'nextBusinessDay', 'previousBusinessDay', 'useBusinessDays',
   ]) {
     assert.equal(typeof api[name], name === 'BidiText' || name === 'RtlProvider' || name === 'vRtl' ? 'object' : 'function', `${label}: missing export ${name}`)
   }
@@ -65,6 +66,10 @@ function check(label, api) {
   assert.deepEqual(api.validatePostalCode('١٢٢١٤', 'SA'), { valid: true, required: true, normalized: '12214', country: 'SA' }, `${label}: validatePostalCode SA`)
   assert.deepEqual(api.validatePostalCode('', 'AE'), { valid: true, required: false, normalized: '', country: 'AE', reason: 'not-required' }, `${label}: validatePostalCode AE`)
   assert.deepEqual(api.formatAddress({ poBox: '500', postalCode: '112', city: 'مسقط' }, { country: 'OM', locale: 'ar-OM', isolate: false }), ['ص.ب. ٥٠٠', 'الرمز البريدي ١١٢', 'مسقط'], `${label}: formatAddress OM`)
+  assert.deepEqual(api.getWeekend('SA'), [5, 6], `${label}: getWeekend SA`)
+  assert.deepEqual(api.getWeekend('AE'), [6, 0], `${label}: getWeekend AE`)
+  assert.equal(api.getFirstDayOfWeek('EG'), 6, `${label}: getFirstDayOfWeek EG`)
+  assert.equal(api.addBusinessDays('2026-04-09T09:00:00Z', 1, { country: 'SA', timeZone: 'UTC' }).toISOString(), '2026-04-12T09:00:00.000Z', `${label}: addBusinessDays SA`)
 
   const rtl = api.createRtl({ locales: { en: 'ltr', ar: 'rtl' }, defaultLocale: 'ar' })
   assert.deepEqual(rtl.htmlAttrs(), { dir: 'rtl', lang: 'ar' }, `${label}: htmlAttrs`)

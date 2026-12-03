@@ -999,6 +999,34 @@ Sources:
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
 - [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
 
+## Workweek and business days
+
+Pure, Vue-free Arab-region workweek schedules and time-zone-safe business-day calculation helpers plus the reactive `useBusinessDays` composable:
+
+- `getWeekend(country?, options?)` returns `Weekday[]` (`0` = Sunday … `6` = Saturday): `[5, 6]` (Friday–Saturday) for `SA`, `EG`, `JO`, `KW`, `QA`, `BH`, and `OM`; `[6, 0]` (Saturday–Sunday) for `AE` (since Jan 2022), `MA`, and unlisted/omitted countries; or a fresh copy of `options.weekend`.
+- `getFirstDayOfWeek(country?)` returns `Weekday` (`0` = Sunday, `1` = Monday, `6` = Saturday), preferring `Intl.Locale` (`getWeekInfo()` or `weekInfo`) on `und-${country}` and falling back to the built-in CLDR table (`0` for `SA`; `6` for `EG`, `JO`, `KW`, `QA`, `BH`, `OM`; `1` for `AE`, `MA`, and fallback).
+- `isWeekend(date, countryOrOptions?, options?)` and `isBusinessDay(date, options?)` accept `Date`, `number`, or ISO 8601 `string` inputs and resolve calendar days in `options.timeZone` (defaulting to the runtime zone).
+- `options.holidays` accepts `'YYYY-MM-DD'` strings and inclusive `{ start, end }` ranges. Built-in Hijri / lunar holiday tables are intentionally omitted because Eid and lunar holiday dates depend on official crescent-sighting announcements and cabinet decrees that differ by country, sector, and year.
+- `addBusinessDays(date, n, options?)` steps positive, negative, or `0` business days in `options.timeZone` while preserving wall-clock time across DST transitions and returning a new `Date` without mutating inputs; `nextBusinessDay` and `previousBusinessDay` step `+1` and `-1` business day respectively.
+- `businessDaysBetween(start, end, options?)` counts over half-open `[start, end)` by default (`0` when equal, negative when `end < start`) or closed `[start, end]` with `{ inclusive: true }`. Invalid dates (including calendar rollovers like `'2026-02-30'`), non-integer `n`, invalid `timeZone`, invalid `weekend`, and reversed holiday ranges throw `RangeError`.
+- `useBusinessDays(options?)` returns reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound helpers (`isWeekend`, `isBusinessDay`, `addBusinessDays`, `businessDaysBetween`, `nextBusinessDay`, `previousBusinessDay`) that track reactive `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. Import explicitly in Nuxt.
+
+```ts
+import { addBusinessDays, businessDaysBetween, getFirstDayOfWeek, getWeekend, useBusinessDays } from 'vue-rtl-kit'
+
+getWeekend('SA') // [5, 6]
+getWeekend('AE') // [6, 0]
+getFirstDayOfWeek('EG') // 6
+addBusinessDays('2026-04-09T09:00:00+03:00', 1, { country: 'SA', timeZone: 'Asia/Riyadh' })
+// Sunday 2026-04-12T09:00:00+03:00
+businessDaysBetween('2026-04-05', '2026-04-09', { country: 'SA', inclusive: true }) // 5
+```
+
+Sources:
+- [Workweek and business days](https://marwanmaher0.github.io/vue-rtl-kit/guide/workweek)
+- [أيام العمل والعطلات الأسبوعية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/workweek)
+- [Workweek API](https://marwanmaher0.github.io/vue-rtl-kit/api#workweek)
+
 ## Locale-aware comparison and sorting
 
 Import compareText and sortByLocale from vue-rtl-kit. The standalone functions are pure, default to locale: 'en', and are not auto-imported in Nuxt. They use a bounded cache of Intl.Collator instances and retain locale-specific letter ordering rather than applying foldSearchText.
@@ -1091,6 +1119,7 @@ Core types:
 - NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'; NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'; NationalIdHolderType = 'citizen' | 'resident'; NationalIdGender = 'male' | 'female'; NationalIdValidationResult contains valid, normalized, and optional reason; NationalIdInfoMap maps each country to SaudiNationalIdInfo, EmiratesNationalIdInfo, EgyptianNationalIdInfo, or KuwaitiNationalIdInfo (union NationalIdInfo); FormatNationalIdOptions contains optional isolate (default true); UseNationalIdReturn exposes computed valid, normalized, formatted, info, and reason.
 - FileSizeStandard is 'si' | 'iec'; FormatFileSizeOptions contains optional locale, standard, maximumFractionDigits (0 to 20, default 1 and 0 for bytes), unitDisplay ('short' | 'long' | 'narrow', si only), and numberingSystem for formatFileSize.
 - ArabicWordsGender is 'masculine' | 'feminine'; ArabicCurrencyCode is 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD' | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'; NumberToArabicWordsOptions contains optional gender, negativePrefix (default 'سالب'), and hundredAlef (default false); AmountToArabicWordsOptions requires currency and accepts optional only (default true), negativePrefix, and hundredAlef; ArabicWordsInput is number | bigint | string | null | undefined; UseArabicWordsOptions is NumberToArabicWordsOptions | AmountToArabicWordsOptions.
+- WorkweekCountry is 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'; Weekday is 0 | 1 | 2 | 3 | 4 | 5 | 6 (Sunday = 0); DateInput is Date | number | string; HolidayRange is { start: string, end: string }; HolidayInput is string | HolidayRange; WeekendOptions, WeekendCheckOptions, BusinessDayOptions, and BusinessDaysBetweenOptions configure country, weekend, holidays, timeZone, and inclusive; UseBusinessDaysOptions accepts refs/getters for country, weekend, holidays, and timeZone; UseBusinessDaysReturn exposes computed weekend and firstDayOfWeek plus bound helpers.
 - RtlDirectiveValue accepts DirectionOrAuto, boolean, undefined, null, or { dir?, isolate? }.
 
 The reference includes signatures for every export and complete type shapes:
@@ -1113,6 +1142,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 للتأكد من الآيبان استخدم `validateIban` على النص الذي أدخله المستخدم نفسه. عند النجاح يحتوي `iban` على الرقم متصلًا بحروف كبيرة وأرقام ASCII. أما `normalizeIban` و`formatIban` فتعملان حتى قبل اكتمال الرقم، ولا يدل ناتجهما على صحّته. تضع `formatIban` كل أربع خانات في مجموعة وتعزل الرقم من اليسار إلى اليمين داخل الجملة العربية. تربط `useIban` هذه القيم بحقل تفاعلي، وتعيد `getIbanCountries()` رموز الدول الإحدى والعشرين المدعومة.
 للتحقق من أرقام الهوية الوطنية في السعودية (`SA`) والإمارات (`AE`) ومصر (`EG`) والكويت (`KW`) استخدم الدوال النقية `normalizeNationalId` و`validateNationalId` و`parseNationalId` و`formatNationalId` والدالة التركيبية `useNationalId`. تحوّل الدوال الأرقام العربية الهندية والفارسية وتزيل المسافات والشرطات، وتفحص البادئة والتاريخ الميلادي الحقيقي ورموز المحافظات المصرية الرسمية وخوارزمية Luhn للسعودية والإمارات والمجموع الموزون الموثّق للكويت (مع الإشارة إلى أن خانة التحقق الرابعة عشرة لمصر غير منشورة فلا يُتحقّق منها)، وتعيد رموز أخطاء ثابتة (`length` و`characters` و`checksum` و`date` و`region` و`prefix`) وتنسّق الرقم معزولًا بـ `LRI`…`PDI` داخل النص العربي.
 لتفقيط الأعداد الصحيحة والمبالغ المالية بالعربية الفصحى استخدم `numberToArabicWords` و`amountToArabicWords` (نقيتان بلا استيراد من Vue) والدالة التركيبية التفاعلية `useArabicWords`. تدعم الدالتان النطاق `±999_999_999_999_999` بما في ذلك `bigint`، وتطبّقان قواعد التذكير والتأنيث والمثنى والجمع والمفرد المنصوب وخيار `hundredAlef` (`مئة` مقابل `مائة`) وبادئة السالب، وتقرّب `amountToArabicWords` الكسور العشرية بدقة دون أخطاء الفاصلة العائمة لعشر عملات مدمجة (`SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`) مع خيار `only` (`فقط ... لا غير`). ترمي المدخلات غير الصالحة أو خارج النطاق استثناء `RangeError`، بينما تعيد `useArabicWords` سلسلة فارغة `''` أثناء تحرير الحقول.
+لحساب العطلات الأسبوعية وأيام العمل في الدول العربية (`SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA`) استخدم `getWeekend` و`getFirstDayOfWeek` و`isWeekend` و`isBusinessDay` و`addBusinessDays` و`businessDaysBetween` و`nextBusinessDay` و`previousBusinessDay` والدالة التركيبية `useBusinessDays`. تعيد `getWeekend` القيمة `[5, 6]` للجمعة والسبت أو `[6, 0]` للسبت والأحد (منها الإمارات منذ 2022 والمغرب والقيمة الاحتياطية) مع دعم التخصيص عبر `options.weekend`، وتفضّل `getFirstDayOfWeek` بيانات `Intl.Locale` (`weekInfo`) مع جدول CLDR احتياطي، وتنفّذ دوال الحساب عملياتها داخل `options.timeZone` بأمان عبر تغييرات التوقيت الصيفي ومنتصف الليل مع تمرير الإجازات المعتمدة عبر `options.holidays` دون جدول هجري ثابت لتفادي فروق تحرّي الهلال والقرارات الرسمية.
 
 يوحّد التوجيه v-digits شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال. مثلًا، تصبح قيمة رقم الطلب ٠۰٤۲ هي النص '0042'، وتبقى الأصفار في بدايته. لا يغيّر التوجيه القيمة الأولية أو النص الذي لا يزال المستخدم يركّبه بمحرّر أساليب الإدخال.
 

@@ -30,6 +30,16 @@ import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
+import {
+  addBusinessDays,
+  businessDaysBetween,
+  getFirstDayOfWeek,
+  getWeekend,
+  isBusinessDay,
+  isWeekend,
+  nextBusinessDay,
+  previousBusinessDay,
+} from '../src/workweek'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -439,5 +449,44 @@ describe('site guide examples', () => {
       country: 'OM',
       reason: 'format',
     })
+  })
+
+  it('keeps the workweek guides aligned and matches their documented examples', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/workweek.md'), readSite('ar/guide/workweek.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic, 'ts')).toEqual(fencedBlocks(english, 'ts'))
+    expect(fencedBlocks(english, 'vue')).toHaveLength(1)
+    expect(fencedBlocks(arabic, 'vue')).toHaveLength(1)
+
+    expect(getWeekend('SA')).toEqual([5, 6])
+    expect(getWeekend('AE')).toEqual([6, 0])
+    expect(getWeekend('AE', { weekend: [5, 6, 0] })).toEqual([5, 6, 0])
+    expect(getFirstDayOfWeek('SA')).toBe(0)
+    expect(getFirstDayOfWeek('EG')).toBe(6)
+    expect(getFirstDayOfWeek('AE')).toBe(1)
+    expect(isWeekend('2026-04-10', 'SA')).toBe(true)
+    expect(isWeekend('2026-04-10', 'AE')).toBe(false)
+
+    const saudiHolidays2026 = [
+      '2026-02-22',
+      { start: '2026-03-19', end: '2026-03-24' },
+      '2026-09-23',
+    ]
+    expect(isBusinessDay('2026-03-22', {
+      country: 'SA',
+      holidays: saudiHolidays2026,
+      timeZone: 'Asia/Riyadh',
+    })).toBe(false)
+    expect(addBusinessDays('2026-03-18T14:00:00+03:00', 2, {
+      country: 'SA',
+      holidays: saudiHolidays2026,
+      timeZone: 'Asia/Riyadh',
+    }).toISOString()).toBe('2026-03-26T11:00:00.000Z')
+
+    const opts = { country: 'SA', timeZone: 'Asia/Riyadh' } as const
+    expect(nextBusinessDay('2026-04-09T00:00:00+03:00', opts).toISOString()).toBe('2026-04-11T21:00:00.000Z')
+    expect(previousBusinessDay('2026-04-12T00:00:00+03:00', opts).toISOString()).toBe('2026-04-08T21:00:00.000Z')
+    expect(businessDaysBetween('2026-04-05', '2026-04-09', opts)).toBe(4)
+    expect(businessDaysBetween('2026-04-05', '2026-04-09', { ...opts, inclusive: true })).toBe(5)
   })
 })
