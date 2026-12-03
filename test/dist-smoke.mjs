@@ -24,6 +24,7 @@ function check(label, api) {
     'findSearchMatches', 'BidiText', 'RtlProvider', 'vRtl',
     'resolvePlacement', 'toLogicalPlacement', 'useLogicalPlacement',
     'numberToArabicWords', 'amountToArabicWords', 'useArabicWords',
+    'formatAddress', 'formatAddressText', 'parseSaudiShortAddress', 'validatePostalCode', 'useAddress',
   ]) {
     assert.equal(typeof api[name], name === 'BidiText' || name === 'RtlProvider' || name === 'vRtl' ? 'object' : 'function', `${label}: missing export ${name}`)
   }
@@ -60,6 +61,10 @@ function check(label, api) {
   assert.equal(api.formatPhone('+966501234567', { locale: 'ar-EG', numberingSystem: 'arab' }), '\u2066+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧\u2069', `${label}: formatPhone ar-EG`)
   assert.equal(api.numberToArabicWords(2025), 'ألفان وخمسة وعشرون', `${label}: numberToArabicWords`)
   assert.equal(api.amountToArabicWords('12.500', { currency: 'KWD' }), 'فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير', `${label}: amountToArabicWords`)
+  assert.deepEqual(api.parseSaudiShortAddress('rrrd ٢٩٢٩'), { valid: true, normalized: 'RRRD2929', region: 'RRRD', digits: '2929' }, `${label}: parseSaudiShortAddress`)
+  assert.deepEqual(api.validatePostalCode('١٢٢١٤', 'SA'), { valid: true, required: true, normalized: '12214', country: 'SA' }, `${label}: validatePostalCode SA`)
+  assert.deepEqual(api.validatePostalCode('', 'AE'), { valid: true, required: false, normalized: '', country: 'AE', reason: 'not-required' }, `${label}: validatePostalCode AE`)
+  assert.deepEqual(api.formatAddress({ poBox: '500', postalCode: '112', city: 'مسقط' }, { country: 'OM', locale: 'ar-OM', isolate: false }), ['ص.ب. ٥٠٠', 'الرمز البريدي ١١٢', 'مسقط'], `${label}: formatAddress OM`)
 
   const rtl = api.createRtl({ locales: { en: 'ltr', ar: 'rtl' }, defaultLocale: 'ar' })
   assert.deepEqual(rtl.htmlAttrs(), { dir: 'rtl', lang: 'ar' }, `${label}: htmlAttrs`)

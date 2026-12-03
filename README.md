@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 93.68 kB / ≤ 93.87 kB | 29.67 kB / ≤ 29.75 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 68.99 kB / ≤ 69.20 kB | 25.68 kB / ≤ 25.75 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 98.17 kB / ≤ 98.42 kB | 31.30 kB / ≤ 31.40 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 72.59 kB / ≤ 72.84 kB | 27.23 kB / ≤ 27.33 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -149,6 +149,8 @@ result against the size and dependency limits below:
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
 | `{ validateIban }` | 0.75 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useIban }` | 0.96 kB / < 1.50 kB | components, directives, collation |
+| `{ formatAddress }` | 1.45 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ useAddress }` | 1.72 kB / < 2.00 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -285,6 +287,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
+| `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
@@ -1055,6 +1058,63 @@ characters and checks the country, length, check digits, and MOD-97 checksum. Su
 only when `result.valid` is true; on failure `iban` is `''`. `getIbanCountries()` lists the 21
 supported country codes. For a reactive field, see the [useIban guide](./site/guide/iban.md)
 ([العربية](./site/ar/guide/iban.md)).
+
+### Postal addresses
+
+Country-aware postal address formatting, Saudi National Address short-address parsing, and
+postal-code validation for `SA`, `AE`, `EG`, `JO`, `KW`, `QA`, `BH`, `OM`, and `MA` (plus a
+generic international fallback for any other country code). All four standalone functions are pure,
+Vue-free, and SSR-safe; `useAddress(source, options?)` wraps them in reactive `lines` and `text`
+computed refs.
+
+```ts
+import {
+  formatAddress,
+  formatAddressText,
+  parseSaudiShortAddress,
+  validatePostalCode,
+} from 'vue-rtl-kit'
+
+formatAddress(
+  {
+    recipient: 'عبدالله العتيبي',
+    shortAddress: 'rrrd ٢٩٢٩',
+    buildingNumber: '8228',
+    street: 'طريق الملك فهد',
+    district: 'العليا',
+    city: 'الرياض',
+    postalCode: '12214',
+    secondaryNumber: '2345',
+  },
+  { country: 'SA', locale: 'ar-SA', isolate: false },
+)
+// ['عبدالله العتيبي', 'RRRD2929', '٨٢٢٨ طريق الملك فهد', 'العليا', 'الرياض ١٢٢١٤-٢٣٤٥']
+
+formatAddressText(
+  { recipient: 'أحمد محمود', buildingNumber: '15', street: 'شارع التحرير', city: 'القاهرة', postalCode: '11511' },
+  { country: 'EG', locale: 'ar-EG', isolate: false },
+)
+// 'أحمد محمود\n١٥ شارع التحرير\nالقاهرة\nالرمز البريدي ١١٥١١'
+
+parseSaudiShortAddress('rrrd ٢٩٢٩')
+// { valid: true, normalized: 'RRRD2929', region: 'RRRD', digits: '2929' }
+
+validatePostalCode('١٢٢١٤', 'SA')
+// { valid: true, required: true, normalized: '12214', country: 'SA' }
+
+validatePostalCode('', 'AE')
+// { valid: true, required: false, normalized: '', country: 'AE', reason: 'not-required' }
+```
+
+Missing optional fields are skipped without empty lines or stray separators, labels switch between
+Arabic (`ص.ب.`, `الرمز البريدي`, `مبنى`, `قطعة` / `مجمع` / `منطقة`) and English by locale (with
+the postal-code label printed on standalone lines in `EG` and `OM` and bare inline codes beside
+the city in `SA`, `JO`, `KW`, `BH`, `MA`, and the fallback), digits follow the locale or
+`numberingSystem` (`ar-EG` uses Arabic-Indic digits while valid Saudi short addresses stay
+uppercase Latin + ASCII), `validatePostalCode` strips inner whitespace and accepts Saudi 5+4
+codes (`13337-1234`), and each line is wrapped for RTL-safe display of mixed Arabic and Latin
+street names by default. See the [Postal addresses guide](./site/guide/address.md)
+([العربية](./site/ar/guide/address.md)) for national line orders and a checkout form example.
 
 ### File sizes
 

@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
+| `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
@@ -509,6 +510,76 @@ interface UseIbanReturn {
 ```
 
 تعيد `normalizeIban('sa٠٣ ۸')` النص `'SA038'`، بينما تعيد `validateIban('sa٠٣ ۸')` النتيجة `{ valid: false, iban: '', country: 'SA', reason: 'length' }`. اعتمد على الثانية لتقرير ما إذا كنت ستقبل إرسال النموذج.
+
+## العناوين البريدية {#addresses}
+
+تنسيق العناوين البريدية العربية حسب قواعد الدولة، وتحليل العنوان الوطني السعودي المختصر، والتحقق من الرموز البريدية للدول `SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA` (مع ترتيب دولي عام لما سواها). لا تستورد الدوال الأربع المستقلة أي شيء من Vue ولا تمس DOM، وتعمل `useAddress` بأمان في SSR وتتابع العنوان والخيارات ولغة `<RtlProvider>` أو `createRtl()`. راجع [دليل العناوين البريدية](/ar/guide/address) لترتيب الأسطر في كل دولة ومثال نموذج إتمام الطلب.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `formatAddress` | `(address: PostalAddress \| null \| undefined, options: FormatAddressOptions) => string[]` | تنسيق العنوان في مصفوفة أسطر وفق الترتيب المعتمد للدولة (أو الترتيب الدولي العام)، بتسميات عربية أو لاتينية حسب اللغة (مع تسمية الرمز البريدي في الأسطر المستقلة في `EG` و`OM` وتركه مجردًا بجانب المدينة في بقية الدول) وأرقام اللغة أو `numberingSystem` وحدّ اختياري لعدد الأسطر `lines` وعزل آمن للاتجاه (`isolate: true` افتراضيًا). |
+| `formatAddressText` | `(address: PostalAddress \| null \| undefined, options: FormatAddressTextOptions) => string` | تضم أسطر `formatAddress()` باستخدام الفاصل `separator` (افتراضيًا `'\n'`). |
+| `parseSaudiShortAddress` | `(text: string) => SaudiShortAddressResult` | تحلّل وتطبّع العنوان الوطني السعودي المختصر (4 أحرف لاتينية + 4 أرقام مثل `'RRRD2929'`)، وتقبل الحروف الصغيرة والمسافات ومحارف الاتجاه والأرقام العربية الهندية والفارسية. |
+| `validatePostalCode` | `(code: string, country: AddressCountry \| (string & {})) => PostalCodeValidationResult` | تُزيل كل المسافات ومحارف الاتجاه وتطبّع الأرقام العربية الهندية والفارسية إلى ASCII وتتحقق من صيغة كل دولة مدعومة (5 أرقام أو 5+4 مثل `13337-1234` لـ `SA`؛ 5 أرقام لـ `EG` و`JO` و`KW` و`MA`؛ 3–4 أرقام لـ `BH`؛ 3 أرقام لـ `OM`) وتبلّغ عن `AE` و`QA` بأنها `required: false` مع `reason: 'not-required'`. |
+| `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | تعيد المرجعين المحسوبين `lines` و`text` للقراءة فقط، ويتحدّثان تلقائيًا عند تغيّر العنوان أو الخيارات أو اللغة النشطة. |
+
+```ts
+type AddressCountry = 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'
+type PostalCodeReason = 'empty' | 'format' | 'not-required' | 'unknown-country'
+
+interface PostalAddress {
+  recipient?: string
+  organization?: string
+  shortAddress?: string
+  buildingNumber?: string
+  street?: string
+  unit?: string
+  block?: string
+  district?: string
+  poBox?: string
+  city?: string
+  region?: string
+  postalCode?: string
+  secondaryNumber?: string
+  countryName?: string
+}
+
+interface FormatAddressOptions {
+  country: AddressCountry | (string & {})
+  locale?: string
+  lines?: number
+  numberingSystem?: NumberingSystem
+  isolate?: boolean
+}
+
+interface FormatAddressTextOptions extends FormatAddressOptions {
+  separator?: string
+}
+
+interface SaudiShortAddressResult {
+  valid: boolean
+  normalized: string
+  region: string
+  digits: string
+}
+
+interface PostalCodeValidationResult {
+  valid: boolean
+  required: boolean
+  normalized: string
+  country: string
+  reason?: PostalCodeReason
+}
+
+interface UseAddressOptions extends Omit<FormatAddressTextOptions, 'country'> {
+  country?: AddressCountry | (string & {})
+}
+
+interface UseAddressReturn {
+  lines: ComputedRef<string[]>
+  text: ComputedRef<string>
+}
+```
 
 ## أحجام الملفات {#format-file-size}
 

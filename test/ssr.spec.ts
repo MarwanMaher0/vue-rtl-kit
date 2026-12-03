@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatIban, formatOrdinal, normalizeIban, numberToArabicWords, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban } from '../src'
+import { amountToArabicWords, compareText, copyText, createRovingFocus, digitsDirective, formatAddress, formatAddressText, formatIban, formatOrdinal, normalizeIban, numberToArabicWords, parseSaudiShortAddress, resolvePlacement, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useIban, useLogicalPlacement, useRovingFocus, useSlug, vAutoDir, vCopy, vDigits, vRoving, validateIban, validatePostalCode } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -753,6 +753,59 @@ describe('Arabic words (tafqit) on the server', () => {
     )
     expect(await renderToString(app)).toBe(
       '<p dir="rtl" lang="ar">فقط اثنا عشر دينارًا كويتيًا وخمسمئة فلس لا غير</p>',
+    )
+  })
+})
+
+describe('address helpers and useAddress on the server', () => {
+  it('imports address helpers without a DOM and renders useAddress into server HTML', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    expect(parseSaudiShortAddress('rrrd ٢٩٢٩')).toEqual({
+      valid: true,
+      normalized: 'RRRD2929',
+      region: 'RRRD',
+      digits: '2929',
+    })
+    expect(validatePostalCode('١١٥١١', 'EG')).toEqual({
+      valid: true,
+      required: true,
+      normalized: '11511',
+      country: 'EG',
+    })
+    expect(validatePostalCode('', 'AE')).toEqual({
+      valid: true,
+      required: false,
+      normalized: '',
+      country: 'AE',
+      reason: 'not-required',
+    })
+    expect(formatAddress({ poBox: '500', postalCode: '112', city: 'مسقط' }, { country: 'OM', locale: 'ar-OM', isolate: false })).toEqual([
+      'ص.ب. ٥٠٠',
+      'الرمز البريدي ١١٢',
+      'مسقط',
+    ])
+    expect(formatAddressText({ city: 'القاهرة', postalCode: '11511' }, { country: 'EG', locale: 'ar-EG', isolate: false })).toBe(
+      'القاهرة\nالرمز البريدي ١١٥١١',
+    )
+
+    const rtl = createRtl({ defaultLocale: 'ar-EG', locales: { 'ar-EG': 'rtl', 'en': 'ltr' } })
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const { lines } = useAddress(
+            { buildingNumber: '15', street: 'شارع التحرير', city: 'القاهرة', postalCode: '11511' },
+            { country: 'EG', isolate: false },
+          )
+          return () => h('address', { dir: 'rtl', lang: 'ar-EG' }, lines.value.map(line => h('div', line)))
+        },
+      }),
+    )
+    app.use(rtl)
+    const html = await renderToString(app)
+    rtl.dispose()
+    expect(html).toBe(
+      '<address dir="rtl" lang="ar-EG"><div>١٥ شارع التحرير</div><div>القاهرة</div><div>الرمز البريدي ١١٥١١</div></address>',
     )
   })
 })

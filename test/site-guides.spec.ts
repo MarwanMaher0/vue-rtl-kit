@@ -27,6 +27,7 @@ import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
+import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -340,5 +341,69 @@ describe('site guide examples', () => {
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
     }
+  })
+
+  it('keeps the postal address guides aligned and matches their documented examples', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/address.md'), readSite('ar/guide/address.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic, 'ts')).toEqual(fencedBlocks(english, 'ts'))
+    expect(fencedBlocks(english, 'vue')).toHaveLength(1)
+    expect(fencedBlocks(arabic, 'vue')).toHaveLength(1)
+
+    expect(formatAddressText(
+      {
+        recipient: 'أحمد محمود',
+        buildingNumber: '15',
+        street: 'شارع التحرير',
+        district: 'الدقي',
+        city: 'الجيزة',
+        postalCode: '12311',
+      },
+      { country: 'EG', locale: 'ar-EG', isolate: false },
+    )).toBe('أحمد محمود\n١٥ شارع التحرير\nالدقي\nالجيزة\nالرمز البريدي ١٢٣١١')
+    expect(parseSaudiShortAddress('rrrd ٢٩٢٩')).toEqual({
+      valid: true,
+      normalized: 'RRRD2929',
+      region: 'RRRD',
+      digits: '2929',
+    })
+    expect(parseSaudiShortAddress('RRRD-2929')).toEqual({
+      valid: false,
+      normalized: '',
+      region: '',
+      digits: '',
+    })
+    expect(validatePostalCode('١٢٢١٤', 'SA')).toEqual({
+      valid: true,
+      required: true,
+      normalized: '12214',
+      country: 'SA',
+    })
+    expect(validatePostalCode(' 13 337 ', 'SA')).toEqual({
+      valid: true,
+      required: true,
+      normalized: '13337',
+      country: 'SA',
+    })
+    expect(validatePostalCode('13337-1234', 'SA')).toEqual({
+      valid: true,
+      required: true,
+      normalized: '13337-1234',
+      country: 'SA',
+    })
+    expect(validatePostalCode('', 'AE')).toEqual({
+      valid: true,
+      required: false,
+      normalized: '',
+      country: 'AE',
+      reason: 'not-required',
+    })
+    expect(validatePostalCode('12', 'OM')).toEqual({
+      valid: false,
+      required: true,
+      normalized: '',
+      country: 'OM',
+      reason: 'format',
+    })
   })
 })

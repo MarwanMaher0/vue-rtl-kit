@@ -96,6 +96,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['IBANs: validation and display in RTL forms', 'Accept Arabic-Indic and Persian digits, check IBAN lengths and MOD-97 checksums for 21 countries, and display grouped IBANs left to right with useIban.'],
     ar: ['التحقق من الآيبان وعرضه في النماذج العربية', 'اقبل الأرقام العربية الهندية والفارسية، وتحقق من طول الآيبان وباقي القسمة على 97 في 21 دولة، واعرض مجموعاته من اليسار إلى اليمين باستخدام useIban.'],
   },
+  'guide/address': {
+    en: ['Postal addresses: Arab line orders, Saudi short codes, and validation', 'Format country-aware Arab postal addresses for SA, AE, EG, JO, KW, QA, BH, OM, and MA, parse Saudi short addresses, validate postal codes, and build checkout forms with useAddress.'],
+    ar: ['العناوين البريدية: تنسيق عربي وتحليل العنوان المختصر والتحقق من الرمز البريدي', 'نسّق العناوين البريدية حسب قواعد السعودية والإمارات ومصر والأردن والكويت وقطر والبحرين وعُمان والمغرب، وحلّل العنوان الوطني المختصر وتحقق من الرموز البريدية مع useAddress.'],
+  },
   'guide/file-sizes': {
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],

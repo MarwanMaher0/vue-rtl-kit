@@ -41,6 +41,8 @@ export { useArabicWords } from './composables/useArabicWords'
 export type { ArabicWordsInput, UseArabicWordsOptions } from './composables/useArabicWords'
 export { useLayoutFix } from './composables/useLayoutFix'
 export type { UseLayoutFixReturn } from './composables/useLayoutFix'
+export { useAddress } from './composables/useAddress'
+export type { UseAddressOptions, UseAddressReturn } from './composables/useAddress'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -198,6 +200,22 @@ export type {
   IbanValidationResult,
   ValidateIbanOptions,
 } from './iban'
+
+export {
+  formatAddress,
+  formatAddressText,
+  parseSaudiShortAddress,
+  validatePostalCode,
+} from './address'
+export type {
+  AddressCountry,
+  FormatAddressOptions,
+  FormatAddressTextOptions,
+  PostalAddress,
+  PostalCodeReason,
+  PostalCodeValidationResult,
+  SaudiShortAddressResult,
+} from './address'
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'

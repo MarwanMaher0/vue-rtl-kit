@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
+| `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -509,6 +510,76 @@ interface UseIbanReturn {
 ```
 
 `normalizeIban('sa٠٣ ۸')` returns `'SA038'`. In contrast, `validateIban('sa٠٣ ۸')` returns `{ valid: false, iban: '', country: 'SA', reason: 'length' }`. Only the latter tells you whether to accept a submission.
+
+## Postal addresses {#addresses}
+
+Country-aware Arab postal address formatting, Saudi National Address short-address parsing, and postal-code validation for `SA`, `AE`, `EG`, `JO`, `KW`, `QA`, `BH`, `OM`, and `MA` (plus a generic international fallback). The four standalone functions have zero Vue imports and no DOM access; `useAddress` is SSR-safe and follows reactive address, options, and `<RtlProvider>` / `createRtl()` locale. See the [Postal addresses guide](/guide/address) for national line orders and a checkout form example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `formatAddress` | `(address: PostalAddress \| null \| undefined, options: FormatAddressOptions) => string[]` | Format an address into display lines using the country's national line order (or generic fallback), Arabic or Latin labels by locale (with the postal-code label on standalone lines in `EG` and `OM`, and bare inline codes beside the city elsewhere), locale or `numberingSystem` digits, optional `lines` limit, and RTL-safe bidi isolation (`isolate: true` by default). |
+| `formatAddressText` | `(address: PostalAddress \| null \| undefined, options: FormatAddressTextOptions) => string` | Join `formatAddress()` lines with `separator` (defaults to `'\n'`). |
+| `parseSaudiShortAddress` | `(text: string) => SaudiShortAddressResult` | Parse and normalize a Saudi National Address short address (4 Latin letters + 4 digits, e.g. `'RRRD2929'`), accepting lowercase, spaces, bidi controls, and Arabic-Indic or Persian digits. |
+| `validatePostalCode` | `(code: string, country: AddressCountry \| (string & {})) => PostalCodeValidationResult` | Strip all whitespace and bidi controls, convert Arabic-Indic/Persian digits to ASCII, validate each listed country's documented format (5 digits or 5+4 `13337-1234` for `SA`; 5 digits for `EG`, `JO`, `KW`, `MA`; 3–4 digits for `BH`; 3 digits for `OM`), and report `AE` and `QA` as `required: false` with `reason: 'not-required'`. |
+| `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Return read-only computed `lines` and `text` refs that update when the address, options, or active locale changes. |
+
+```ts
+type AddressCountry = 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'
+type PostalCodeReason = 'empty' | 'format' | 'not-required' | 'unknown-country'
+
+interface PostalAddress {
+  recipient?: string
+  organization?: string
+  shortAddress?: string
+  buildingNumber?: string
+  street?: string
+  unit?: string
+  block?: string
+  district?: string
+  poBox?: string
+  city?: string
+  region?: string
+  postalCode?: string
+  secondaryNumber?: string
+  countryName?: string
+}
+
+interface FormatAddressOptions {
+  country: AddressCountry | (string & {})
+  locale?: string
+  lines?: number
+  numberingSystem?: NumberingSystem
+  isolate?: boolean
+}
+
+interface FormatAddressTextOptions extends FormatAddressOptions {
+  separator?: string
+}
+
+interface SaudiShortAddressResult {
+  valid: boolean
+  normalized: string
+  region: string
+  digits: string
+}
+
+interface PostalCodeValidationResult {
+  valid: boolean
+  required: boolean
+  normalized: string
+  country: string
+  reason?: PostalCodeReason
+}
+
+interface UseAddressOptions extends Omit<FormatAddressTextOptions, 'country'> {
+  country?: AddressCountry | (string & {})
+}
+
+interface UseAddressReturn {
+  lines: ComputedRef<string[]>
+  text: ComputedRef<string>
+}
+```
 
 ## File sizes {#format-file-size}
 

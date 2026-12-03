@@ -458,6 +458,35 @@ Sources:
 - [رقم الحساب المصرفي الدولي (الآيبان)](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/iban)
 - [IBAN API](https://marwanmaher0.github.io/vue-rtl-kit/api#iban)
 
+## Postal addresses
+
+Pure, Vue-free, SSR-safe postal address helpers for Arab-region locales (`src/address.ts`) plus the reactive `useAddress` composable (`src/composables/useAddress.ts`).
+
+- `formatAddress(address, { country, locale?, lines?, numberingSystem?, isolate? })` formats a `PostalAddress` into an array of display lines following documented national line orders for `SA`, `AE`, `EG`, `JO`, `KW`, `QA`, `BH`, `OM`, and `MA`, with a generic international fallback for any other country code.
+- Missing or whitespace-only optional fields are omitted with no empty lines or stray separators. Labels switch between Arabic (`ص.ب.`, `الرمز البريدي`, `مبنى`, `قطعة` / `مجمع` / `منطقة`) and English by locale; the postal code label appears on standalone postal-code lines (`EG` and `OM`), while inline city-line postal codes (`SA`, `JO`, `KW`, `BH`, `MA`, and the generic fallback) are printed bare. Digits follow the locale or `numberingSystem` (`ar-EG` and `ar-SA` produce Arabic-Indic digits `٠–٩`; valid Saudi short addresses stay uppercase Latin + ASCII digits). Each line is wrapped for RTL-safe display of mixed Arabic and Latin parts by default (`isolate: true`), and `lines` merges overflow lines with the locale comma.
+- `formatAddressText(address, options)` joins `formatAddress` lines with `separator` (default `'\n'`).
+- `parseSaudiShortAddress(text)` accepts lowercase letters, spaces, bidi controls, and Arabic-Indic or Persian digits, normalizes to 4 uppercase Latin letters + 4 ASCII digits (e.g. `'RRRD2929'`), and returns `{ valid, normalized, region, digits }`.
+- `validatePostalCode(code, country)` strips all whitespace and bidi controls, converts Arabic-Indic/Persian digits to ASCII, validates each supported country's format (5 digits or 5+4 `13337-1234` for `SA`; 5 digits for `EG`, `JO`, `KW`, `MA`; 3–4 digits for `BH`; 3 digits for `OM`), and reports `AE` and `QA` as `{ valid: true, required: false, normalized: '', country, reason: 'not-required' }`.
+- `useAddress(source, options?)` returns read-only computed `lines` and `text` refs that follow reactive address, options, and `<RtlProvider>` / `createRtl()` locale (and configured `numberingSystem`).
+
+```ts
+import { formatAddress, parseSaudiShortAddress, validatePostalCode } from 'vue-rtl-kit'
+
+parseSaudiShortAddress('rrrd ٢٩٢٩')
+// { valid: true, normalized: 'RRRD2929', region: 'RRRD', digits: '2929' }
+validatePostalCode('١٢٢١٤', 'SA')
+// { valid: true, required: true, normalized: '12214', country: 'SA' }
+validatePostalCode('', 'AE')
+// { valid: true, required: false, normalized: '', country: 'AE', reason: 'not-required' }
+formatAddress({ poBox: '500', postalCode: '112', city: 'مسقط' }, { country: 'OM', locale: 'ar-OM', isolate: false })
+// ['ص.ب. ٥٠٠', 'الرمز البريدي ١١٢', 'مسقط']
+```
+
+Sources:
+- [Postal addresses](https://marwanmaher0.github.io/vue-rtl-kit/guide/address)
+- [العناوين البريدية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/address)
+- [Postal addresses API](https://marwanmaher0.github.io/vue-rtl-kit/api#addresses)
+
 ## Locale-aware file sizes
 
 Upload widgets and download lists built as `(bytes / 1e6).toFixed(1) + ' MB'` keep Latin units and Western digits on Arabic pages, never change the unit with the size (a 999-byte file reads `0.0 MB`), round against the binary float instead of the decimal the reader sees, and turn a bigint byte count from the File System Access API into NaN. formatFileSize(bytes, options?) is a pure Vue-free export that scales the byte count to the largest unit whose value is at least 1 and returns the unit names, plural forms and digits from CLDR. bytes is a number or a bigint.
