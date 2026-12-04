@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { compile, createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { getInitial, groupByInitial } from '../src/alphaindex'
+import { initialsColor, getInitials } from '../src/initials'
 import {
   detectDirection,
   hasRtlCharacters,
@@ -29,6 +30,7 @@ import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
 import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
+import { useInitials } from '../src/composables/useInitials'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
 import {
@@ -380,8 +382,36 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented getInitials, initialsColor and useInitials result', async () => {
+    const markdown = await readSite('guide/initials.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['getInitials', 'initialsColor', 'useInitials', 'ref'],
+          [getInitials, initialsColor, useInitials, ref],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(11)
+    expect(results).toHaveLength(73)
+    for (const name of ['getInitials(', 'initialsColor(']) {
+      expect(results.some(result => result.expression.includes(name)), name).toBe(true)
+    }
+    // The composable block follows the ref through the documented values.
+    expect(blocks.some(block => block.includes('useInitials(name, { palette:'))).toBe(true)
+    expect(results.filter(result => result.expression === 'getInitials(name, { max: 3 }).text')).toHaveLength(1)
+    expect(results.filter(result => result.expression === 'dir.value')).toHaveLength(2)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

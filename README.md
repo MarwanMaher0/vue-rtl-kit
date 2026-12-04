@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 139.17 kB / ≤ 139.42 kB | 45.32 kB / ≤ 45.42 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 104.24 kB / ≤ 104.49 kB | 39.72 kB / ≤ 39.82 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 142.56 kB / ≤ 142.81 kB | 46.32 kB / ≤ 46.42 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 106.93 kB / ≤ 107.18 kB | 40.65 kB / ≤ 40.75 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }` or `{ usePluralize }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -174,6 +174,8 @@ result against the size and dependency limits below:
 | `{ usePrayerTimes }` | 1.60 kB / < 2.00 kB | components, directives, collation |
 | `{ normalizeNumericInput }` | 0.61 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useNumberInput }` | 1.49 kB / < 1.50 kB | components, directives, collation |
+| `{ getInitials }` | 1.08 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
+| `{ useInitials }` | 1.30 kB / ≤ 1.50 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -321,6 +323,7 @@ excluded from `ModuleOptions`.
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
+| `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 
 ### Components
 
@@ -1185,6 +1188,60 @@ latin.value // 'Khalid bin al-Walid'
 Both arguments accept a value, a ref or a getter; `null` and `undefined` give `''`. See the
 [romanization guide](./site/guide/romanize.md) ([العربية](./site/ar/guide/romanize.md)) for every
 rule, the full ICAO table and a passport-name form.
+
+### Initials
+
+An avatar needs two letters, and "first letter of the first two words" is wrong for Arabic names in
+three ways at once: it reads the definite article (`الرضا` gives `ا` instead of `ر`), it splits
+compound names (`محمد عبد الرحمن` gives `مر`), and it keeps the tashkeel a name carries over from a
+document (a slice of `مُحَمَّد` keeps its damma in the initial). `getInitials(name, options?)`
+normalises the name first — tashkeel, tatweel and bidi marks removed — drops the article from every
+word (`ال` and the Latin `al-`, `ad-` and `el-`, with or without the hyphen: `el-Sayed` is the same
+rule as `al-Rahman`, while `Elena` and `Elias` are names), skips `bin` / `ibn` / `bint`, folds
+`عبد` and `أبو` with the next word and a name with `ad-Din` into one unit, then takes at most `max`
+letters (default `2`) from the first and the last remaining unit, upper-casing each chosen Latin
+letter as it is picked (`john smith` gives `JS`; an Arabic letter is already its own upper case). `src/initials.ts` imports nothing from Vue, touches no DOM, never throws, and joins
+Arabic initials with the zero width non-joiner so they reach the screen as two separate letters.
+
+```ts
+import { getInitials, initialsColor } from 'vue-rtl-kit'
+
+getInitials('عبد الرحمن') // { text: 'ع‌ر', letters: ['ع', 'ر'], dir: 'rtl' }
+getInitials('محمد بن سلمان').text // 'م‌س'
+getInitials('الرضا').text // 'ر'
+getInitials('أحمد علي محمود', { max: 3 }).text // 'أ‌ع‌م'
+getInitials('Jane Doe').text // 'JD'
+getInitials('john smith').text // 'JS'
+getInitials('el-Sayed Ahmed').text // 'SA'
+getInitials('Ali محمد').dir // 'ltr'
+getInitials('😀🎉').text // ''
+initialsColor('محمد') // 3
+initialsColor('مُحَمَّد') // 3
+initialsColor('محمد', ['#e', '#d', '#c', '#b']) // '#b'
+```
+
+`dir` is `'rtl'` when the **first** chosen letter is an Arabic-script letter — `محمد Ali` is `rtl`
+and `Ali محمد` is `ltr`, so a name that starts Latin reads left to right however it continues — and
+the avatar element takes it as it stands. `initialsColor` hashes the same normalised name with
+FNV-1a: the same name always gets the same colour, on the server and in the browser. `useInitials(name, options?)`
+wraps both in computed refs that follow a form field:
+
+```ts
+import { ref } from 'vue'
+import { useInitials } from 'vue-rtl-kit'
+
+const name = ref('فاطمة الزهراء')
+const { initials, dir, color } = useInitials(name, { palette: ['#336699', '#993366'] })
+
+initials.value.text // 'ف‌ز'
+dir.value // 'rtl'
+name.value = 'Jane Doe'
+initials.value.text // 'JD'
+dir.value // 'ltr'
+```
+
+See the [initials guide](./site/guide/initials.md) ([العربية](./site/ar/guide/initials.md)) for the
+article and compound rules, the options table and a complete avatar example.
 
 ### Durations
 

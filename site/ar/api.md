@@ -36,6 +36,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
+| `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -532,6 +533,50 @@ latin.value // 'XKHALD BN ALWLYD'
 | الخيار | الافتراضي | الوصف |
 | --- | --- | --- |
 | `scheme` | `'simple'` | ‏`'icao'` لنقحرة جوازات السفر وفق وثيقة ICAO رقم 9303، و`'simple'` للتهجئة المقروءة بحروف كبيرة وصغيرة. وأي قيمة أخرى تُعامل معاملة `'simple'`. |
+
+## الحروف الأولى {#initials}
+
+الحرفان الأولان لصورة رمزية أو ملصق قصير، من أسماء عربية ولاتينية ومختلطة. الدالة `getInitials` نقية بلا اعتماد على Vue: تُطبّع الاسم أولًا — بحذف التشكيل والتطويل ومحارف الاتجاه — ثم تُسقط أداة التعريف من كل كلمة — العربية `ال` واللاتينية `al-` و`ad-` و`el-` مع الشطبة أو بدونها، فحكم `el-Sayed` على القاعدة نفسها التي يخضع لها `al-Rahman` بينما `Elena` و`Elias` اسمان — وترفع كل حرف لاتيني مختار إلى حرف كبير أثناء اختياره (تعطي `john smith` قيمة `JS`)، وتتخطّى الأدوات `bin` و`ibn` و`bint`، وتُطوي `عبد` مع الكلمة التالية و`أبو` مع الكلمة التالية واسمًا مع `ad-Din` في وحدة واحدة، ثم تأخذ على الأكثر حروفًا عددها `max` من أول وحدة وآخر وحدة متبقية. وتحوّل `initialsColor` الاسم المطبّع نفسه إلى لون ثابت، و`useInitials` تتبع حقل الاسم بمراجع محسوبة. ولا شيء هنا يمسّ الشبكة أو DOM. راجع [الحروف الأولى للصور الرمزية](/ar/guide/initials) لكل القواعد والأمثلة المحلولة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `getInitials` | `(name: string, options?: InitialsOptions) => InitialsResult` | `{ text, letters, dir }`: الحروف المختارة، والحرفان المجمّعان للعرض، والاتجاه الذي تُعرض به هذان الحرفان — `'rtl'` إذا كان الحرف المختار الأول حرفًا من الخط العربي، وإلا `'ltr'` (تكون `محمد Ali` ذات `rtl` و`Ali محمد` ذات `ltr`). لا ترمي استثناءً أبدًا: قيمة `name` ليست نصًا، أو خلا من الحروف، فتعطي `{ text: '', letters: [], dir: 'ltr' }`. |
+| `initialsColor` | `(name: string) => number` و`<T>(name: string, palette: readonly T[]) => T` | تجزئة FNV-1a للاسم كما يُطبّعه `getInitials` بالضبط: فهرس من `0` إلى `INITIALS_COLOR_BUCKETS - 1` بدون لوحة، و`palette[hash % palette.length]` معها (اللوحة الفارغة ترجع إلى الفهرس). الاسم المطبّع نفسه يعطي اللون نفسه دائمًا، فيتفق العرض على الخادم مع عرض المتصفح. |
+| `INITIALS_SKIP_WORDS` | `ReadonlySet<string>` | الأدوات المُتخطّاة افتراضيًا: `bin` و`ibn` و`bint` و`بن` و`ابن` و`بنت`. اقرأها، أو انسخها في مجموعة أكبر، أو استبدلها عبر `options.skipWords`. |
+| `INITIALS_COLOR_BUCKETS` | `8` | عدد خانات اللون التي يعيد `initialsColor` فهرسًا داخلها. |
+| `useInitials` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseInitialsOptions<never> \| undefined>) => UseInitialsReturn<never>` | مراجع محسوبة للقراءة فقط: `initials` و`dir` و`color` تتبع حقلًا وخياراته. لا تحمل إلا مراجع محسوبة — بلا مراقبات ولا دوال دورة حياة ولا وصول إلى DOM — فهي آمنة مع SSR وتُستعمل خارج `setup()`. |
+
+```ts
+import { ref } from 'vue'
+import { getInitials, initialsColor, useInitials } from 'vue-rtl-kit'
+
+getInitials('عبد الرحمن') // { text: 'ع‌ر', letters: ['ع', 'ر'], dir: 'rtl' }
+getInitials('محمد بن سلمان').text // 'م‌س'
+getInitials('الرضا').text // 'ر'
+getInitials('مُحَمَّدٌ عَبْدُ الرَّحْمَنِ').text // 'م‌ع'
+getInitials('أحمد علي محمود', { max: 3 }).text // 'أ‌ع‌م'
+getInitials('Jane Doe').text // 'JD'
+getInitials('john smith').text // 'JS'
+getInitials('el-Sayed Ahmed').text // 'SA'
+getInitials('محمد Ali').dir // 'rtl'
+getInitials('Ali محمد').dir // 'ltr'
+getInitials('😀🎉').text // ''
+initialsColor('محمد') // 3
+initialsColor('محمد', ['#e', '#d', '#c', '#b']) // '#b'
+
+const name = ref('فاطمة الزهراء')
+const { initials, dir, color } = useInitials(name)
+initials.value.text // 'ف‌ز'
+dir.value // 'rtl'
+typeof color.value // 'number'
+```
+
+| الخيار | الافتراضي | الوصف |
+| --- | --- | --- |
+| `max` | `2` | العدد الأقصى للحروف المعادة: `1` أول وحدة، `2` أول وحدة وآخر وحدة، `3` فأكثر تملأ الوحدات الوسطى أيضًا. القيمة غير المحدودة أو الأقل من `1` ترجع إلى `2`، والكسر يُقرَّب للأسفل. |
+| `separator` | `'\u200C'` بين الحروف العربية، و`''` فيما عدا ذلك | يوضع بين الحروف: `'\u2009'` مسافة رفيعة، و`' '` مسافة، و`''` جمع الحروف مباشرة. |
+| `skipWords` | `INITIALS_SKIP_WORDS` | الكلمات التي تتخطّى بدل المجموعة الافتراضية. تُطابق على مستوى الكلمة بعد التطبيع وبعد تقليل الحروف. |
+| `palette` (`useInitials` فقط) | — | الألوان التي يجيب عنها `color`: القيمة `color.value` هي `palette[hash % palette.length]`، أو فهرس الخانات عند فقدان اللوحة أو خلوّها. |
 
 ## المدد الزمنية {#format-duration}
 
@@ -1575,6 +1620,32 @@ type RomanizeScheme = 'icao' | 'simple'
 
 interface RomanizeOptions {
   scheme?: RomanizeScheme // default 'simple'
+}
+```
+
+## أنواع الحروف الأولى
+
+```ts
+interface InitialsResult {
+  text: string // الحروف المختارة مجمّعة بفاصلها، جاهزة للعرض
+  letters: string[] // الحروف الأولية المختارة بترتيب القراءة، وكل حرف لاتيني منها مرفوع إلى حرف كبير
+  dir: 'rtl' | 'ltr' // 'rtl' إذا كان أول حرف مختار حرفًا من الخط العربي
+}
+
+interface InitialsOptions {
+  max?: number // الافتراضي 2؛ القيمة غير المحدودة أو الأقل من 1 ترجع إلى 2
+  separator?: string // الافتراضي الصفر ذو العرض غير الوصل بين الحروف العربية، و'' فيما عدا ذلك
+  skipWords?: ReadonlySet<string> // الافتراضي INITIALS_SKIP_WORDS، تُطابق على مستوى الكلمة وبعد تقليل الحروف
+}
+
+interface UseInitialsOptions<T> extends InitialsOptions {
+  palette?: readonly T[] // الألوان التي يجيب عنها color؛ الفقدان أو الخلو يرجع إلى فهرس الخانات
+}
+
+interface UseInitialsReturn<T> {
+  initials: ComputedRef<InitialsResult>
+  dir: ComputedRef<InitialsResult['dir']>
+  color: ComputedRef<T | number>
 }
 ```
 

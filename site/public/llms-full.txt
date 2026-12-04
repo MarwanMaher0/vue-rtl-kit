@@ -456,6 +456,68 @@ Sources:
 - [كتابة الأسماء العربية بالحروف اللاتينية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/romanize)
 - [Romanize API](https://marwanmaher0.github.io/vue-rtl-kit/api#romanize)
 
+## Initials for avatars: getInitials, initialsColor, and useInitials
+
+An avatar needs two letters, and "first letter of the first two words" is wrong for Arabic names in three ways at once: it reads the definite article (`الرضا` gives `ا` instead of `ر`), it splits compound names (`محمد عبد الرحمن` gives `مر`), and it keeps the tashkeel a name carries over from a document. getInitials(name, options?) is a pure Vue-free function with no DOM access, no network and no new dependency, and it never throws.
+
+Every call runs the same pipeline:
+1. NFKC normalisation, then tashkeel, every other combining mark (the Arabic presentation forms of tashkeel included), tatweel (U+0640) and bidi marks (LRM, RLM, ALM, the embeddings, overrides and isolates) are removed without leaving a gap.
+2. What remains is split into runs of letters, so whitespace, punctuation, digits and emoji separate words and are never chosen as a letter; a `name` that is not a string behaves like `''`.
+3. Each word loses its definite article in every spelling — `ال`, `أل`, `إل`, `آل`, `ٱل` before a letter, and the Latin `al-`, `ad-` and `el-` with or without its hyphen (`alRahman`, `al Rahman`, `el-Sayed`, `ElSayed`, while `Elena`, `Elias` and a lower-case name such as `albert` are names) — and the particles `bin`, `ibn`, `bint`, `بن`, `ابن`, `بنت` of INITIALS_SKIP_WORDS are skipped whole-word and lower-cased. A word that is only the article (`ال`, `Al`, `El`) introduces the next word and is skipped, while a lone `ال` and a lone `el` are names.
+4. `عبد` / `Abd` and `أبو` / `Abu` take the next word as one unit, and a name takes `الدين` / `ad-Din` / `al-Din` as one unit, so the pieces are never picked apart (`عبدالرحمن` written joined is split into the same two parts).
+5. At most `max` letters (default `2`) are taken from the first and the last remaining unit: `1` is the first letter of the first unit, `3` and above also fill the middle units in reading order, a non-finite `max` or one below `1` falls back to `2`, a fraction is rounded down, and a name with fewer units simply returns fewer letters. Every chosen letter is upper-cased as it is picked, so `john smith` gives `JS` and `mArY jOnEs` gives `MJ`; an Arabic letter is already its own upper case and is untouched.
+
+Arabic initials are joined with the zero width non-joiner (U+200C) by default, so the letters reach the screen as two separate letters instead of one connected shape; `separator` replaces it (`'\u2009'` a thin space, `' '` a space, `''` the letters joined directly). `dir` is `'rtl'` when the first chosen letter is an Arabic-script letter and `'ltr'` otherwise: `محمد Ali` is `rtl`, `Ali محمد` is `ltr`, and `Smith محمد علي` is `ltr`, so a name that starts Latin reads left to right however it continues while the Arabic letters behind it are still joined apart. The avatar element takes it as it stands.
+
+initialsColor(name, palette?) hashes the same normalised name with FNV-1a over eight buckets (INITIALS_COLOR_BUCKETS): with no palette the answer is the bucket index `0` to `7`, with a palette it is `palette[hash % palette.length]`, so `مُحَمَّد` and `محمد` share a colour, pasting a name with tashkeel does not recolour the avatar, and a server render matches the client render.
+
+useInitials(name, options?) returns read-only `initials`, `dir` and `color` computed refs that follow a name field and its options, including a reactive palette. It holds no watchers, no lifecycle hooks and no DOM access, so the same values are computed on the server as in the browser and hydration matches; both arguments accept a value, a ref or a getter, and it works outside `setup()`. In Nuxt import it from `vue-rtl-kit`; it is not auto-imported.
+
+```ts
+import { getInitials, initialsColor } from 'vue-rtl-kit'
+
+getInitials('عبد الرحمن') // { text: 'ع‌ر', letters: ['ع', 'ر'], dir: 'rtl' }
+getInitials('محمد بن سلمان').text // 'م‌س'
+getInitials('الرضا').text // 'ر'
+getInitials('ألرضا').text // 'ر'
+getInitials('إسلام').text // 'إ'
+getInitials('al-Rahman').text // 'R'
+getInitials('محمد عبد الرحمن').text // 'م‌ع'
+getInitials('أبو بكر الصديق').text // 'أ‌ص'
+getInitials('علاء الدين').text // 'ع‌د'
+getInitials('مُحَمَّدٌ عَبْدُ الرَّحْمَنِ').text // 'م‌ع'
+getInitials('أحمد علي محمود', { max: 3 }).text // 'أ‌ع‌م'
+getInitials('محمد Ali').text // 'م‌A'
+getInitials('Jane Doe').text // 'JD'
+getInitials('john smith').text // 'JS'
+getInitials('el-Sayed Ahmed').text // 'SA'
+getInitials('Ali محمد').dir // 'ltr'
+getInitials('😀🎉').text // ''
+initialsColor('محمد') // 3
+initialsColor('محمد', ['#e', '#d', '#c', '#b']) // '#b'
+```
+
+```ts
+import { ref } from 'vue'
+import { useInitials } from 'vue-rtl-kit'
+
+const name = ref('عبد الرحمن')
+const { initials, dir, color } = useInitials(name, { palette: ['#336699', '#993366'] })
+
+initials.value.text // 'ع‌ر'
+dir.value // 'rtl'
+name.value = 'فاطمة الزهراء'
+initials.value.text // 'ف‌ز'
+name.value = 'Jane Doe'
+initials.value.text // 'JD'
+dir.value // 'ltr'
+```
+
+Sources:
+- [Initials for avatars and short labels](https://marwanmaher0.github.io/vue-rtl-kit/guide/initials)
+- [الحروف الأولى للصور الرمزية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/initials)
+- [Initials API](https://marwanmaher0.github.io/vue-rtl-kit/api#initials)
+
 ## Locale-aware durations
 
 Video lengths, delivery estimates and timers built as `hours + ' ساعة و ' + minutes + ' دقيقة'` are wrong in Arabic: two hours is the dual `ساعتان` with no number, 3 to 10 take one plural (`3 ساعات`), 11 and up take the singular again (`11 ساعة`, `11 يومًا`), the conjunction `و` attaches to the next word, and the digits may be `٠١٢٣`. formatDuration(duration, options?) is a pure Vue-free export that returns those forms from Intl.DurationFormat. duration is an object of units (years, months, weeks, days, hours, minutes, seconds, milliseconds; every field optional) or a number of milliseconds.
@@ -1365,6 +1427,7 @@ Core types:
 - DigitsDirectiveValue is { to?: 'latn' | 'arab' | 'arabext'; decimal?: boolean } | undefined; import this type for a reactive directive binding.
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
 - SlugMode is 'unicode' | 'ascii'; SlugDigits is 'latin' | 'native'; SlugOptions contains optional mode, separator (default '-'), maxLength (default 80), lowercase (default true), digits, and fallback (default '') for slugify; UseSlugReturn contains slug (ComputedRef<string>), setManual(value), reset(), and isManual (ComputedRef<boolean>).
+- InitialsResult contains text, letters, and dir ('rtl' | 'ltr'); InitialsOptions contains optional max (default 2), separator (default the zero width non-joiner between Arabic letters, '' otherwise), and skipWords (default INITIALS_SKIP_WORDS); UseInitialsOptions<T> extends InitialsOptions with optional palette (readonly T[]); UseInitialsReturn<T> contains initials, dir, and color computed refs; INITIALS_COLOR_BUCKETS is 8.
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
 - NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'; NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'; NationalIdHolderType = 'citizen' | 'resident'; NationalIdGender = 'male' | 'female'; NationalIdValidationResult contains valid, normalized, and optional reason; NationalIdInfoMap maps each country to SaudiNationalIdInfo, EmiratesNationalIdInfo, EgyptianNationalIdInfo, or KuwaitiNationalIdInfo (union NationalIdInfo); FormatNationalIdOptions contains optional isolate (default true); UseNationalIdReturn exposes computed valid, normalized, formatted, info, and reason.
@@ -1414,3 +1477,5 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 للبحث بالكتابة داخل قوائم الاختيار والقوائم والأشجار، استخدم `createTypeahead` أو `useTypeahead`. يطوي البحث المخزن المكتوب وكل عنوان عبر `foldSearchText`، فيطابق `احمد` العنوان `أَحْمَد` و`فاطمه` العنوان `فَاطِمَة` و`مصطفي` العنوان `مُصْطَفَى` و`123` العنوان `١٢٣`، ويتنقّل بالحرف المكرّر بين العناصر التي تبدأ به، ويتجاوز العناصر المعطّلة والمخفية، ويضبط `tabindex` بالطريقة نفسها التي يستخدمها التركيز المتنقل.
 
 تدعم وحدة Nuxt سمات dir وlang في العرض على الخادم. تعطيل components يوقف تسجيل Nuxt وقت البناء فقط؛ اضبط registerGlobals: false أيضًا لإيقاف التسجيل العام من إضافة التشغيل. راجع الدليل العربي لكل واجهة قبل افتراض سلوك غير موثق.
+
+تعطي `getInitials` حرفين أوليين صحيحين للاسم العربي: تسقط أداة التعريف من كل كلمة بكل صيغها — العربية `ال` واللاتينية `al-` و`ad-` و`el-` مع الشطبة أو بدونها، فـ`el-Sayed` كالقاعدة نفسها التي يخضع لها `al-Rahman` بينما `Elena` و`Elias` اسمان — وتُطوي `عبد` و`أبو` مع الكلمة التالية واسمًا مع `الدين` في وحدة واحدة، وتتخطى `بن` و`ابن` و`بنت`، وتحذف التشكيل والتطويل ومحارف الاتجاه، وترفع كل حرف لاتيني مختار إلى حرف كبير أثناء اختياره (تعطي `john smith` قيمة `JS`)، وتنضم الحروف بـU+200C لتصير حرفين منفصلين على الشاشة، وتأخذ `dir` من أول حرف مختار: `محمد Ali` ذات `rtl` و`Ali محمد` ذات `ltr`. وتعطي `initialsColor` لونًا ثابتًا لنفس الاسم المطبّع، و`useInitials` متابعة تفاعلية لحقل الاسم بمراجع محسوبة تعمل عند التصيير على الخادم.

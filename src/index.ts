@@ -50,6 +50,8 @@ export type { UseLayoutFixReturn } from './composables/useLayoutFix'
 export { useAddress } from './composables/useAddress'
 export type { UseAddressOptions, UseAddressReturn } from './composables/useAddress'
 export { useRomanize } from './composables/useRomanize'
+export { useInitials } from './composables/useInitials'
+export type { UseInitialsOptions, UseInitialsReturn } from './composables/useInitials'
 export { usePrayerTimes } from './composables/usePrayerTimes'
 export type { UsePrayerTimesReturn } from './composables/usePrayerTimes'
 export { useBusinessDays } from './composables/useBusinessDays'
@@ -230,6 +232,9 @@ export type { SlugDigits, SlugMode, SlugOptions } from './slug'
 
 export { romanizeArabic } from './romanize'
 export type { RomanizeOptions, RomanizeScheme } from './romanize'
+
+export { getInitials, initialsColor, INITIALS_COLOR_BUCKETS, INITIALS_SKIP_WORDS } from './initials'
+export type { InitialsOptions, InitialsResult } from './initials'
 
 export { formatDuration } from './duration'
 export type {

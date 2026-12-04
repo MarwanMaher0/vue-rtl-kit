@@ -36,6 +36,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
+| `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -532,6 +533,50 @@ latin.value // 'XKHALD BN ALWLYD'
 | Option | Default | Description |
 | --- | --- | --- |
 | `scheme` | `'simple'` | `'icao'` for the ICAO Doc 9303 passport transliteration, `'simple'` for the readable mixed-case spelling. Any other value is treated as `'simple'`. |
+
+## Initials {#initials}
+
+Initials for an avatar or a short label, from Arabic, Latin and mixed names. `getInitials` is pure and Vue-free: it normalises the name first — tashkeel, tatweel and bidi marks removed — drops the definite article from every word — the Arabic `ال` and the Latin `al-`, `ad-` and `el-` with or without the hyphen, where `el-Sayed` behaves exactly like `al-Rahman` while `Elena` and `Elias` are names — upper-cases each chosen Latin letter as it is picked (`john smith` gives `JS`), skips the particles `bin` / `ibn` / `bint`, folds `عبد` with the next word, `أبو` with the next word, and a name with `ad-Din` into one unit, then takes at most `max` letters from the first and the last remaining unit. `initialsColor` hashes the same normalised name to a stable colour, and `useInitials` follows a name field with computed refs. Nothing here touches the network or the DOM. See [Initials for avatars and short labels](/guide/initials) for every rule and the worked examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `getInitials` | `(name: string, options?: InitialsOptions) => InitialsResult` | `{ text, letters, dir }`: the chosen letters, the same letters joined for rendering, and the direction to render them in — `'rtl'` when the first chosen letter is an Arabic-script letter, `'ltr'` otherwise (`محمد Ali` is `rtl`, `Ali محمد` is `ltr`). Never throws: a `name` that is not a string, or one with no letters in it, gives `{ text: '', letters: [], dir: 'ltr' }`. |
+| `initialsColor` | `(name: string) => number` and `<T>(name: string, palette: readonly T[]) => T` | The FNV-1a hash of the name exactly as `getInitials` normalises it: an index from `0` to `INITIALS_COLOR_BUCKETS - 1` with no palette, `palette[hash % palette.length]` with one (an empty palette falls back to the index). The same normalised name always gives the same colour, so the server render and the client render agree. |
+| `INITIALS_SKIP_WORDS` | `ReadonlySet<string>` | The default skipped particles — `bin`, `ibn`, `bint`, `بن`, `ابن`, `بنت`. Read it, spread it into a larger set, or replace it through `options.skipWords`. |
+| `INITIALS_COLOR_BUCKETS` | `8` | How many colour buckets `initialsColor` answers an index into. |
+| `useInitials` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseInitialsOptions<never> \| undefined>) => UseInitialsReturn<never>` | Read-only `initials`, `dir` and `color` computed refs following a name field and its options. Holds only computed refs — no watchers, no lifecycle hooks, no DOM access — so it is SSR-safe and usable outside `setup()`. |
+
+```ts
+import { ref } from 'vue'
+import { getInitials, initialsColor, useInitials } from 'vue-rtl-kit'
+
+getInitials('عبد الرحمن') // { text: 'ع‌ر', letters: ['ع', 'ر'], dir: 'rtl' }
+getInitials('محمد بن سلمان').text // 'م‌س'
+getInitials('الرضا').text // 'ر'
+getInitials('مُحَمَّدٌ عَبْدُ الرَّحْمَنِ').text // 'م‌ع'
+getInitials('أحمد علي محمود', { max: 3 }).text // 'أ‌ع‌م'
+getInitials('Jane Doe').text // 'JD'
+getInitials('john smith').text // 'JS'
+getInitials('el-Sayed Ahmed').text // 'SA'
+getInitials('محمد Ali').dir // 'rtl'
+getInitials('Ali محمد').dir // 'ltr'
+getInitials('😀🎉').text // ''
+initialsColor('محمد') // 3
+initialsColor('محمد', ['#e', '#d', '#c', '#b']) // '#b'
+
+const name = ref('فاطمة الزهراء')
+const { initials, dir, color } = useInitials(name)
+initials.value.text // 'ف‌ز'
+dir.value // 'rtl'
+typeof color.value // 'number'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `max` | `2` | Most letters returned: `1` is the first unit, `2` the first and the last unit, `3` and above also fill the middle units. A non-finite number or one below `1` falls back to `2`; a fraction is rounded down. |
+| `separator` | `'\u200C'` between Arabic letters, `''` otherwise | Placed between the letters: `'\u2009'` a thin space, `' '` a space, `''` the letters joined directly. |
+| `skipWords` | `INITIALS_SKIP_WORDS` | The words skipped instead of the default set. Matched whole-word after normalisation and lower-cased. |
+| `palette` (`useInitials` only) | — | The colours `color` answers from: `color.value` is `palette[hash % palette.length]`, or the bucket index when the palette is missing or empty. |
 
 ## Durations {#format-duration}
 
@@ -1575,6 +1620,32 @@ type RomanizeScheme = 'icao' | 'simple'
 
 interface RomanizeOptions {
   scheme?: RomanizeScheme // default 'simple'
+}
+```
+
+## Initials types
+
+```ts
+interface InitialsResult {
+  text: string // the chosen letters joined with the separator, ready to render
+  letters: string[] // the chosen initial letters, in reading order, each upper-cased
+  dir: 'rtl' | 'ltr' // 'rtl' when the first chosen letter is an Arabic-script letter
+}
+
+interface InitialsOptions {
+  max?: number // default 2; a non-finite number or one below 1 falls back to 2
+  separator?: string // default the zero width non-joiner between Arabic letters, '' otherwise
+  skipWords?: ReadonlySet<string> // default INITIALS_SKIP_WORDS, matched whole-word and lower-cased
+}
+
+interface UseInitialsOptions<T> extends InitialsOptions {
+  palette?: readonly T[] // colors color answers from; missing or empty falls back to the bucket index
+}
+
+interface UseInitialsReturn<T> {
+  initials: ComputedRef<InitialsResult>
+  dir: ComputedRef<InitialsResult['dir']>
+  color: ComputedRef<T | number>
 }
 ```
 
