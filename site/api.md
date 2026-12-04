@@ -32,6 +32,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
+| `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -904,6 +905,64 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | Zero and negative values | Zero is written in bytes (`0 bytes`, `٠ بايت`, `0 B`) and never carries a sign, `-0` included. A negative value keeps the locale's minus sign with its bidi mark, in front of the number. |
 | bigint | Scaled with bigint arithmetic, so the exact value survives above `Number.MAX_SAFE_INTEGER`; only the scaled value is converted to a number. |
 | Invalid input | A byte count that is not a finite `number` or a `bigint`, an unknown `standard` or `unitDisplay`, a `maximumFractionDigits` that is not an integer between 0 and 20, or a `locale` that is not a string: `TypeError` in development, `''` in production. A malformed locale tag falls back to its language subtag, then to `'en'`. |
+
+## Number input {#number-input}
+
+Pure numeric input helpers in `src/numberinput.ts` and the `useNumberInput` composable. See the [Localized number input guide](/guide/number-input) for digit systems, Arabic separators, the caret algorithm, and a price field example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `normalizeNumericInput` | `(text: string, options?: NormalizeNumericInputOptions) => NormalizedNumericInput` | Normalize Western, Arabic-Indic, Persian, or locale digits and separators (`٫`, `٬`, locale) into canonical ASCII `{ value, text, valid }`; never throws. |
+| `formatWhileTyping` | `(text: string, caret: number, options?: FormatWhileTypingOptions) => FormattedTypingResult` | Insert locale grouping separators in the target numbering system and return `{ text, caret, value, valid }` without jumping the caret. |
+| `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `Ref<number \| null>` via `v-bind="inputProps"` with live formatting, mixed-text paste, `min`/`max` clamping on blur, LTR isolation, and SSR safety. |
+
+```ts
+type NumberInputModel = Ref<number | null> | Ref<number | null | undefined>
+
+interface NormalizeNumericInputOptions {
+  locale?: string
+  numberingSystem?: NumberingSystem
+  allowNegative?: boolean
+  maxFractionDigits?: number
+}
+
+interface NormalizedNumericInput {
+  value: number | null
+  text: string
+  valid: boolean
+}
+
+interface FormatWhileTypingOptions extends NormalizeNumericInputOptions {
+  useGrouping?: boolean
+}
+
+interface FormattedTypingResult extends NormalizedNumericInput {
+  caret: number
+}
+
+interface UseNumberInputOptions extends FormatWhileTypingOptions {
+  min?: number
+  max?: number
+}
+
+interface NumberInputProps {
+  type: 'text'
+  inputmode: 'decimal' | 'numeric'
+  dir: 'ltr'
+  style: { direction: 'ltr', unicodeBidi: 'isolate' }
+  value: string
+  onInput: (event: Event) => void
+  onPaste: (event: ClipboardEvent) => void
+  onBlur: (event?: FocusEvent) => void
+}
+
+interface UseNumberInputReturn {
+  inputRef: Ref<HTMLInputElement | null>
+  displayValue: Ref<string>
+  valid: ComputedRef<boolean>
+  inputProps: ComputedRef<NumberInputProps>
+}
+```
 
 ## Formatting
 

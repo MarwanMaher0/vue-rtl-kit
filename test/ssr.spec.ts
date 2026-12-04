@@ -12,7 +12,7 @@ import { BidiText, RtlProvider } from '../src/components'
 import { useDirection, useRtl } from '../src/composables/useDirection'
 import { useFormat } from '../src/composables/useFormat'
 import { useInlineScroll } from '../src/composables/useInlineScroll'
-import { addBusinessDays, amountToArabicWords, businessDaysBetween, checkVatConsistency, compareText, copyText, createRovingFocus, decodeZatcaQr, digitsDirective, encodeZatcaQr, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, getFirstDayOfWeek, getWeekend, isBusinessDay, isWeekend, nextBusinessDay, normalizeIban, normalizeNationalId, numberToArabicWords, parseNationalId, parseSaudiShortAddress, previousBusinessDay, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useBusinessDays, useIban, useLogicalPlacement, useNationalId, useRomanize, useRovingFocus, useSlug, useZatcaQr, validateIban, validateNationalId, validatePostalCode, validateVatNumber, vAutoDir, vCopy, vDigits, vRoving } from '../src'
+import { addBusinessDays, amountToArabicWords, businessDaysBetween, checkVatConsistency, compareText, copyText, createRovingFocus, decodeZatcaQr, digitsDirective, encodeZatcaQr, formatAddress, formatAddressText, formatIban, formatNationalId, formatOrdinal, formatWhileTyping, getFirstDayOfWeek, getWeekend, isBusinessDay, isWeekend, nextBusinessDay, normalizeIban, normalizeNationalId, normalizeNumericInput, numberToArabicWords, parseNationalId, parseSaudiShortAddress, previousBusinessDay, resolvePlacement, romanizeArabic, rovingDirective, sanitizeOnCopy, slugify, sortByLocale, toLogicalPlacement, useAddress, useArabicWords, useAutoDir, useBusinessDays, useIban, useLogicalPlacement, useNationalId, useNumberInput, useRomanize, useRovingFocus, useSlug, useZatcaQr, validateIban, validateNationalId, validatePostalCode, validateVatNumber, vAutoDir, vCopy, vDigits, vRoving } from '../src'
 import { useLogicalStyles } from '../src/composables/useLogicalStyles'
 import { createRtl } from '../src/core'
 import { vRtl } from '../src/directives/vRtl'
@@ -979,5 +979,44 @@ describe('ZATCA QR helpers on the server', () => {
     expect(payload).toBe(Buffer.from(payload, 'base64').toString('base64'))
     expect(typeof TextEncoder).toBe('function')
     expect(typeof TextDecoder).toBe('function')
+  })
+})
+
+describe('number input helpers on the server', () => {
+  it('imports normalizeNumericInput, formatWhileTyping, and useNumberInput without a DOM and renders SSR markup', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+
+    expect(normalizeNumericInput('١٬٢٣٤٫٥٠ ر.س', { locale: 'ar-SA' })).toEqual({
+      value: 1234.5,
+      text: '1234.50',
+      valid: true,
+    })
+    expect(formatWhileTyping('1234.5', 6, { locale: 'ar-EG', numberingSystem: 'arab' })).toEqual({
+      text: '١٬٢٣٤٫٥',
+      caret: 7,
+      value: 1234.5,
+      valid: true,
+    })
+
+    const app = createSSRApp(
+      defineComponent({
+        setup() {
+          const price = ref<number | null>(1250.5)
+          const { inputRef, inputProps, valid } = useNumberInput(price, {
+            locale: 'ar-EG',
+            numberingSystem: 'arab',
+            maxFractionDigits: 2,
+          })
+          return () => h('form', { dir: 'rtl', lang: 'ar', 'data-valid': String(valid.value) }, [
+            h('input', { ref: inputRef, ...inputProps.value }),
+          ])
+        },
+      }),
+    )
+    const html = await renderToString(app)
+    expect(html).toBe(
+      '<form dir="rtl" lang="ar" data-valid="true"><input type="text" inputmode="decimal" dir="ltr" style="direction:ltr;unicode-bidi:isolate;" value="١٬٢٥٠٫٥"></form>',
+    )
   })
 })

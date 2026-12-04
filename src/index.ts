@@ -54,6 +54,13 @@ export { useBusinessDays } from './composables/useBusinessDays'
 export type { UseBusinessDaysOptions, UseBusinessDaysReturn } from './composables/useBusinessDays'
 export { useHijriDate } from './composables/useHijriDate'
 export type { UseHijriDateOptions, UseHijriDateReturn } from './composables/useHijriDate'
+export { useNumberInput } from './composables/useNumberInput'
+export type {
+  NumberInputModel,
+  NumberInputProps,
+  UseNumberInputOptions,
+  UseNumberInputReturn,
+} from './composables/useNumberInput'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -173,6 +180,13 @@ export type {
   HijriParts,
   HijriStyle,
 } from './hijri'
+export { formatWhileTyping, normalizeNumericInput } from './numberinput'
+export type {
+  FormatWhileTypingOptions,
+  FormattedTypingResult,
+  NormalizeNumericInputOptions,
+  NormalizedNumericInput,
+} from './numberinput'
 
 export { formatOrdinal } from './ordinal'
 export type { FormatOrdinalOptions, OrdinalGender, OrdinalStyle } from './ordinal'

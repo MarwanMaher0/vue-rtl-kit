@@ -32,6 +32,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
+| `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -904,6 +905,64 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | القيم الصفرية والسالبة | يُكتب الصفر بالبايت (`0 bytes`، `٠ بايت`، `0 B`) ولا يحمل إشارة أبدًا، حتى `-0`. وتحتفظ القيمة السالبة بعلامة السالب الخاصة باللغة مع محرف الاتجاه المصاحب لها، في بداية الرقم. |
 | bigint | يُحجم بحساب bigint، فتبقى القيمة الدقيقة فوق `Number.MAX_SAFE_INTEGER`؛ ولا تُحوَّل إلى عدد إلا القيمة المحجمة. |
 | المدخلات غير الصالحة | عدد بايتات ليس `number` منتهيًا ولا `bigint`، أو قيمة غير معروفة لـ `standard` أو `unitDisplay`، أو `maximumFractionDigits` ليس عددًا صحيحًا بين 0 و20، أو `locale` ليس سلسلة نصية: `TypeError` في التطوير و`''` في الإنتاج. أما وسم اللغة غير السليم فيعود إلى رمز اللغة فيه ثم إلى `'en'`. |
+
+## إدخال الأرقام {#number-input}
+
+دوال مساعدة خالصة لإدخال الأرقام في `src/numberinput.ts` مع الدالة التركيبية `useNumberInput`. راجع [دليل إدخال الأرقام الموطّنة](/ar/guide/number-input) لأنظمة الأرقام والفواصل العربية وخوارزمية المؤشر ومثال حقل السعر.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `normalizeNumericInput` | `(text: string, options?: NormalizeNumericInputOptions) => NormalizedNumericInput` | توحيد الأرقام الغربية والعربية الهندية والفارسية وأرقام اللغة والفاصلتين (`٫` و`٬`) إلى صيغة ASCII معيارية `{ value, text, valid }` دون إطلاق استثناء. |
+| `formatWhileTyping` | `(text: string, caret: number, options?: FormatWhileTypingOptions) => FormattedTypingResult` | إدراج فواصل الآلاف للغة بنظام الأرقام المختار وإعادة `{ text, caret, value, valid }` دون قفز المؤشر. |
+| `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `Ref<number \| null>` عبر `v-bind="inputProps"` مع التنسيق الحي، وتنظيف اللصق المختلط، وحصر `min`/`max` عند `blur`، وعزل الاتجاه، والأمان مع SSR. |
+
+```ts
+type NumberInputModel = Ref<number | null> | Ref<number | null | undefined>
+
+interface NormalizeNumericInputOptions {
+  locale?: string
+  numberingSystem?: NumberingSystem
+  allowNegative?: boolean
+  maxFractionDigits?: number
+}
+
+interface NormalizedNumericInput {
+  value: number | null
+  text: string
+  valid: boolean
+}
+
+interface FormatWhileTypingOptions extends NormalizeNumericInputOptions {
+  useGrouping?: boolean
+}
+
+interface FormattedTypingResult extends NormalizedNumericInput {
+  caret: number
+}
+
+interface UseNumberInputOptions extends FormatWhileTypingOptions {
+  min?: number
+  max?: number
+}
+
+interface NumberInputProps {
+  type: 'text'
+  inputmode: 'decimal' | 'numeric'
+  dir: 'ltr'
+  style: { direction: 'ltr', unicodeBidi: 'isolate' }
+  value: string
+  onInput: (event: Event) => void
+  onPaste: (event: ClipboardEvent) => void
+  onBlur: (event?: FocusEvent) => void
+}
+
+interface UseNumberInputReturn {
+  inputRef: Ref<HTMLInputElement | null>
+  displayValue: Ref<string>
+  valid: ComputedRef<boolean>
+  inputProps: ComputedRef<NumberInputProps>
+}
+```
 
 ## التنسيق
 

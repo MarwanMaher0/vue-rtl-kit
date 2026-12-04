@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 126.81 kB / ≤ 127.06 kB | 41.31 kB / ≤ 41.41 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 94.74 kB / ≤ 94.99 kB | 36.04 kB / ≤ 36.14 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 131.34 kB / ≤ 131.59 kB | 42.88 kB / ≤ 42.98 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 98.09 kB / ≤ 98.34 kB | 37.43 kB / ≤ 37.53 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -166,6 +166,8 @@ result against the size and dependency limits below:
 | `{ useHijriDate }` | 1.33 kB / < 1.50 kB | components, directives, collation |
 | `{ computePrayerTimes }` | 1.21 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ usePrayerTimes }` | 1.60 kB / < 2.00 kB | components, directives, collation |
+| `{ normalizeNumericInput }` | 0.61 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useNumberInput }` | 1.49 kB / < 1.50 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -309,6 +311,7 @@ excluded from `ModuleOptions`.
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
+| `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 
 ### Components
 
@@ -695,6 +698,38 @@ parseNumber('12,34,567.89', { locale: 'en-IN' })                     // 1234567.
 parseNumber('١٢٫٥٪', { locale: 'ar-EG' })                            // 0.125
 parseNumber('1,234.5', { locale: 'ar-EG', numberingSystem: 'latn' }) // 1234.5
 ```
+
+### Number input
+
+`normalizeNumericInput` and `formatWhileTyping` (pure, zero Vue imports) accept Western, Arabic-Indic
+(`٠–٩`), and Persian (`۰–۹`) digits with both Arabic separators (`٫` `U+066B`, `٬` `U+066C`) and
+locale separators, formatting live grouping without jumping the caret. `useNumberInput` binds them
+to a numeric `v-model` ref with paste sanitization, `min`/`max` clamping on blur, LTR isolation
+inside RTL inputs, and SSR safety:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useNumberInput } from 'vue-rtl-kit'
+
+const price = ref<number | null>(1250.5)
+const { inputRef, inputProps } = useNumberInput(price, {
+  locale: 'ar-SA',
+  numberingSystem: 'arab',
+  min: 0,
+  max: 1_000_000,
+  maxFractionDigits: 2,
+})
+</script>
+
+<template>
+  <input ref="inputRef" v-bind="inputProps" placeholder="٠٫٠٠">
+</template>
+```
+
+Both `{ normalizeNumericInput }` and `{ useNumberInput }` tree-shake under 1.5 kB gzip. See the
+[Localized number input guide](./site/guide/number-input.md) ([العربية](./site/ar/guide/number-input.md))
+for the caret algorithm, paste rules, and full API.
 
 ### Locale helpers
 

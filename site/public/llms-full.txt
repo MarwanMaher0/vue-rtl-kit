@@ -1016,6 +1016,39 @@ Sources:
 - [useFormat](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-format)
 - [useFormat بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-format)
 
+## Localized number input
+
+Pure, Vue-free numeric input helpers in `src/numberinput.ts` plus the reactive `useNumberInput` composable in `src/composables/useNumberInput.ts`. Designed for forms where users type Western (`0–9`), Arabic-Indic (`٠–٩`), or Persian (`۰–۹`) digits, Arabic decimal (`٫`, `U+066B`) and thousands (`٬`, `U+066C`) separators, or paste formatted currency amounts such as `١٬٢٣٤٫٥٠ ر.س`.
+
+- `normalizeNumericInput(text, options?)` returns `{ value: number | null, text: string, valid: boolean }` without throwing. Converts any digit system (`latn`, `arab`, `arabext`, fullwidth, or the locale's numbering system) to ASCII `0–9`, maps both Arabic separators (`٫` and `٬`) and locale separators to canonical `.` (stripping grouping separators), ignores dots attached to letters (such as currency abbreviations `ر.س`, `ج.م.`, `S.R.`), enforces `allowNegative` (default `true`) and `maxFractionDigits` (truncates without rounding; `0` disallows decimals), and preserves incomplete typing states (`'-'`, `'.'`, `'12.'`).
+- `formatWhileTyping(text, caret, options?)` formats live input with locale grouping separators in the chosen `numberingSystem` (without invisible bidi marks) and returns `{ text, caret, value, valid }` with a UTF-16 `caret` computed by counting surviving significant tokens (optional leading minus, digits, and first decimal separator) strictly left of the input caret so editing in the middle never jumps to the end.
+- `useNumberInput(model, options?)` binds a `Ref<number | null>` (including `defineModel<number | null>()`) to an `<input>` via `v-bind="inputProps"`. Displays localized grouped text, syncs finite numbers (or `null` when cleared/incomplete) to `model`, handles paste of mixed currency text, clamps `min`/`max` and clears incomplete text on `blur`, isolates the number left-to-right inside RTL forms or `dir="rtl"` inputs via `dir="ltr"` and inline `direction: ltr; unicode-bidi: isolate`, inherits `locale` and `numberingSystem` from `<RtlProvider>` / `createRtl()` when omitted, and is SSR-safe with no DOM access on the server. Import explicitly in Nuxt.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useNumberInput } from 'vue-rtl-kit'
+
+const price = ref<number | null>(1250.5)
+const { inputRef, inputProps } = useNumberInput(price, {
+  locale: 'ar-SA',
+  numberingSystem: 'arab',
+  min: 0,
+  max: 1_000_000,
+  maxFractionDigits: 2,
+})
+</script>
+
+<template>
+  <input ref="inputRef" v-bind="inputProps">
+</template>
+```
+
+Sources:
+- [Localized number input](https://marwanmaher0.github.io/vue-rtl-kit/guide/number-input)
+- [إدخال الأرقام الموطّنة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/number-input)
+- [Number input API](https://marwanmaher0.github.io/vue-rtl-kit/api#number-input)
+
 ## Ordinal formatting
 
 `formatOrdinal(value: number, options?: FormatOrdinalOptions): string` is a standalone, Vue-free export, not a `useFormat()` method. The exported options are `locale?: string` (default `'en'`), `gender?: OrdinalGender` (`'masculine'` by default or `'feminine'`), `style?: OrdinalStyle` (`'words'` by default or `'numeric'`), `definite?: boolean` (default `true`), and `numberingSystem?: string` (defaults to the locale's Intl numbering system).
