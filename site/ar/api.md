@@ -35,6 +35,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
+| `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` من خانات [رموز التحقق وPIN](#otp) مرتبة من اليسار إلى اليمين حتى داخل نماذج `dir="rtl"` مع تقديم التركيز، والرجوع بـ `Backspace`، والتنقل البصري بالأسهم، واللصق عبر `extractCode`، وتسميات `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة؛ آمنة مع SSR. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
 
@@ -1136,6 +1137,67 @@ interface UseNumberInputReturn {
   displayValue: Ref<string>
   valid: ComputedRef<boolean>
   inputProps: ComputedRef<NumberInputProps>
+}
+```
+
+## رموز التحقق وأرقام PIN {#otp}
+
+دوال خالصة مستقلة عن Vue لرموز التحقق وأرقام PIN في `src/otp.ts` مع الدالة التركيبية `useOtpInput`. تسير خانات الرمز المقسّمة دائمًا من اليسار إلى اليمين (`OTP_BOX_DIRECTION = 'ltr'`، و`dir="ltr"` على الحاوية وكل خانة) حتى في الصفحات العربية. راجع [دليل رموز التحقق وأرقام PIN](/ar/guide/otp) لأمثلة رسائل SMS العربية ونموذج الخانات المقسّمة في Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `OTP_BOX_DIRECTION` | `'ltr'` | قاعدة الاتجاه البصري الموثّقة لخانات رموز التحقق وPIN المقسّمة: `'ltr'` دائمًا حتى داخل صفحات ونماذج RTL. |
+| `extractCode` | `(text: string, options?: ExtractCodeOptions) => string \| null` | استخراج أول تتابع من `length` أرقام بالضبط (الافتراضي `6`) بأي نظام أرقام عشري في Unicode (`\p{Nd}`) مع السماح بالمسافات والشرطات ومحارف الاتجاه بين الأرقام؛ تعيد أرقام ASCII أو `null` دون إطلاق استثناء. |
+| `normalizeCodeInput` | `(value: string, options?: NormalizeCodeInputOptions) => string` | الإبقاء على المحارف المسموح بها فقط (الأرقام، إضافةً إلى `A–Z`/`a–z` عند `allowLetters: true`)، وتحويل كل أنظمة الأرقام إلى ASCII، والاقتطاع إلى `length` عند تحديده؛ لا تطلق استثناء. |
+| `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` خانات مقسّمة عبر `containerProps` و`boxes`: تقديم التركيز عند الكتابة، والرجوع عند `Backspace` في خانة فارغة، وحركة الأسهم بالترتيب البصري بغض النظر عن اتجاه الصفحة، واللصق في أي خانة عبر `extractCode`، وضبط `inputmode="numeric"` و`autocomplete="one-time-code"` على الخانة الأولى و`dir="ltr"` وتسمية `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة، مع الأمان مع SSR. |
+
+```ts
+type OtpInputModel = Ref<string> | Ref<string | undefined>
+
+interface ExtractCodeOptions {
+  length?: number
+}
+
+interface NormalizeCodeInputOptions {
+  length?: number
+  allowLetters?: boolean
+}
+
+interface UseOtpInputOptions {
+  length?: number
+  autoSubmit?: boolean
+  onComplete?: (code: string) => void
+  allowLetters?: boolean
+  locale?: string
+  ariaLabel?: (position: number, length: number) => string
+}
+
+interface OtpBoxProps {
+  ref: (el: Element | ComponentPublicInstance | null) => void
+  type: 'text'
+  inputmode: 'numeric' | 'text'
+  autocomplete?: 'one-time-code'
+  dir: 'ltr'
+  'aria-label': string
+  value: string
+  onInput: (event: Event) => void
+  onKeydown: (event: KeyboardEvent) => void
+  onPaste: (event: ClipboardEvent) => void
+  onFocus: (event: FocusEvent) => void
+}
+
+interface OtpContainerProps {
+  role: 'group'
+  dir: 'ltr'
+}
+
+interface UseOtpInputReturn {
+  values: ComputedRef<string[]>
+  boxes: ComputedRef<OtpBoxProps[]>
+  containerProps: OtpContainerProps
+  complete: ComputedRef<boolean>
+  focus: (index?: number) => void
+  clear: (focusFirst?: boolean) => void
 }
 ```
 

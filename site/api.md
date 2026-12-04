@@ -35,6 +35,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 
@@ -1136,6 +1137,67 @@ interface UseNumberInputReturn {
   displayValue: Ref<string>
   valid: ComputedRef<boolean>
   inputProps: ComputedRef<NumberInputProps>
+}
+```
+
+## One-time codes and PINs {#otp}
+
+Pure, Vue-free OTP and PIN helpers in `src/otp.ts` and the `useOtpInput` composable. Split code boxes always run left to right (`OTP_BOX_DIRECTION = 'ltr'`, `dir="ltr"` on the group container and each box) even on RTL pages. See the [One-time codes and PINs guide](/guide/otp) for real Arabic SMS examples and a split-box Vue form.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `OTP_BOX_DIRECTION` | `'ltr'` | Documented visual direction for split OTP and PIN boxes: always `'ltr'`, even inside RTL pages and forms. |
+| `extractCode` | `(text: string, options?: ExtractCodeOptions) => string \| null` | Pull the first run of exactly `length` digits (default `6`) in any Unicode decimal digit system (`\p{Nd}`), allowing horizontal spaces, dashes, or bidi marks between digits; returns ASCII digits or `null` without throwing. |
+| `normalizeCodeInput` | `(value: string, options?: NormalizeCodeInputOptions) => string` | Keep only allowed characters (digits, plus ASCII `A–Z`/`a–z` when `allowLetters: true`), convert every Unicode decimal digit system to ASCII, and cut to `length` when provided; never throws. |
+| `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split inputs via `containerProps` and `boxes`: forwards focus on input, moves back on Backspace on an empty box, moves arrows in visual LTR order regardless of page direction, pastes anywhere via `extractCode`, sets `inputmode="numeric"`, `autocomplete="one-time-code"` on box 0, `dir="ltr"`, translated `aria-label` (`"Digit i of N"`), fires `onComplete` once, and is SSR-safe. |
+
+```ts
+type OtpInputModel = Ref<string> | Ref<string | undefined>
+
+interface ExtractCodeOptions {
+  length?: number
+}
+
+interface NormalizeCodeInputOptions {
+  length?: number
+  allowLetters?: boolean
+}
+
+interface UseOtpInputOptions {
+  length?: number
+  autoSubmit?: boolean
+  onComplete?: (code: string) => void
+  allowLetters?: boolean
+  locale?: string
+  ariaLabel?: (position: number, length: number) => string
+}
+
+interface OtpBoxProps {
+  ref: (el: Element | ComponentPublicInstance | null) => void
+  type: 'text'
+  inputmode: 'numeric' | 'text'
+  autocomplete?: 'one-time-code'
+  dir: 'ltr'
+  'aria-label': string
+  value: string
+  onInput: (event: Event) => void
+  onKeydown: (event: KeyboardEvent) => void
+  onPaste: (event: ClipboardEvent) => void
+  onFocus: (event: FocusEvent) => void
+}
+
+interface OtpContainerProps {
+  role: 'group'
+  dir: 'ltr'
+}
+
+interface UseOtpInputReturn {
+  values: ComputedRef<string[]>
+  boxes: ComputedRef<OtpBoxProps[]>
+  containerProps: OtpContainerProps
+  complete: ComputedRef<boolean>
+  focus: (index?: number) => void
+  clear: (focusFirst?: boolean) => void
 }
 ```
 

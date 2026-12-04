@@ -1149,6 +1149,44 @@ Sources:
 - [إدخال الأرقام الموطّنة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/number-input)
 - [Number input API](https://marwanmaher0.github.io/vue-rtl-kit/api#number-input)
 
+## One-time codes and PINs
+
+Pure, Vue-free OTP and PIN helpers in `src/otp.ts` plus the SSR-safe `useOtpInput` composable in `src/composables/useOtpInput.ts`.
+
+Visual order rule (`OTP_BOX_DIRECTION = 'ltr'`): split OTP and PIN boxes are always laid out left to right (`dir="ltr"` on the group container and on each box), even inside `dir="rtl"` forms and pages, because codes are digit sequences read left to right in Arabic, Persian, and Hebrew.
+
+- `extractCode(text, { length })` scans pasted SMS or message text for the first run of exactly `length` digits (default `6`) in any Unicode decimal digit system (`\p{Nd}`: Western `0–9`, Arabic-Indic `٠–٩`, Persian `۰–۹`, fullwidth, Devanagari, Bengali, Thai, and more) and returns ASCII digits or `null` without throwing. Horizontal spaces, dashes, and Unicode bidi control marks (`LRM`, `RLM`, `ALM`, `LRI`…`PDI`) may sit between digits of a code. When the first digit group in a run already has `length` digits (including dash-joined codes) and is followed after a plain space by a differently sized number (such as expiry minutes, a date, an amount, or a phone number), that leading code is returned; uniform grouped runs (card numbers like `4111 1111 1111 1111`), phone numbers (`050 123 4567`), and wrong-length runs are skipped rather than sliced.
+- `normalizeCodeInput(value, { length, allowLetters })` keeps only allowed characters (digits, plus ASCII `A–Z`/`a–z` with case preserved when `allowLetters: true`), converts every Unicode decimal digit system to ASCII `0–9`, and cuts to `length` when provided; never throws.
+- `useOtpInput(modelRef, { length, autoSubmit, onComplete, allowLetters, locale, ariaLabel })` manages `N` split `<input>` boxes via `containerProps` (`{ role: 'group', dir: 'ltr' }`) and `boxes` (each with `ref`, `type="text"`, `inputmode="numeric"` or `"text"`, `autocomplete="one-time-code"` on the first box only, `dir="ltr"`, per-language `aria-label` `"Digit i of N"` / `"الرقم i من N"` / `"رقم i از N"` / `"ספרה i מתוך N"` / `"ہندسہ i از N"`, and handlers). Forwards focus on input, moves back and clears the previous box on `Backspace` on an empty box, moves `ArrowLeft`/`ArrowRight`/`Home`/`End` in visual LTR order regardless of page direction, fills all boxes on paste anywhere through `extractCode` (ignoring partial numeric pastes when `allowLetters: false`, or filling forward from the focused box when `allowLetters: true`), fires `onComplete` once when all boxes are filled (and optionally submits the enclosing `<form>` when `autoSubmit: true`), and touches no DOM APIs on the server. Import explicitly in Nuxt.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useOtpInput } from 'vue-rtl-kit'
+
+const code = ref('')
+const { boxes, containerProps, complete } = useOtpInput(code, {
+  length: 6,
+  onComplete(value) {
+    console.log('Verified:', value)
+  },
+})
+</script>
+
+<template>
+  <form dir="rtl" lang="ar">
+    <div v-bind="containerProps">
+      <input v-for="(box, i) in boxes" :key="i" v-bind="box">
+    </div>
+  </form>
+</template>
+```
+
+Sources:
+- [One-time codes and PINs](https://marwanmaher0.github.io/vue-rtl-kit/guide/otp)
+- [رموز التحقق وأرقام PIN](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/otp)
+- [One-time codes and PINs API](https://marwanmaher0.github.io/vue-rtl-kit/api#otp)
+
 ## Plural counts that agree with the number
 
 Intl.PluralRules returns a CLDR category, not a sentence. Arabic has six cardinal categories and the counted noun changes with each one: 0 is zero, 1 one, 2 two, 3-10 (and 103-110) few, 11-99 (and 111-199) many, and 100, 101, 102, fractions and the rest other. pluralCategory(n, locale?) returns the category after Math.abs(n), so -3 is few in Arabic like 3, and returns 'other' for NaN, Infinity and non-numbers without throwing. pickForm(n, forms, locale?) returns the selected form template unchanged, {n} included; a missing category falls back to forms.other. formatCount(n, forms, options?) selects the form, replaces every {n} with formatNumber(n, options) and isolates that number so it keeps its place inside RTL text. Its options are the shared locale, numberingSystem, isolate and Intl.NumberFormatOptions plus type: 'cardinal' | 'ordinal'. Isolation defaults to true (FSI ... PDI); pass isolate: false or a direction to change it. numberingSystem supports latn, arab, arabext and the other CLDR identifiers, and fractions follow the locale's CLDR rule (Arabic fractions are other). Bad counts (NaN, Infinity, non-numbers) use other and the raw value without number formatting or isolation; an empty forms.other returns an empty string. The helpers are pure, Vue-free, SSR-safe, and tree-shake under 1.5 kB gzip.

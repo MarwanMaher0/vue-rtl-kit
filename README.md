@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 146.76 kB / ≤ 147.01 kB | 47.66 kB / ≤ 47.76 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 110.07 kB / ≤ 110.32 kB | 41.87 kB / ≤ 41.97 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 150.54 kB / ≤ 150.79 kB | 48.93 kB / ≤ 49.03 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 112.81 kB / ≤ 113.06 kB | 42.98 kB / ≤ 43.08 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -178,6 +178,8 @@ result against the size and dependency limits below:
 | `{ useNumberInput }` | 1.49 kB / < 1.50 kB | components, directives, collation |
 | `{ getInitials }` | 1.08 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ useInitials }` | 1.30 kB / ≤ 1.50 kB | components, directives, collation |
+| `{ extractCode }` | 0.34 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useOtpInput }` | 1.47 kB / < 1.50 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -325,6 +327,7 @@ excluded from `ModuleOptions`.
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 
@@ -754,6 +757,49 @@ const { inputRef, inputProps } = useNumberInput(price, {
 Both `{ normalizeNumericInput }` and `{ useNumberInput }` tree-shake under 1.5 kB gzip. See the
 [Localized number input guide](./site/guide/number-input.md) ([العربية](./site/ar/guide/number-input.md))
 for the caret algorithm, paste rules, and full API.
+
+### One-time codes and PINs
+
+`extractCode`, `normalizeCodeInput`, and `OTP_BOX_DIRECTION` (`'ltr'`) in `src/otp.ts` (pure, zero
+Vue imports) pull exact-length verification codes out of Arabic or English SMS text in any Unicode
+decimal digit system (`0–9`, Arabic-Indic `٠–٩`, Persian `۰–۹`, fullwidth, Devanagari, Bengali,
+Thai, …) — ignoring horizontal spaces, dashes, and bidi marks between digits while skipping
+wrong-length runs such as phone numbers or expiry minutes. Split OTP and PIN boxes always run left
+to right (`dir="ltr"`), even inside `dir="rtl"` pages and forms. `useOtpInput` manages `N` split
+inputs with focus forwarding, Backspace back-stepping on empty boxes, visual arrow-key navigation
+regardless of page direction, paste anywhere via `extractCode`, `inputmode="numeric"`,
+`autocomplete="one-time-code"` on the first box, `dir="ltr"`, translated `aria-label`s
+(`"Digit i of N"` / `"الرقم i من N"`), single-fire `onComplete`, optional `autoSubmit`, and SSR
+safety:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useOtpInput } from 'vue-rtl-kit'
+
+const code = ref('')
+const { boxes, containerProps, complete, clear } = useOtpInput(code, {
+  length: 6,
+  onComplete(value) {
+    console.log('Verify:', value)
+  },
+})
+</script>
+
+<template>
+  <form dir="rtl" lang="ar">
+    <div v-bind="containerProps">
+      <input v-for="(box, i) in boxes" :key="i" v-bind="box">
+    </div>
+    <button type="submit" :disabled="!complete">تأكيد</button>
+    <button type="button" @click="clear(true)">مسح</button>
+  </form>
+</template>
+```
+
+Both `{ extractCode }` and `{ useOtpInput }` tree-shake under 1.5 kB gzip. See the
+[One-time codes and PINs guide](./site/guide/otp.md) ([العربية](./site/ar/guide/otp.md))
+for real Arabic SMS examples, visual-order rules, and the full API.
 
 ### Plural counts
 

@@ -67,6 +67,14 @@ export type {
   UseNumberInputOptions,
   UseNumberInputReturn,
 } from './composables/useNumberInput'
+export { useOtpInput } from './composables/useOtpInput'
+export type {
+  OtpBoxProps,
+  OtpContainerProps,
+  OtpInputModel,
+  UseOtpInputOptions,
+  UseOtpInputReturn,
+} from './composables/useOtpInput'
 export { usePluralize } from './composables/usePluralize'
 export type { UsePluralizeReturn } from './composables/usePluralize'
 
@@ -195,6 +203,8 @@ export type {
   NormalizeNumericInputOptions,
   NormalizedNumericInput,
 } from './numberinput'
+export { extractCode, normalizeCodeInput, OTP_BOX_DIRECTION } from './otp'
+export type { ExtractCodeOptions, NormalizeCodeInputOptions } from './otp'
 export { formatCount, pickForm, pluralCategory } from './plural'
 export type { CountForms, FormatCountOptions, PluralCategory } from './plural'
 
