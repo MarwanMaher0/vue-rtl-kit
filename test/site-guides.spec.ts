@@ -33,6 +33,7 @@ import { useRomanize } from '../src/composables/useRomanize'
 import { useInitials } from '../src/composables/useInitials'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
+import { formatPlate, isSamePlate, normalizePlate } from '../src/plates'
 import {
   addBusinessDays,
   businessDaysBetween,
@@ -411,7 +412,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -541,5 +542,42 @@ describe('site guide examples', () => {
     expect(previousBusinessDay('2026-04-12T00:00:00+03:00', opts).toISOString()).toBe('2026-04-08T21:00:00.000Z')
     expect(businessDaysBetween('2026-04-05', '2026-04-09', opts)).toBe(4)
     expect(businessDaysBetween('2026-04-05', '2026-04-09', { ...opts, inclusive: true })).toBe(5)
+  })
+
+  it('matches every documented plate example and official letter table', async () => {
+    const markdown = await readSite('guide/plates.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['normalizePlate', 'formatPlate', 'isSamePlate'],
+          [normalizePlate, formatPlate, isSamePlate],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(3)
+    expect(results).toHaveLength(17)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+
+    const [saTable, egTable] = tables(section(markdown, 'Official letter tables'))
+    expect(saTable).toHaveLength(17)
+    expect(egTable).toHaveLength(17)
+    for (const [arCell, , laCell] of saTable!) {
+      const ar = arCell!.replace(/`/g, '')
+      const la = laCell!.replace(/`/g, '')
+      expect(normalizePlate(`${ar} 1`)).toMatchObject({ ok: true, letters: ar, latinLetters: la })
+      expect(normalizePlate(`${la} 1`)).toMatchObject({ ok: true, letters: ar, latinLetters: la })
+    }
+    for (const [arCell, , laCell] of egTable!) {
+      const ar = arCell!.replace(/`/g, '')
+      const la = laCell!.replace(/`/g, '')
+      expect(normalizePlate(`${ar} 1`, { country: 'EG' })).toMatchObject({ ok: true, letters: ar, latinLetters: la })
+      expect(normalizePlate(`${la} 1`, { country: 'EG' })).toMatchObject({ ok: true, letters: ar, latinLetters: la })
+    }
   })
 })

@@ -790,6 +790,63 @@ interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
 }
 ```
 
+## Vehicle plates {#plates}
+
+Import these helpers from `vue-rtl-kit`. The three standalone functions are pure and Vue-free; all four exports work without the DOM or network. See the [Vehicle plates guide](/guide/plates) for the official Saudi and Egyptian 17-letter tables, error codes, bidi isolation details, and a Vue form example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `normalizePlate` | `(input: string, options?: NormalizePlateOptions) => NormalizePlateResult` | Normalize and validate a Saudi (`'SA'`, default) or Egyptian (`'EG'`) vehicle plate across Arabic/Latin letters, ASCII/Arabic-Indic/Persian digits, either group order, spaces, dashes, tatweel, and bidi marks. Returns `{ ok: true, country, letters, latinLetters, digits, text }` or `{ ok: false, error }` with a stable error code; never throws. |
+| `formatPlate` | `(plate: NormalizedPlate \| NormalizePlateResult \| string, style?: PlateFormatStyle, options?: NormalizePlateOptions) => string` | Format a plate in `'arabic'` (default), `'latin'`, or `'both'` style wrapped in Unicode bidi isolates (`RLI`/`LRI` … `PDI`) so letters and digits never reorder in RTL text. Returns `''` for invalid input; never throws. |
+| `isSamePlate` | `(a: string \| NormalizePlateResult, b: string \| NormalizePlateResult, options?: NormalizePlateOptions) => boolean` | Compare two plates across Arabic/Latin scripts, digit systems, spacing, dashes, bidi marks, and group order. Returns `false` if either plate is invalid; never throws. |
+| `usePlateInput` | `(modelRef: Ref<string>, options?: MaybeRefOrGetter<UsePlateInputOptions \| undefined>) => UsePlateInputReturn` | Reactive plate form composable returning read-only computed `normalized`, `error`, and `displayText` plus an `onInput` handler that folds digits and letters without moving the caret. SSR-safe with no DOM access on the server. |
+
+```ts
+type PlateCountry = 'SA' | 'EG'
+type PlateFormatStyle = 'arabic' | 'latin' | 'both'
+type PlateInputScript = 'preserve' | 'arabic' | 'latin'
+type PlateErrorCode =
+  | 'empty'
+  | 'unsupported-country'
+  | 'invalid-character'
+  | 'invalid-letter'
+  | 'invalid-format'
+  | 'missing-digits'
+  | 'missing-letters'
+  | 'digits-length'
+  | 'letters-length'
+
+interface NormalizePlateOptions { country?: PlateCountry }
+
+interface NormalizedPlate {
+  ok: true
+  country: PlateCountry
+  letters: string
+  latinLetters: string
+  digits: string
+  text: string
+}
+
+interface PlateError {
+  ok: false
+  error: PlateErrorCode
+}
+
+type NormalizePlateResult = NormalizedPlate | PlateError
+
+interface UsePlateInputOptions extends NormalizePlateOptions {
+  style?: PlateFormatStyle
+  script?: PlateInputScript
+}
+
+interface UsePlateInputReturn {
+  normalized: ComputedRef<NormalizedPlate | null>
+  error: ComputedRef<PlateErrorCode | null>
+  displayText: ComputedRef<string>
+  onInput: (event: Event) => void
+}
+```
+
 ## Prayer times and Qibla {#prayer}
 
 | Export | Signature | Result |

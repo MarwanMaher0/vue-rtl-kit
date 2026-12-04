@@ -790,6 +790,63 @@ interface UseNationalIdReturn<C extends NationalIdCountry = NationalIdCountry> {
 }
 ```
 
+## لوحات المركبات {#plates}
+
+استورد هذه الدوال من `vue-rtl-kit`. الدوال الثلاث المستقلة نقية وخالية من Vue، وتعمل الصادرات الأربع كلها دون DOM أو شبكة. راجع [دليل لوحات المركبات](/ar/guide/plates) للاطلاع على جداول الـ 17 حرفًا الرسمية للسعودية ومصر ورموز الأخطاء وتفاصيل العزل ومثال نموذج Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `normalizePlate` | `(input: string, options?: NormalizePlateOptions) => NormalizePlateResult` | تطبّع وتتحقق من لوحة مركبة سعودية (`'SA'`، الافتراضي) أو مصرية (`'EG'`) عبر الحروف العربية واللاتينية والأرقام الغربية والعربية الهندية والفارسية وأي ترتيب للمجموعتين مع المسافات والشرطات والتطويل ومحارف الاتجاه. تعيد `{ ok: true, country, letters, latinLetters, digits, text }` أو `{ ok: false, error }` برمز خطأ ثابت، ولا ترمي استثناءً أبدًا. |
+| `formatPlate` | `(plate: NormalizedPlate \| NormalizePlateResult \| string, style?: PlateFormatStyle, options?: NormalizePlateOptions) => string` | تنسّق اللوحة بنمط `'arabic'` (الافتراضي) أو `'latin'` أو `'both'` مغلّفةً بمحارف العزل (`RLI`/`LRI` … `PDI`) حتى لا ينقلب ترتيب الحروف والأرقام داخل النص العربي. تعيد `''` للمدخل غير الصالح ولا ترمي استثناءً. |
+| `isSamePlate` | `(a: string \| NormalizePlateResult, b: string \| NormalizePlateResult, options?: NormalizePlateOptions) => boolean` | تقارن بين لوحتين عبر الخطين العربي واللاتيني وأنظمة الأرقام والمسافات والشرطات ومحارف الاتجاه وترتيب المجموعتين. تعيد `false` عند عدم صلاحية أي لوحة ولا ترمي استثناءً. |
+| `usePlateInput` | `(modelRef: Ref<string>, options?: MaybeRefOrGetter<UsePlateInputOptions \| undefined>) => UsePlateInputReturn` | دالة تركيبية لحقول لوحات المركبات في Vue تعيد المراجع المحسوبة للقراءة فقط `normalized` و`error` و`displayText` إضافة إلى معالج `onInput` يطوي الأرقام والحروف أثناء الكتابة دون تحريك المؤشر. آمنة مع SSR بلا أي وصول إلى DOM على الخادم. |
+
+```ts
+type PlateCountry = 'SA' | 'EG'
+type PlateFormatStyle = 'arabic' | 'latin' | 'both'
+type PlateInputScript = 'preserve' | 'arabic' | 'latin'
+type PlateErrorCode =
+  | 'empty'
+  | 'unsupported-country'
+  | 'invalid-character'
+  | 'invalid-letter'
+  | 'invalid-format'
+  | 'missing-digits'
+  | 'missing-letters'
+  | 'digits-length'
+  | 'letters-length'
+
+interface NormalizePlateOptions { country?: PlateCountry }
+
+interface NormalizedPlate {
+  ok: true
+  country: PlateCountry
+  letters: string
+  latinLetters: string
+  digits: string
+  text: string
+}
+
+interface PlateError {
+  ok: false
+  error: PlateErrorCode
+}
+
+type NormalizePlateResult = NormalizedPlate | PlateError
+
+interface UsePlateInputOptions extends NormalizePlateOptions {
+  style?: PlateFormatStyle
+  script?: PlateInputScript
+}
+
+interface UsePlateInputReturn {
+  normalized: ComputedRef<NormalizedPlate | null>
+  error: ComputedRef<PlateErrorCode | null>
+  displayText: ComputedRef<string>
+  onInput: (event: Event) => void
+}
+```
+
 ## مواقيت الصلاة والقبلة {#prayer}
 
 | الدالة | التوقيع | النتيجة |

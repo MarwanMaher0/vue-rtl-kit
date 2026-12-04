@@ -654,6 +654,22 @@ Sources:
 - [أرقام الهوية الوطنية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/national-id)
 - [National IDs API](https://marwanmaher0.github.io/vue-rtl-kit/api#national-id)
 
+## Vehicle plates: Saudi and Egyptian normalization, bidi display, and usePlateInput
+
+`normalizePlate(input, options?)`, `formatPlate(plate, style?, options?)`, and `isSamePlate(a, b, options?)` in `src/plates.ts` are pure, Vue-free, SSR-safe helpers (no DOM access, no network, zero dependencies) for Saudi Arabia (`'SA'`, default) and Egypt (`'EG'`), paired with the reactive `usePlateInput(modelRef, options?)` composable in `src/composables/usePlateInput.ts`.
+
+- `normalizePlate(input, options?)` accepts Arabic or Latin letters, ASCII, Arabic-Indic (`٠–٩`), and Persian (`۰–۹`) digits, either group order (`'ا ب ح 1234'` or `'1234 ABJ'`), spaces, dashes, tatweel (`هـ`), `ZWNJ`, and Unicode bidi marks. Folds alef variants (`أ`, `إ`, `آ`, `ٱ`) to `ا` and yeh variants (`ي`, `ی`) to `ى`. Returns `{ ok: true, country, letters, latinLetters, digits, text }` or `{ ok: false, error }` with one of nine stable error codes (`'empty'`, `'unsupported-country'`, `'invalid-character'`, `'invalid-letter'`, `'invalid-format'`, `'missing-digits'`, `'missing-letters'`, `'digits-length'`, `'letters-length'`) and never throws.
+  - `SA`: 1 to 4 digits and 1 to 3 letters from the official 17-letter Saudi General Department of Traffic mapping (`ا=A, ب=B, ح=J, د=D, ر=R, س=S, ص=X, ط=T, ع=E, ق=G, ك=K, ل=L, م=Z, ن=N, ه=H, و=U, ى=V`); any other letter is `'invalid-letter'`.
+  - `EG`: 1 to 4 digits and 1 to 3 letters from the official 17-letter Egyptian Traffic Law (2008 / MOI `lo7tak.com.eg`) set and its documented 2008 Latin equivalents (`ا=A, ب=B, ج=G, د=D, ر=R, س=S, ص=C, ط=T, ع=E, ف=F, ق=K, ل=L, م=M, ن=N, ه=H, و=W, ى=Y`).
+- `formatPlate(plate, style?, options?)` formats a valid plate (or raw string) with explicit bidi isolates so letters and digits never reorder inside RTL text: `'arabic'` (default: `RLI` + spaced Arabic letters + Arabic-Indic digits + `PDI`), `'latin'` (`LRI` + ASCII digits + uppercase Latin letters + `PDI`), and `'both'` (`arabic + ' / ' + latin`). Returns `''` for invalid plates.
+- `isSamePlate(a, b, options?)` compares two raw strings or `NormalizedPlate` results across scripts, digit systems, spacing, dashes, bidi marks, and group order; returns `false` if either input is invalid.
+- `usePlateInput(modelRef, options?)` accepts a `Ref<string>` and optional reactive options (`country`, `style`, `script`: `'preserve' | 'arabic' | 'latin'`) and returns read-only computed `normalized`, `error`, and `displayText` plus an `onInput` handler that folds digits and letters while typing without moving the caret. SSR-safe with no DOM access on the server.
+
+Sources:
+- [Vehicle plates](https://marwanmaher0.github.io/vue-rtl-kit/guide/plates)
+- [لوحات المركبات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/plates)
+- [Vehicle plates API](https://marwanmaher0.github.io/vue-rtl-kit/api#plates)
+
 ## ZATCA QR codes: Fatoora phase 1 TLV payloads for Saudi invoices
 
 A Saudi simplified tax invoice prints a QR code, and ZATCA (the Zakat, Tax and Customs Authority) fixes its text for phase 1 of Fatoora e-invoicing: the Base64 of five TLV records. Each record is one tag byte, one length byte, then the value in UTF-8, and the length is the UTF-8 byte length. An Arabic letter is two bytes, so code that writes the JavaScript string length produces a code whose records cannot be read back as soon as the seller name is Arabic. `encodeZatcaQr(invoice)`, `decodeZatcaQr(base64)`, `validateVatNumber(value)`, and `checkVatConsistency(total, vat, options?)` in `src/zatca.ts` are pure, Vue-free, SSR-safe helpers (no DOM access, no network, no `btoa`, `atob`, or `Buffer`), paired with the reactive `useZatcaQr(source)` composable. They build and read the text only: the library does not draw the QR image and adds no QR dependency. Phase 2 (the cryptographic stamp in tags 6 to 9) is not produced.

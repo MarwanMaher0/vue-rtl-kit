@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 142.56 kB / ≤ 142.81 kB | 46.32 kB / ≤ 46.42 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 106.93 kB / ≤ 107.18 kB | 40.65 kB / ≤ 40.75 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 146.76 kB / ≤ 147.01 kB | 47.66 kB / ≤ 47.76 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 110.07 kB / ≤ 110.32 kB | 41.87 kB / ≤ 41.97 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -161,6 +161,8 @@ result against the size and dependency limits below:
 | `{ useAddress }` | 1.72 kB / < 2.00 kB | components, directives, collation |
 | `{ validateNationalId }` | 1.21 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useNationalId }` | 1.42 kB / < 1.50 kB | components, directives, collation |
+| `{ normalizePlate }` | 0.78 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ usePlateInput }` | 1.45 kB / < 1.50 kB | components, directives, collation |
 | `{ encodeZatcaQr }` | 1.32 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
@@ -313,6 +315,7 @@ excluded from `ModuleOptions`.
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
+| `usePlateInput(modelRef, options?)` | `UsePlateInputReturn` (`normalized`, `error`, `displayText` computed refs + `onInput`) | Bind a `Ref<string>` to a [Saudi or Egyptian vehicle plate field](#vehicle-plates) with live digit and letter folding that preserves the caret and bidi-isolated display text; SSR-safe. |
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
@@ -1453,6 +1456,45 @@ On failure, `validateNationalId` returns a stable `reason` code (`'length'`, `'c
 wraps non-empty grouped output in `LRI` (`U+2066`) … `PDI` (`U+2069`) by default (`isolate: true`).
 For a reactive sign-up form, use `useNationalId(source, country, options?)` and see the
 [National IDs guide](./site/guide/national-id.md) ([العربية](./site/ar/guide/national-id.md)).
+
+### Vehicle plates
+
+Fleet, parking, insurance, and delivery forms for Saudi Arabia (`SA`) and Egypt (`EG`) receive
+vehicle plates in every spelling — Arabic or Latin letters, ASCII, Arabic-Indic (`٠–٩`), or
+Persian (`۰–۹`) digits, either group order, spaces, dashes, tatweel (`هـ`), and pasted bidi marks —
+and displaying a plate such as `1234 ABJ` inside an Arabic RTL sentence without bidi isolation swaps
+the digits and letters visually. `normalizePlate`, `formatPlate`, and `isSamePlate` (pure, zero Vue
+imports, SSR-safe, no DOM or network access) handle both countries, paired with `usePlateInput` for
+reactive Vue inputs:
+
+```ts
+import { formatPlate, isSamePlate, normalizePlate } from 'vue-rtl-kit'
+
+normalizePlate('ا ب ح ١٢٣٤')
+// { ok: true, country: 'SA', letters: 'ابح', latinLetters: 'ABJ', digits: '1234', text: 'ا ب ح 1234' }
+
+normalizePlate('أ ب ج ١٢٣', { country: 'EG' })
+// { ok: true, country: 'EG', letters: 'ابج', latinLetters: 'ABG', digits: '123', text: 'ا ب ج 123' }
+
+normalizePlate('C 1234')
+// { ok: false, error: 'invalid-letter' }
+
+formatPlate('1234 ABJ', 'arabic') // '\u2067ا ب ح ١٢٣٤\u2069'
+formatPlate('1234 ABJ', 'latin')  // '\u20661234 ABJ\u2069'
+formatPlate('1234 ABJ', 'both')   // '\u2067ا ب ح ١٢٣٤\u2069 / \u20661234 ABJ\u2069'
+
+isSamePlate('ا ب ح ١٢٣٤', '1234 ABJ') // true
+```
+
+`normalizePlate` accepts 1 to 4 digits and 1 to 3 letters from the official 17-letter Saudi General
+Department of Traffic mapping (`SA`, default) or the official 17-letter Egyptian Traffic Law set
+(`EG`), returning `{ ok: false, error }` with a stable error code (`'empty'`, `'unsupported-country'`,
+`'invalid-character'`, `'invalid-letter'`, `'invalid-format'`, `'missing-digits'`, `'missing-letters'`,
+`'digits-length'`, or `'letters-length'`) without throwing. `usePlateInput(modelRef, options?)`
+exposes computed `normalized`, `error`, and `displayText` plus a caret-preserving `onInput` handler
+that folds digits and letters as the user types. Both `{ normalizePlate }` and `{ usePlateInput }`
+tree-shake under 1.5 kB gzip. See the [Vehicle plates guide](./site/guide/plates.md)
+([العربية](./site/ar/guide/plates.md)) for the exact letter tables and a Vue form example.
 
 ### Prayer times and Qibla
 

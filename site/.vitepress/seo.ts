@@ -124,6 +124,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['National IDs: validate, parse, and isolate in RTL forms', 'Normalize Arabic-Indic and Persian digits, validate Saudi, Emirati, Egyptian, and Kuwaiti national IDs, extract encoded fields, and display grouped numbers left to right with useNationalId.'],
     ar: ['أرقام الهوية الوطنية: التحقق والاستخراج والعرض في النماذج العربية', 'طبّع الأرقام العربية الهندية والفارسية، وتحقق من أرقام الهوية السعودية والإماراتية والمصرية والكويتية، واستخرج الحقول المضمّنة واعرضها معزولة الاتجاه عبر useNationalId.'],
   },
+  'guide/plates': {
+    en: ['Vehicle plates: Saudi and Egyptian normalization, bidi display, and usePlateInput', 'Normalize Saudi and Egyptian vehicle plates across Arabic and Latin letters, Arabic-Indic and Persian digits, and either group order, format with bidi isolates, compare across scripts, and bind Vue inputs with usePlateInput without moving the caret.'],
+    ar: ['لوحات المركبات: تطبيع اللوحات السعودية والمصرية وعرضها المعزول عبر usePlateInput', 'طبّع لوحات المركبات السعودية والمصرية عبر الحروف العربية واللاتينية والأرقام الهندية والفارسية بأي ترتيب، ونسّقها معزولة الاتجاه، وقارنها عبر الخطوط، واربطها بحقول Vue عبر usePlateInput دون تحريك المؤشر.'],
+  },
   'guide/prayer': {
     en: ['Prayer times and Qibla for a mosque timetable', 'Calculate the five prayer times and sunrise, choose twilight and Asr rules, and show the next prayer with a live Vue countdown in the mosque’s time zone.'],
     ar: ['مواقيت الصلاة واتجاه القبلة للمسجد', 'احسب مواقيت الصلوات الخمس والشروق، واختر طريقة حساب الشفق والعصر، واعرض الوقت المتبقي للصلاة التالية بتوقيت المسجد في مكوّن Vue.'],

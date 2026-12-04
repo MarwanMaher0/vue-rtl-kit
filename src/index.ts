@@ -41,6 +41,8 @@ export { useIban } from './composables/useIban'
 export type { UseIbanOptions, UseIbanReturn } from './composables/useIban'
 export { useNationalId } from './composables/useNationalId'
 export type { UseNationalIdReturn } from './composables/useNationalId'
+export { usePlateInput } from './composables/usePlateInput'
+export type { UsePlateInputOptions, UsePlateInputReturn } from './composables/usePlateInput'
 export { useZatcaQr } from './composables/useZatcaQr'
 export type { UseZatcaQrReturn } from './composables/useZatcaQr'
 export { useArabicWords } from './composables/useArabicWords'
@@ -300,6 +302,22 @@ export type {
   NationalIdValidationResult,
   SaudiNationalIdInfo,
 } from './nationalid'
+
+export {
+  formatPlate,
+  isSamePlate,
+  normalizePlate,
+} from './plates'
+export type {
+  NormalizedPlate,
+  NormalizePlateOptions,
+  NormalizePlateResult,
+  PlateCountry,
+  PlateError,
+  PlateErrorCode,
+  PlateFormatStyle,
+  PlateInputScript,
+} from './plates'
 export {
   addBusinessDays,
   businessDaysBetween,
