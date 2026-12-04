@@ -80,6 +80,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Plain-text bidi and locale helpers', 'Use standalone string helpers to isolate text, split bidi runs, detect direction, strip controls, and resolve locale direction.'],
     ar: ['دوال النص ثنائي الاتجاه واللغة', 'استخدم دوال نص مستقلة لعزل النص وتقسيم مقاطع الاتجاه وكشف الاتجاه وإزالة محارف التحكم واستنتاج اتجاه اللغة.'],
   },
+  'guide/kashida': {
+    en: ['Kashida justification for Arabic headings', 'Fit a single-line Arabic heading to its width with useKashidaJustify. Learn where tatweel can extend a join without breaking lam-alef or separating a diacritic.'],
+    ar: ['ضبط عرض العناوين العربية بالكشيدة', 'اضبط عرض عنوان عربي من سطر واحد باستخدام useKashidaJustify، وتعرّف على مواضع التطويل التي تحافظ على اتصال الحروف واللام ألف والتشكيل.'],
+  },
   'guide/truncate-text': {
     en: ['truncateText: grapheme-safe truncation', 'Shorten Arabic, Persian, Hebrew, and emoji text by grapheme clusters or words without splitting tashkeel, ZWJ sequences, or flags, and keep the ellipsis at the logical end.'],
     ar: ['الاختصار الآمن للنص عبر truncateText', 'اختصر النصوص العربية والفارسية والعبرية والرموز التعبيرية بعناقيد المحارف أو الكلمات دون فصل التشكيل أو متتاليات ZWJ أو الأعلام، وأبقِ علامة الحذف في النهاية المنطقية.'],

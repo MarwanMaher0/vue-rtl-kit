@@ -16,6 +16,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useDirection` | `() => DirectionContext` | الحصول على أقرب نطاق، أو المخزن الجذري، أو القيمة الاحتياطية المنفصلة. |
 | `useRtl` | `() => RtlInstance` | الحصول على المخزن الجذري؛ ويُطلق خطأً عند عدم وجود الإضافة. |
 | `useAutoDir` | `(textRef: MaybeRefOrGetter<string \| null \| undefined>, fallback?: MaybeRefOrGetter<Direction \| undefined>) => ComputedRef<Direction>` | تحسب اتجاه النص من أول محرف قوي. إذا كان النص فارغًا أو خلا من محرف قوي، تستخدم `fallback` (افتراضيًا `'ltr'`). لا تحتاج إلى DOM أو إلى تثبيت الإضافة. راجع [دليل الدالة التركيبية](/ar/guide/v-auto-dir#use-auto-dir). |
+| `useKashidaJustify` | `(elRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, textRef: MaybeRefOrGetter<string>, options?: KashidaJustifyOptions) => ComputedRef<string>` | تضبط عرض [عنوان عربي من سطر واحد](#kashida) بعد التركيب وتُبقي النص الأصلي عند العرض على الخادم. |
 | `useLogicalStyles` | `() => UseLogicalStylesReturn` | أدوات مساعدة للأنماط المنطقية المرتبطة بالاتجاه. |
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | أدوات تنسيق الأرقام والعملات والتواريخ والقوائم والأزمنة النسبية وصيغ الجمع المرتبطة باللغة، ومنسّقا النطاقات `formatDateRange` و`formatNumberRange`، ومعها `formatDisplayName` و`parseNumber` و`compareText` و`sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
@@ -395,6 +396,23 @@ export interface UseAlphabetIndexReturn<T> {
   scrollTo: (letter: string) => void
 }
 ```
+
+## ضبط العناوين بالكشيدة {#kashida}
+
+تعمل الدوال الثلاث الأولى على السلاسل النصية فقط، ولا تحتاج إلى Vue أو DOM. استخدم الدالة التركيبية لعنوان نصي من سطر واحد يتغيّر عرضه. يتضمن [دليل الكشيدة](/ar/guide/kashida) مثالًا في Vue وعناوين عربية قبل التطويل وبعده.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `kashidaPoints` | `(word: string) => number[]` | مواضع الإدراج بوحدات UTF-16 في الكلمة **بعد حذف التطويل**. الأولوية للوصلات بعد `س` أو `ش`، ثم `ص` أو `ض`، ثم البقية؛ وعند التعادل يُتّبع ترتيب النص. |
+| `stretchWord` | `(word: string, count: number) => string` | تستبدل التطويل السابق (`ـ`، U+0640) بالعدد `count` موزّعًا دوريًا حسب قائمة الأولويات. إذا لم توجد وصلة صالحة تعيد الكلمة الأصلية. |
+| `justifyLine` | `(text: string, targetUnits: number, measure: (line: string) => number) => { text: string, added: number }` | تقيس كل سطر مرشّح كاملًا، وتوزّع ثلاثة محارف تطويل على الأكثر لكل كلمة، بالتناوب وفق ترتيب الكلمات مع إبقاء المسافات كما هي. تتوقف **قبل** تجاوز العرض المستهدف. |
+| `useKashidaJustify` | `(elRef, textRef, options?: KashidaJustifyOptions)` | تعيد مرجعًا نصّيًا للقراءة فقط. تعرض النص الأصلي عند SSR؛ وبعد تركيب العنصر تقيس النص على `canvas` منفصل وتحدّث `textContent` عند تغيّر عرض المحتوى أو النص الأصلي. |
+
+يُشترط أن يكون الحرفان متجاورين ومتصلين ومن حروف الهجاء العربية المدعومة. يمكن أن يكون الحرف المتصل بما قبله فقط ثاني الحرفين، لا أولهما. لا تُمدّ اللام ألف بفروعها، ولا يُدرج التطويل بملاصقة علامات التشكيل.
+
+تحسب `justifyLine` قيمة `added` قياسًا إلى النص المنزوع التطويل. إذا وُجدت وصلة صالحة ولم يحتج السطر النظيف إلى مدّ، عاد ذلك السطر مع `0`. أمّا إذا غابت الوصلات الصالحة أو رمت دالة القياس خطأً أو لم يزد العرض بعد الإضافة، فيعود النص الأصلي بلا تعديل مع `0`.
+
+يتضمن النوع `KashidaJustifyOptions` خيارًا واحدًا: `targetUnits?: number`، وهو حدّ أقصى بالبكسل لعرض صندوق المحتوى المقاس. احذفه لاستخدام عرض المحتوى دون حدّ إضافي.
 
 ## اختصار النص {#truncate-text}
 

@@ -216,6 +216,28 @@ Sources:
 - [دوال النص — دوال البحث](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-helpers#search-helpers)
 - [Search helpers API](https://marwanmaher0.github.io/vue-rtl-kit/api#search-helpers)
 
+## Kashida justification for Arabic headings
+
+Import kashidaPoints, stretchWord, justifyLine, and useKashidaJustify from 'vue-rtl-kit'. The first three are pure, Vue-free string helpers. Kashida is a typographic extension of a join with tatweel (ـ, U+0640), not extra space between words.
+
+- kashidaPoints(word) returns UTF-16 slice offsets into the word after stripping all old tatweels. Only true adjacent joins in the supported standard Arabic alphabet qualify: a right-joining letter like د can be second but not first. Skip lam-alef (لا، لآ، لأ، لإ، لٱ), boundaries adjacent to combining marks, and boundaries involving non-Arabic characters. Rank joins after س/ش first, ص/ض second, others third, with ties in logical input order.
+- stretchWord(word, count) cycles through that priority list to place the requested count rather than adding to prior tatweels. With no eligible join, return the original word.
+- justifyLine(text, targetUnits, measure) starts with prior tatweels removed and preserves whitespace. Visit eligible words in logical order once per round, at most three tatweels per word. Measure the entire candidate line after each insertion; reject the first candidate that would exceed targetUnits and return the last fitting line. added counts newly inserted tatweels relative to the clean line. With eligible joins but no fill needed, return clean text and added: 0. With no eligible joins, a throwing measurer, or a candidate width that fails to grow, return the exact original including prior tatweels and added: 0.
+- useKashidaJustify(elRef, textRef, options?: KashidaJustifyOptions) returns a read-only computed string ref for a plain-text, single-line Vue heading. SSR returns the original string. After mount it measures with the heading font on a detached canvas, tracks the content-box width with ResizeObserver, and writes the fitted line to the element’s textContent on width or text changes. targetUnits?: number is an optional pixel cap, not a replacement for the available width. This is not paragraph or rich-text layout.
+
+```ts
+import { kashidaPoints, stretchWord, justifyLine } from 'vue-rtl-kit'
+
+kashidaPoints('مسـتقبل') // [2, 1, 3, 4, 5] in 'مستقبل'
+stretchWord('شــمـس', 1) // 'شـمس'
+justifyLine('شمس الصباح', 12, line => line.length) // { text: 'شـمس الصـباح', added: 2 }
+```
+
+Sources:
+- [Justifying Arabic headings with kashida](https://marwanmaher0.github.io/vue-rtl-kit/guide/kashida)
+- [ضبط عرض العناوين العربية بالكشيدة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/kashida)
+- [Kashida API](https://marwanmaher0.github.io/vue-rtl-kit/api#kashida)
+
 ## Grapheme-safe truncation
 
 `name.slice(0, max) + '…'` counts UTF-16 code units, so it separates a base letter from its tashkeel (`مُحَمَّدٌ`), splits emoji ZWJ sequences (`👨‍👩‍👧‍👦`) and regional-indicator flags (`🇪🇬`), and leaves the ellipsis at the visual right end of RTL text cut inside an LTR layout. truncateText(text, maxLength, options?) is a pure Vue-free export that counts and cuts by extended grapheme clusters with Intl.Segmenter:

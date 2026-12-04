@@ -218,6 +218,10 @@ export type {
   LayoutMistake,
 } from './layout'
 
+export { justifyLine, kashidaPoints, stretchWord } from './kashida'
+export { useKashidaJustify } from './composables/useKashidaJustify'
+export type { KashidaJustifyOptions } from './composables/useKashidaJustify'
+
 export { truncateText } from './truncate'
 export type { TruncateOptions } from './truncate'
 

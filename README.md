@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 136.08 kB / ≤ 136.33 kB | 44.22 kB / ≤ 44.32 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 101.83 kB / ≤ 102.08 kB | 38.71 kB / ≤ 38.81 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 139.17 kB / ≤ 139.42 kB | 45.32 kB / ≤ 45.42 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 104.24 kB / ≤ 104.49 kB | 39.72 kB / ≤ 39.82 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -125,6 +125,8 @@ result against the size and dependency limits below:
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
+| `{ justifyLine }` | 0.66 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useKashidaJustify }` | 1.19 kB / < 1.50 kB | components, directives, collation |
 | `{ slugify }` | 1.24 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ useSlug }` | 1.37 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ convertLayout }` | 0.71 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -304,6 +306,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
 | `useAlphabetIndex(items, options?)` | `UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` (jump labels with enabled states), plus `scrollTo(letter)`. Accepts an array, ref, or getter; SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
@@ -931,6 +934,20 @@ names with `<bdi>`.
 `scrollTo(letter)` does nothing unless you pass a `sectionElement` callback that returns the target element.
 The composable can build the index during SSR without reading the DOM. See the
 [alphabet index guide](./site/guide/alphabet-index.md) ([العربية](./site/ar/guide/alphabet-index.md)) for a complete Vue contact list example.
+
+### Kashida justification
+
+For a single-line Arabic heading, extend the joins between letters with tatweel (`ـ`, U+0640) rather than widening the spaces between words. `kashidaPoints` finds the eligible insertion offsets, `stretchWord` sets the number of tatweels, and `justifyLine` adds only as many as fit, up to three per word. Repeating a call does not accumulate tatweels.
+
+```ts
+import { justifyLine, stretchWord } from 'vue-rtl-kit'
+
+stretchWord('شـمس', 2) // 'شـمـس'
+// Count UTF-16 units for this example only; use measured widths for typography.
+justifyLine('شمس الصباح', 12, line => line.length) // { text: 'شـمس الصـباح', added: 2 }
+```
+
+In Vue, `useKashidaJustify(elRef, textRef, { targetUnits: 320 })` writes the fitted line into a plain-text heading on resize. The optional cap is in pixels; a narrower content box still wins. Bind its returned ref in the template to render the original title during SSR. See the [kashida guide](./site/guide/kashida.md) ([العربية](./site/ar/guide/kashida.md)) for joining rules and a complete heading example.
 
 ### Truncation
 

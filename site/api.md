@@ -16,6 +16,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useDirection` | `() => DirectionContext` | Resolve the nearest scope, root store, or detached fallback. |
 | `useRtl` | `() => RtlInstance` | Resolve the root store; throws when the plugin is absent. |
 | `useAutoDir` | `(textRef: MaybeRefOrGetter<string \| null \| undefined>, fallback?: MaybeRefOrGetter<Direction \| undefined>) => ComputedRef<Direction>` | Compute direction from the first strong character. Empty or directionless text uses `fallback` (default `'ltr'`). No DOM or plugin required. See the [composable guide](/guide/v-auto-dir#use-auto-dir). |
+| `useKashidaJustify` | `(elRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, textRef: MaybeRefOrGetter<string>, options?: KashidaJustifyOptions) => ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida) to the available width after mount; the original string is rendered during SSR. |
 | `useLogicalStyles` | `() => UseLogicalStylesReturn` | Direction-bound logical style helpers. |
 | `useFormat` | `() => ComputedRef<BoundFormatters>` | Locale-bound number, currency, date, list, relative-time, and plural formatters, the `formatDateRange` and `formatNumberRange` range formatters, plus `formatDisplayName`, `parseNumber`, `compareText`, and `sortByLocale`. |
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
@@ -395,6 +396,23 @@ export interface UseAlphabetIndexReturn<T> {
   scrollTo: (letter: string) => void
 }
 ```
+
+## Kashida justification {#kashida}
+
+The first three exports below are pure string helpers; they need neither Vue nor the DOM. Use the composable for a text-only, single-line heading whose available width changes. See the [kashida guide](/guide/kashida) for a Vue example and before-and-after Arabic headings.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `kashidaPoints` | `(word: string) => number[]` | UTF-16 insertion offsets in the word **stripped of tatweels**. True joins after `س`/`ش` come first, then `ص`/`ض`, then the rest; ties follow logical input order. |
+| `stretchWord` | `(word: string, count: number) => string` | Replace old tatweels (`ـ`, U+0640) with `count` distributed over successive cycles through the priority list. With no eligible join, return the original word. |
+| `justifyLine` | `(text: string, targetUnits: number, measure: (line: string) => number) => { text: string, added: number }` | Measure each whole candidate line; distribute at most three tatweels per word, in logical round-robin order, preserving whitespace. Stop **before** overflow. |
+| `useKashidaJustify` | `(elRef, textRef, options?: KashidaJustifyOptions)` | Return a read-only string ref. Render the original during SSR; after mount, measure with a detached canvas and update the element’s `textContent` when its content width or source text changes. |
+
+Only adjacent, joining letters of the supported standard Arabic alphabet qualify. A right-joining letter can end a join, not start it; lam-alef (including alef variants) and boundaries touching combining marks never qualify.
+
+`justifyLine` counts `added` against the text with existing tatweels removed. With eligible joins but no need to fill, it returns that clean text and `0`. With no eligible joins, a throwing measurer, or a measurement that does not grow on insertion, it returns the exact original and `0`.
+
+`KashidaJustifyOptions` has one optional field: `targetUnits?: number`, a pixel cap on the measured content-box width. Omit it to use the content width without a cap.
 
 ## Truncation {#truncate-text}
 

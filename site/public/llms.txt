@@ -31,6 +31,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 
 ## Text, layout, and formatting
 
+- [Kashida justification](https://marwanmaher0.github.io/vue-rtl-kit/guide/kashida): Find Arabic letter joins with kashidaPoints, extend a word with stretchWord, fit a measured line with justifyLine, or bind a Vue heading with useKashidaJustify.
 - [BidiText](https://marwanmaher0.github.io/vue-rtl-kit/guide/bidi-text): Plain-text run isolation and rich-markup limits.
 - [Text helpers](https://marwanmaher0.github.io/vue-rtl-kit/guide/text-helpers): isolate, isolateRuns, splitBidiRuns, direction detection, and locale resolution.
 - [Alphabet indexes](https://marwanmaher0.github.io/vue-rtl-kit/guide/alphabet-index): alphabetLetters, getInitial, groupByInitial, and useAlphabetIndex for mixed Arabic and Latin lists with hijai or eastern abjadi order, stable locale-aware sorting, and a reactive jump bar.
@@ -74,6 +75,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [وحدة Nuxt](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/nuxt-module): الإعداد والعرض على الخادم.
 - [SSR بدون Nuxt](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/ssr): هيكل Vue SSR يدوي وعرض آمن على الخادم وسمات المستند.
 - [BidiText](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/bidi-text): عزل النص العادي وحدود الوسوم الغنية.
+- [ضبط العناوين بالكشيدة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/kashida): اختيار مواضع التطويل باستخدام kashidaPoints، ومدّ الوصلات عبر stretchWord، وضبط طول السطر عبر justifyLine وربط عنوان Vue بالعرض المتاح عبر useKashidaJustify.
 - [دوال النص](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-helpers): isolate وisolateRuns وsplitBidiRuns وكشف الاتجاه واستنتاج اتجاه اللغة.
 - [الفهرس الهجائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/alphabet-index): تجميع الأسماء العربية واللاتينية بحسب الحرف الأول بالترتيب الهجائي أو الأبجدي المشرقي، وفرزها بحسب اللغة، والتنقّل بين الأقسام عبر useAlphabetIndex.
 - [useLogicalStyles](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-logical-styles): الأنماط المنطقية في JavaScript.
