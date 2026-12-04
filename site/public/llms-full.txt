@@ -1199,6 +1199,36 @@ Sources:
 - [دوال النص — الفرز حسب اللغة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-helpers#locale-aware-sorting)
 - [Locale-aware sorting API](https://marwanmaher0.github.io/vue-rtl-kit/api#locale-aware-sorting)
 
+## Alphabet index: Arabic and Latin jump letters
+
+Import alphabetLetters, getInitial, groupByInitial, and useAlphabetIndex explicitly from vue-rtl-kit, including in Nuxt. The first three need neither Vue nor the DOM.
+
+- `alphabetLetters(order?: AlphabetOrder): string[]` always lists the 28 Arabic letters, Latin A–Z, and the final `#`, regardless of the data. The Arabic order is `'hijai'` by default (`ابتثجحخدذرزسشصضطظعغفقكلمنهوي`) or eastern `'abjadi'` (`ابجدهوزحطيكلمنسعفصقرشتثخذضظغ`).
+- `getInitial(text: string, options?: InitialOptions): string` normalizes Unicode decomposed and compatibility forms, ignores tashkeel, tatweel, and leading whitespace, and folds `آ`, `أ`, `إ`, `ٱ`, `ٲ`, `ٳ`, `ٵ`, and `ء` to `ا`; `ؤ` to `و`; `ئ` and `ى` to `ي`; and `ة` to `ه`. Latin initials map to uppercase A–Z where possible (`É` to `E`). Use `#` for empty text and initials that are digits (Western, Arabic-Indic, or Persian), symbols, or otherwise unsupported.
+- `stripArticle` defaults to `false` to keep names indexed as written. With `true`, ignore a single initial `ال` or `ٱل` followed by an Arabic letter, whether sun or moon. This neither recognizes names nor infers roots. Only section assignment changes: display and collation still use the original label.
+- `groupByInitial<T>(items: readonly T[], options?: AlphabetIndexOptions<T>): AlphabetSection<T>[]` returns only nonempty sections in the chosen order and does not mutate the input. Use `key` to read a label from each object, or pass strings. Sorting inside a section uses the existing stable locale-aware collation of the original labels, with `locale` defaulting to `'en'`.
+- `useAlphabetIndex<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>): UseAlphabetIndexReturn<T>` accepts an array, ref, or getter and a plain options object (which can be reactive). Computed `sections` contains nonempty sections and computed `letters` contains every label with `enabled: true` for nonempty groups. Use native disabled buttons for empty groups and `<bdi>` around mixed-direction contact names.
+- `scrollTo(letter): void` calls the optional `sectionElement(letter)` resolver in the browser. For example, pass a template ref for the list container and locate sections within it by a data attribute. Scrolling uses native defaults (`block: 'start'`, `inline: 'nearest'`). Without a resolver or a matching element it does nothing. Setup and SSR do not access the DOM.
+
+```ts
+import { alphabetLetters, getInitial, groupByInitial } from 'vue-rtl-kit'
+
+alphabetLetters('abjadi').slice(0, 4) // ['ا', 'ب', 'ج', 'د']
+getInitial('الشَّمْس') // 'ا'
+getInitial('الشَّمْس', { stripArticle: true }) // 'ش'
+getInitial('ٱلْقَمَر', { stripArticle: true }) // 'ق'
+getInitial('Élodie') // 'E'
+const sections = groupByInitial(['Élodie', 'أحمد ١٠', 'أحمد ٢', '١٢ لخدمات التوصيل'], { locale: 'ar' })
+sections.map(({ letter }) => letter) // ['ا', 'E', '#']
+sections[0]?.items // ['أحمد ٢', 'أحمد ١٠']
+```
+
+Sources:
+- [Alphabet indexes](https://marwanmaher0.github.io/vue-rtl-kit/guide/alphabet-index)
+- [الفهرس الهجائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/alphabet-index)
+- [Alphabet index API](https://marwanmaher0.github.io/vue-rtl-kit/api#alphabet-index)
+- [مرجع الفهرس الهجائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#alphabet-index)
+
 ## Nuxt 3 and 4 module
 
 Add the module to nuxt.config.ts. Options use the rtl key:
@@ -1242,6 +1272,7 @@ Core types:
 - DirectionState omits isRoot; DirectionStateOptions requires dir and locale and optionally locales and pinned.
 - BoundFormatters exposes locale, dir, formatNumber, formatCurrency, formatNumberRange, formatDate, formatDateRange, formatList, formatRelativeTime, formatPlural, formatDisplayName, parseNumber, compareText, and sortByLocale.
 - CompareOptions includes optional locale (string or string[]), numeric, ignoreDiacritics, caseFirst, and direction. sortByLocale also accepts a key callback.
+- AlphabetOrder is `'hijai' | 'abjadi'`; InitialOptions has `stripArticle?: boolean`. AlphabetIndexOptions<T> adds `key?: (item: T) => string`, `locale?: string | string[]`, and `order?: AlphabetOrder`. AlphabetSection<T> is `{ letter: string; items: T[] }`. UseAlphabetIndexOptions<T> adds `sectionElement?: (letter: string) => Element | null | undefined`; UseAlphabetIndexReturn<T> contains computed `sections` (`AlphabetSection<T>[]`), computed `letters` (`AlphabetJumpLetter[]`, with `{ letter: string; enabled: boolean }` per entry), and `scrollTo(letter): void`.
 - PluralForms maps the CLDR plural categories zero, one, two, few, many, and other to message text, with other required; FormatPluralOptions extends FormatOptionsBase with type ('cardinal' | 'ordinal').
 - FormatDisplayNameOptions requires type ('language' | 'region' | 'currency' | 'script' | 'calendar' | 'dateTimeField') and accepts optional locale, style ('long' | 'short' | 'narrow'), languageDisplay ('dialect' | 'standard'), and fallback ('code' | 'none'). On older runtimes whose Intl.DisplayNames ignores fallback 'none', a name equal to its code (for example 'second' in English, or 'US' with style 'narrow') also returns ''.
 - ParseNumberOptions contains optional locale and numberingSystem.
@@ -1275,6 +1306,9 @@ vue-rtl-kit تدير اتجاه الواجهة وتنسيق القيم، ولا 
 BidiText أداة مبسطة لعزل مقاطع النص العادي، وليس محرّكًا للنص الغني ولا تنفيذًا كاملًا لخوارزمية Unicode ثنائية الاتجاه. لا يعالج الوسوم الغنية داخل الخانة؛ استخدم text لعزل النص العادي. يظل المتصفح مسؤولًا عن التخطيط النهائي. تتكيف أدوات CSS المنطقية مع أقرب dir، وتوحّد useInlineScroll ودوال التمرير السطري إحداثيات scrollLeft الأفقي في LTR وRTL لأوضاع الكتابة الأفقية فقط، وتوحّد دوال البحث foldSearchText وmatchesSearch وfindSearchMatches الحركات والهمزات والتطويل ونقاط التشكيل العبرية والأرقام المحلية مع إرجاع نطاقات UTF-16 الأصلية للتظليل دون اشتقاق صرفي أو مطابقة ضبابية، وتختصر truncateText النصوص بعناقيد المحارف أو الكلمات دون فصل التشكيل أو متتاليات ZWJ أو الأعلام، وتحسب علامة الحذف ضمن الحد الأقصى وتبقيها في النهاية المنطقية عبر العزل الاختياري، وتنسّق useFormat الأرقام والعملات والتواريخ والقوائم والأزمنة النسبية عبر Intl، وتختار formatPlural صيغة الجمع بفئات CLDR الست للعربية (صفر، مفرد، مثنى، قليل، كثير، غير ذلك) بدل شرط `n === 1` الخاطئ، وتسمّي formatDisplayName رموز اللغات والمناطق والعملات بكلمات اللغة نفسها عبر Intl.DisplayNames فتعرض قوائم اختيار اللغات «العربية» بدل Arabic، وتقرأ parseNumber الأعداد المكتوبة بأرقام اللغة وفواصلها وتعيد NaN للنص غير الصالح.
 
 للمقارنة والفرز بحسب اللغة، استخدم `compareText` و`sortByLocale`؛ فمثلًا يتساوى `طلب ٢` و`طلب ۲` ويسبقان `طلب ١٠` افتراضيًا. تحافظ الدالتان على ترتيب الحروف بحسب اللغة دون طيّها كما في البحث، ويتبع تابعاهما في `useFormat()` لغة النطاق الحالي.
+
+لبناء فهرس هجائي، استخدم `groupByInitial` لتجميع الأسماء بحسب الحرف الأول وفرزها داخل كل قسم من دون تغييرها. تسرد `alphabetLetters` جميع الحروف العربية بالترتيب الهجائي أو الأبجدي المشرقي، ثم الحروف اللاتينية الكبيرة، ثم `#` للنصوص الفارغة وما يبدأ برقم أو رمز أو حرف غير مدعوم. تتجاهل `getInitial` التشكيل والتطويل وتوحّد أشكال الحرف الأول، ويمكنها تجاوز `ال` في أول الاسم عند الطلب لتحديد القسم فقط. تُعيد `useAlphabetIndex` الأقسام غير الفارغة وقائمة حروف كاملة للتنقّل، مع إمكانية التمرير إلى قسم موجود بعد عرضه في المتصفّح.
+
 لإنشاء الأسماء اللطيفة للروابط استخدم `slugify`؛ فمثلًا تعيد `slugify('مَرْحَبًا بِالْعَالَم')` النص `مرحبا-بالعالم`، وتعيد `slugify('أخبار ٢٠٢٤')` النص `اخبار-2024`، وتعيد `slugify('القاهرة الجديدة', { mode: 'ascii' })` النص `alqahra-aljdyda`. تحذف الدالة التشكيل والتطويل ومحارف التحكم في الاتجاه والمحارف عديمة العرض، وتوحّد أشكال الألف في ألف مجرّدة والألف المقصورة في ياء، وتُبقي التاء المربوطة، وتحوّل المسافات وعلامات الترقيم إلى فاصل واحد، وتقصّ النتيجة عند فاصل إذا تجاوزت `maxLength`. جدول الكتابة بحروف ASCII خاص بالمكتبة ولا يتبع أي معيار منشور. وتتابع `useSlug` العنوان إلى أن تُستدعى `setManual`، ثم تعود إلى متابعته بعد `reset`.
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.

@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
@@ -340,6 +341,59 @@ sortByLocale(['طلب ٢', '', 'طلب ١٠'], { locale: ['ar-EG', 'ar', 'en'], 
 ```
 
 See [Text helpers](/guide/text-helpers#locale-aware-sorting) for examples with object keys and [useFormat](/guide/use-format#locale-aware-sorting) for reactive sorting.
+
+## Alphabet index {#alphabet-index}
+
+Build a contact list or glossary with fixed Arabic and Latin sections. The three standalone functions are Vue-free. Import all four explicitly in Nuxt. See [Alphabet indexes](/guide/alphabet-index) for a complete Vue example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `alphabetLetters` | `(order?: AlphabetOrder) => string[]` | Always returns all 28 Arabic letters (hijai by default, or eastern abjadi), then `A`–`Z`, then `#`, independent of the data. |
+| `getInitial` | `(text: string, options?: InitialOptions) => string` | Returns the normalized section label. Empty or unsupported initials, including digits and symbols, go to `#`. |
+| `groupByInitial` | `<T>(items: readonly T[], options?: AlphabetIndexOptions<T>) => AlphabetSection<T>[]` | Returns only nonempty sections without mutating the input. Inside each section, original labels are stably sorted using [locale-aware sorting](#locale-aware-sorting). Strings can be passed as-is; use `key` for object labels. |
+| `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Accepts an array, ref, or getter and an options object (which can be reactive). Computed `sections` lists the nonempty sections; computed `letters` lists every jump label and marks each nonempty section as `enabled`. |
+
+`getInitial` normalizes decomposed Unicode and compatibility forms and ignores tashkeel, tatweel, and leading whitespace. It maps `آ`, `أ`, `إ`, `ٱ`, `ٲ`, `ٳ`, `ٵ`, and `ء` to `ا`; `ؤ` to `و`; `ئ` and `ى` to `ي`; and `ة` to `ه`. It maps Latin initials to uppercase `A`–`Z` where possible (`É` becomes `E`). Western, Arabic-Indic, and Persian digits all go to `#` when initial.
+
+`stripArticle` defaults to `false` to preserve names and the written form. Set it to `true` to ignore a single leading `ال` or `ٱل` followed by an Arabic letter, whether sun or moon. This changes only the section assignment, not the label or collation key. It neither recognizes proper names nor infers roots. `order` changes the section sequence, while `locale` (default `'en'`) controls sorting within sections.
+
+`scrollTo(letter)` does nothing unless you pass a `sectionElement` callback that returns the target element.
+
+The callback runs only in the browser, when you call `scrollTo(letter)`. The target is scrolled into view using the native defaults (`block: 'start'`, `inline: 'nearest'`). There is no DOM access during setup or SSR.
+
+```ts
+export type AlphabetOrder = 'hijai' | 'abjadi'
+
+export interface InitialOptions {
+  stripArticle?: boolean
+}
+
+export interface AlphabetIndexOptions<T> extends InitialOptions {
+  key?: (item: T) => string
+  locale?: string | string[]
+  order?: AlphabetOrder
+}
+
+export interface AlphabetSection<T> {
+  letter: string
+  items: T[]
+}
+
+export interface UseAlphabetIndexOptions<T> extends AlphabetIndexOptions<T> {
+  sectionElement?: (letter: string) => Element | null | undefined
+}
+
+export interface AlphabetJumpLetter {
+  letter: string
+  enabled: boolean
+}
+
+export interface UseAlphabetIndexReturn<T> {
+  sections: ComputedRef<AlphabetSection<T>[]>
+  letters: ComputedRef<AlphabetJumpLetter[]>
+  scrollTo: (letter: string) => void
+}
+```
 
 ## Truncation {#truncate-text}
 

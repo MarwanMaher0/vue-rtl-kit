@@ -55,6 +55,8 @@ const CASES = [
   { spec: 'formatNumber', forbidComponents: true, forbidCollation: true },
   { spec: 'compareText', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'sortByLocale', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'groupByInitial', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true },
+  { spec: 'useAlphabetIndex', maxGzip: 1.5 * 1024 - 1, forbidComponents: true },
   { spec: 'validateIban', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useIban', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'formatAddress', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

@@ -23,6 +23,8 @@ export type { DirectionState, DirectionStateOptions } from './context'
 
 export { directionScopeKey, rtlInstanceKey } from './keys'
 
+export { useAlphabetIndex } from './composables/useAlphabetIndex'
+export type { AlphabetJumpLetter, UseAlphabetIndexOptions, UseAlphabetIndexReturn } from './composables/useAlphabetIndex'
 export { useAutoDir } from './composables/useAutoDir'
 export { useDirection, useRtl } from './composables/useDirection'
 export { useLogicalStyles } from './composables/useLogicalStyles'
@@ -193,6 +195,9 @@ export type { FormatOrdinalOptions, OrdinalGender, OrdinalStyle } from './ordina
 
 export { compareText, sortByLocale } from './collate'
 export type { CompareOptions } from './collate'
+
+export { alphabetLetters, getInitial, groupByInitial } from './alphaindex'
+export type { AlphabetIndexOptions, AlphabetOrder, AlphabetSection, InitialOptions } from './alphaindex'
 
 export {
   findSearchMatches,

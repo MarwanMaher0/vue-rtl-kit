@@ -33,6 +33,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 
 - [BidiText](https://marwanmaher0.github.io/vue-rtl-kit/guide/bidi-text): Plain-text run isolation and rich-markup limits.
 - [Text helpers](https://marwanmaher0.github.io/vue-rtl-kit/guide/text-helpers): isolate, isolateRuns, splitBidiRuns, direction detection, and locale resolution.
+- [Alphabet indexes](https://marwanmaher0.github.io/vue-rtl-kit/guide/alphabet-index): alphabetLetters, getInitial, groupByInitial, and useAlphabetIndex for mixed Arabic and Latin lists with hijai or eastern abjadi order, stable locale-aware sorting, and a reactive jump bar.
 - [useLogicalStyles](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-logical-styles): JavaScript style conversion and mirrored offsets.
 - [CSS utilities](https://marwanmaher0.github.io/vue-rtl-kit/guide/css-utilities): Optional logical spacing, positioning, borders, text isolation, and icon helpers.
 - [Browser support](https://marwanmaher0.github.io/vue-rtl-kit/guide/browser-support): Support floors, :dir() and scale fallbacks, and toPhysicalStyle targets.
@@ -73,6 +74,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [SSR بدون Nuxt](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/ssr): هيكل Vue SSR يدوي وعرض آمن على الخادم وسمات المستند.
 - [BidiText](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/bidi-text): عزل النص العادي وحدود الوسوم الغنية.
 - [دوال النص](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-helpers): isolate وisolateRuns وsplitBidiRuns وكشف الاتجاه واستنتاج اتجاه اللغة.
+- [الفهرس الهجائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/alphabet-index): تجميع الأسماء العربية واللاتينية بحسب الحرف الأول بالترتيب الهجائي أو الأبجدي المشرقي، وفرزها بحسب اللغة، والتنقّل بين الأقسام عبر useAlphabetIndex.
 - [useLogicalStyles](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-logical-styles): الأنماط المنطقية في JavaScript.
 - [أدوات CSS](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/css-utilities): أدوات تخطيط اختيارية.
 - [دعم المتصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/browser-support): حدود الدعم وبدائل :dir() وscale وأهداف toPhysicalStyle.

@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | [حالة حقل الهوية الوطنية](#national-id) للقراءة فقط (`valid` و`normalized` و`formatted` و`info` و`reason`)، وتتبع تغيّر المصدر والدولة وتعمل عند العرض على الخادم. |
@@ -340,6 +341,59 @@ sortByLocale(['طلب ٢', '', 'طلب ١٠'], { locale: ['ar-EG', 'ar', 'en'], 
 ```
 
 راجع [دوال النص](/ar/guide/text-helpers#locale-aware-sorting) لأمثلة على مفاتيح الكائنات، و[useFormat](/ar/guide/use-format#locale-aware-sorting) لإعادة الفرز عند تغيير اللغة.
+
+## الفهرس الهجائي {#alphabet-index}
+
+أنشئ دليل جهات اتصال أو مسردًا بأقسام ثابتة للحروف العربية واللاتينية. تعمل الدوال المستقلة الثلاث دون Vue. في Nuxt، استورد الدوال الأربع صراحةً. راجع [دليل الفهرس الهجائي](/ar/guide/alphabet-index) للاطلاع على مثال كامل في Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `alphabetLetters` | `(order?: AlphabetOrder) => string[]` | تعيد الحروف العربية الثمانية والعشرين بالترتيب الهجائي افتراضيًا أو بالترتيب الأبجدي المشرقي، ثم الحروف من `A` إلى `Z`، ثم `#`، أيًّا كانت البيانات. |
+| `getInitial` | `(text: string, options?: InitialOptions) => string` | تعيد حرف القسم بعد التطبيع. وتُصنّف النصوص الفارغة أو التي تبدأ برقم أو رمز أو حرف غير مدعوم تحت `#`. |
+| `groupByInitial` | `<T>(items: readonly T[], options?: AlphabetIndexOptions<T>) => AlphabetSection<T>[]` | تعيد الأقسام غير الفارغة فقط دون تعديل المصفوفة الأصلية. وتطبّق [الفرز حسب اللغة](#locale-aware-sorting) على النصوص الأصلية داخل كل قسم، مع إبقاء العناصر ذات المفاتيح المتساوية بترتيبها الأصلي. مرّر السلاسل مباشرةً أو استخدم `key` لاختيار النص من كل كائن. |
+| `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | تقبل مصفوفةً أو مرجعًا أو دالة تعيد المصفوفة، وتقبل الخيارات في كائن يمكن أن يكون تفاعليًا. يسرد المرجع المحسوب `sections` الأقسام غير الفارغة، ويسرد `letters` جميع رموز التنقّل مع تفعيل `enabled` لكل قسم غير فارغ. |
+
+تطبّع `getInitial` صور Unicode المفكّكة وأشكال التوافق، وتتجاهل التشكيل والتطويل والمسافات البيضاء في أول النص. وتُوحِّد `آ` و`أ` و`إ` و`ٱ` و`ٲ` و`ٳ` و`ٵ` و`ء` في `ا`، وتردّ `ؤ` إلى `و`، و`ئ` و`ى` إلى `ي`، و`ة` إلى `ه`. كما تردّ الحرف اللاتيني إلى ما يقابله من الحروف الكبيرة `A`–`Z` متى أمكن (`É` مثلًا تصبح `E`). ويُصنَّف النص الذي يبدأ برقم غربي أو عربي هندي أو فارسي تحت `#`.
+
+الخيار `stripArticle` معطّل افتراضيًا حتى يُصنَّف الاسم كما كُتب. فعّله لتجاوز `ال` أو `ٱل` مرة واحدة في أول النص إذا تلاها حرف عربي، شمسيًا كان أم قمريًا. يتغيّر القسم وحده، لا النص المعروض ولا مفتاح الفرز. ولا تميّز الدالة أسماء الأعلام أو تستخرج الجذور. يحدّد `order` ترتيب الأقسام، ويحدّد `locale` (افتراضيًا `'en'`) ترتيب العناصر داخل كل قسم.
+
+لا يحدث أي تمرير عند استدعاء `scrollTo(letter)` إلا إذا مرّرت دالة `sectionElement` ضمن الخيارات وأعادت الدالة العنصر المطلوب.
+
+لا تُستدعى دالة البحث إلا في المتصفّح وعند طلب الانتقال، ويظهر العنصر في نطاق العرض وفق إعدادات التمرير الافتراضية للمتصفّح (`block: 'start'` و`inline: 'nearest'`). ولا تُقرأ عناصر DOM أثناء الإعداد أو عند العرض على الخادم.
+
+```ts
+export type AlphabetOrder = 'hijai' | 'abjadi'
+
+export interface InitialOptions {
+  stripArticle?: boolean
+}
+
+export interface AlphabetIndexOptions<T> extends InitialOptions {
+  key?: (item: T) => string
+  locale?: string | string[]
+  order?: AlphabetOrder
+}
+
+export interface AlphabetSection<T> {
+  letter: string
+  items: T[]
+}
+
+export interface UseAlphabetIndexOptions<T> extends AlphabetIndexOptions<T> {
+  sectionElement?: (letter: string) => Element | null | undefined
+}
+
+export interface AlphabetJumpLetter {
+  letter: string
+  enabled: boolean
+}
+
+export interface UseAlphabetIndexReturn<T> {
+  sections: ComputedRef<AlphabetSection<T>[]>
+  letters: ComputedRef<AlphabetJumpLetter[]>
+  scrollTo: (letter: string) => void
+}
+```
 
 ## اختصار النص {#truncate-text}
 

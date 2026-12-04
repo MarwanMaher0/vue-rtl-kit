@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 131.34 kB / ≤ 131.59 kB | 42.88 kB / ≤ 42.98 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 98.09 kB / ≤ 98.34 kB | 37.43 kB / ≤ 37.53 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 133.42 kB / ≤ 133.67 kB | 43.60 kB / ≤ 43.70 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 99.79 kB / ≤ 100.04 kB | 38.14 kB / ≤ 38.24 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -149,6 +149,8 @@ result against the size and dependency limits below:
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
+| `{ groupByInitial }` | 0.95 kB / < 1.50 kB | `vue`, components, directives |
+| `{ useAlphabetIndex }` | 1.12 kB / < 1.50 kB | components, directives |
 | `{ validateIban }` | 0.75 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useIban }` | 0.96 kB / < 1.50 kB | components, directives, collation |
 | `{ formatAddress }` | 1.45 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -300,6 +302,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useAlphabetIndex(items, options?)` | `UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` (jump labels with enabled states), plus `scrollTo(letter)`. Accepts an array, ref, or getter; SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
@@ -827,6 +830,40 @@ The standalone functions default to `locale: 'en'` and must be imported explicit
 Pass a locale tag or an ordered array such as `['ar-EG', 'ar', 'en']` to override it for one call.
 See [Locale-aware sorting](https://marwanmaher0.github.io/vue-rtl-kit/guide/text-helpers#locale-aware-sorting)
 for more examples.
+
+### Alphabet index
+
+Group a mixed Arabic and Latin directory without changing how its names are written:
+
+```ts
+import { alphabetLetters, getInitial, groupByInitial } from 'vue-rtl-kit'
+
+alphabetLetters('abjadi').slice(0, 4) // ['ا', 'ب', 'ج', 'د']
+getInitial('  أَحْمَد') // 'ا'
+getInitial('Élodie') // 'E'
+getInitial('الشَّمْس', { stripArticle: true }) // 'ش'
+groupByInitial(['Élodie', 'أحمد ١٠', 'أحمد ٢', '١٢ لخدمات التوصيل'], { locale: 'ar' })
+// [{ letter: 'ا', items: ['أحمد ٢', 'أحمد ١٠'] }, { letter: 'E', items: ['Élodie'] },
+//  { letter: '#', items: ['١٢ لخدمات التوصيل'] }]
+```
+
+`alphabetLetters(order?)` lists all 28 Arabic letters in hijai order (`'hijai'`, the default) or
+Eastern abjadi order (`'abjadi'`), then `A`–`Z` and `#`, even when there are no entries.
+`getInitial` normalizes Unicode, ignores tashkeel, tatweel, and leading whitespace, and folds
+Arabic letter variants to their section labels. Digits (Western, Arabic-Indic, or Persian), empty
+text, and symbol or unsupported initials go under `#`. By default an initial `ال` or `ٱل` is kept;
+opt into `stripArticle: true` to ignore it once before an Arabic letter. That only changes the
+section, not the label or the sorting key.
+
+`groupByInitial` returns only nonempty sections, with stable locale-aware sorting on the original
+labels inside each section (`locale` defaults to `'en'`; pass `key` to read labels from objects).
+It does not modify the input. `useAlphabetIndex` exposes those sections and the full list of
+jump letters with enabled states. Render empty letters as disabled buttons and isolate mixed-direction
+names with `<bdi>`.
+
+`scrollTo(letter)` does nothing unless you pass a `sectionElement` callback that returns the target element.
+The composable can build the index during SSR without reading the DOM. See the
+[alphabet index guide](./site/guide/alphabet-index.md) ([العربية](./site/ar/guide/alphabet-index.md)) for a complete Vue contact list example.
 
 ### Truncation
 

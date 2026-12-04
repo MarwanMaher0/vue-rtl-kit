@@ -3,14 +3,15 @@
  * The guide pages are executable documentation. This file runs the SSR shell,
  * v-rtl and BidiText examples from `site/guide/ssr.md` through
  * vue/server-renderer and compares the documented server HTML with the real
- * render, and evaluates every `// →` result in `site/guide/text-helpers.md`
- * against the real functions, so a page cannot drift from the implementation.
+ * render, and checks documented `// →` results against the real functions,
+ * so the guides cannot drift from the implementation.
  */
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { compile, createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { getInitial, groupByInitial } from '../src/alphaindex'
 import {
   detectDirection,
   hasRtlCharacters,
@@ -449,6 +450,28 @@ describe('site guide examples', () => {
       country: 'OM',
       reason: 'format',
     })
+  })
+
+  it('keeps the alphabet index guides aligned and matches every documented TypeScript result', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/alphabet-index.md'), readSite('ar/guide/alphabet-index.md')])
+    const anchors = (markdown: string) => [...markdown.matchAll(/^#{1,6} +(.+)$/gm)]
+      .map(match => match[1]!.match(/ \{#([^}]+)\}$/)?.[1])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(anchors(english)).toEqual([undefined, 'section-order', 'initials', 'vue-example'])
+    expect(anchors(arabic)).toEqual(anchors(english))
+
+    const blocks = fencedBlocks(english, 'ts')
+    expect(fencedBlocks(arabic, 'ts')).toEqual(blocks)
+    expect(blocks).toHaveLength(2)
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(block, ['getInitial', 'groupByInitial'], [getInitial, groupByInitial]))
+    }
+
+    expect(results).toHaveLength(8)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
   })
 
   it('keeps the workweek guides aligned and matches their documented examples', async () => {
