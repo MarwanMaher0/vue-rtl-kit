@@ -52,6 +52,8 @@ export { usePrayerTimes } from './composables/usePrayerTimes'
 export type { UsePrayerTimesReturn } from './composables/usePrayerTimes'
 export { useBusinessDays } from './composables/useBusinessDays'
 export type { UseBusinessDaysOptions, UseBusinessDaysReturn } from './composables/useBusinessDays'
+export { useHijriDate } from './composables/useHijriDate'
+export type { UseHijriDateOptions, UseHijriDateReturn } from './composables/useHijriDate'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -154,6 +156,23 @@ export type {
   PluralForms,
   RelativeTimeFormatOptions,
 } from './format'
+
+export {
+  DEFAULT_HIJRI_CALENDAR,
+  formatHijri,
+  fromHijri,
+  HIJRI_CALENDARS,
+  hijriMonthLength,
+  toHijri,
+} from './hijri'
+export type {
+  HijriCalendar,
+  HijriDateInput,
+  HijriFormatOptions,
+  HijriOptions,
+  HijriParts,
+  HijriStyle,
+} from './hijri'
 
 export { formatOrdinal } from './ordinal'
 export type { FormatOrdinalOptions, OrdinalGender, OrdinalStyle } from './ordinal'

@@ -380,7 +380,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

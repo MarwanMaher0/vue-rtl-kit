@@ -27,6 +27,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | [حالة حقل الهوية الوطنية](#national-id) للقراءة فقط (`valid` و`normalized` و`formatted` و`info` و`reason`)، وتتبع تغيّر المصدر والدولة وتعمل عند العرض على الخادم. |
 | `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | مراجع محسوبة تعرض [مواقيت اليوم](#prayer) والصلاة التالية وعدد الثواني المتبقية. لا يبدأ المؤقّت عند العرض على الخادم. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | مرجعان محسوبان (`weekend` و`firstDayOfWeek`) مع دوال [أيام العمل والعطلات الأسبوعية](#workweek) المربوطة تفاعليًا بـ `country` و`weekend` و`holidays` و`timeZone`؛ آمنة مع SSR. |
+| `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | أجزاء [التاريخ الهجري والنص المنسّق](#hijri) تفاعليًا مع التاريخ واللغة النشطة ونظام الأرقام المهيّأ في `createRtl()` (ويفوز الخيار الصريح) وخيارات التقويم والنمط؛ تعيد أجزاء `null` للتاريخ غير الصالح أو خارج النطاق؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
@@ -957,6 +958,67 @@ transliterateDigits('طلب رقم 4821', 'arab')
 تسمّي `formatDisplayName` الرموز بكلمات اللغة نفسها — `العربية` بدل `Arabic` و`مصر` بدل `Egypt` — فتبقى قوائم اختيار اللغات والبلدان مترجمة. الخيار `type` مطلوب؛ ويمرَّر `style` (`'long' | 'short' | 'narrow'`) و`languageDisplay` (`'dialect' | 'standard'`) إلى `Intl.DisplayNames`. تعيد الرموز غير المعروفة الرمز نفسه (`fallback: 'code'`، وهو الافتراضي) أو `''` (`fallback: 'none'`)؛ والرموز غير الصالحة وبيئات التشغيل بلا `Intl.DisplayNames` تعيد البديل نفسه بدل رمي استثناء. وفي بيئات التشغيل الأقدم التي يتجاهل فيها `Intl.DisplayNames` الخيار `fallback: 'none'`، لا يمكن تمييز اسم يساوي رمزه (مثل `second` بالإنجليزية أو `US` مع `style: 'narrow'`) عن رمز غير معروف، فيعيد هو أيضًا `''`. راجع [أسماء العرض](/ar/guide/use-format#display-names).
 
 تقرأ `parseNumber` فاصل المجموعات والفاصلة العشرية وإشارة السالب من `formatToParts()` في `Intl.NumberFormat` بحسب `locale` و`numberingSystem` (الافتراضي `'en'`)، وتخزّنها مؤقتًا لكل وسم لغة. تقبل الأرقام الغربية والعربية الهندية والفارسية، وتتجاهل علامات الاتجاه ومحارف العزل والمسافات، وتقبل `-` أو U+2212 إشارةً للسالب وعلامة `+` في أول النص، وتقسم على 100 عند وجود `%` أو `٪` في آخره. تُقبل فواصل المجموعات بين أرقام الجزء الصحيح فقط. راجع [تحليل الأرقام](/ar/guide/use-format#parsing-numbers) لمعرفة القواعد كاملة.
+
+## التواريخ الهجرية {#hijri}
+
+`toHijri` و`fromHijri` و`hijriMonthLength` و`formatHijri` تحويلات نقية خالية من Vue تعتمد على `Intl.DateTimeFormat`، وتضيف `useHijriDate` مراجع محسوبة تفاعلية. ولا تُضمّن الحزمة أي جدول أشهر هجرية. ويقتصر التقويم الافتراضي `islamic-umalqura` على نطاق 1300 إلى 1600 هـ الذي تتوفر له بيانات ICU منسّقة؛ أما `islamic-civil` و`islamic-tbla` فيعملان من السنة 1 هـ حتى حد `Date` في ECMAScript. راجع [دليل التواريخ الهجرية](/ar/guide/hijri) لمثال التاريخين المتجاورين ونطاق التقاويم.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `toHijri` | `(value: HijriDateInput, options?: HijriOptions) => HijriParts \| null` | تحويل تاريخ ميلادي (`Date` أو طابع زمني أو سلسلة ISO) إلى `{ year, month, day, monthName, weekday }` بالتقويم المطلوب وفق اليوم التقويمي المحلي. تعيد `null` للتاريخ غير الصالح أو السابق للسنة 1 هـ، أو - في `islamic-umalqura` - لسنة هجرية خارج النطاق 1300 إلى 1600 هـ. |
+| `fromHijri` | `(year: number, month: number, day: number, options?: HijriOptions) => Date` | إعادة كائن `Date` الميلادي عند منتصف الليل المحلي. ويجد البحث الثنائي المحدود فوق ناتج `Intl` اليوم المطلوب دون أي جدول. ترمي `RangeError` لليوم 30 في شهر من 29 يومًا، أو لسنة أم القرى خارج النطاق 1300 إلى 1600 هـ، أو لسنة خارج نطاق `Date`. |
+| `hijriMonthLength` | `(year: number, month: number, options?: HijriOptions) => number` | إعادة `29` أو `30` من بيانات التقويم نفسها في `Intl`. وللسنة خارج النطاق 1300 إلى 1600 هـ في `islamic-umalqura` ترمي `RangeError`. |
+| `formatHijri` | `(value: HijriDateInput, options?: HijriFormatOptions) => string` | تنسيق التاريخ بنمط `dateStyle: 'short' \| 'medium' \| 'long' \| 'full'` مع اسم الشهر ولاحقة الحقبة حسب اللغة وأرقام `'latn'` أو `'arab'`. تعيد `''` للتاريخ غير الصالح أو لتاريخ أم القرى خارج النطاق 1300 إلى 1600 هـ. |
+| `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | إعادة المرجعين المحسوبين `parts` و`formatted` تبعًا للتاريخ، ولغة أقرب `<RtlProvider>` أو `createRtl()`، ونظام الأرقام المهيّأ في `createRtl()` (قيمة واحدة أو خريطة لكل لغة؛ ويفوز الخيار الصريح `numberingSystem`)، مع خيارات التقويم والنمط التفاعلية. التاريخ غير الصالح أو خارج النطاق يعطي أجزاء `null` وسلسلة `''`؛ وآمنة مع SSR. |
+| `DEFAULT_HIJRI_CALENDAR` | `'islamic-umalqura'` | التقويم الافتراضي. |
+| `HIJRI_CALENDARS` | `readonly HijriCalendar[]` | `['islamic-umalqura', 'islamic-civil', 'islamic-tbla']`. |
+
+```ts
+export type HijriCalendar = 'islamic-umalqura' | 'islamic-civil' | 'islamic-tbla'
+export type HijriDateInput = Date | number | string
+export type HijriStyle = 'short' | 'medium' | 'long' | 'full'
+
+export interface HijriOptions {
+  calendar?: HijriCalendar // الافتراضي: 'islamic-umalqura'
+}
+
+export interface HijriParts {
+  year: number
+  month: number   // من 1 (محرم) إلى 12 (ذو الحجة)
+  day: number     // من 1 إلى 30
+  monthName: string // بالإنجليزية، مثل 'Ramadan'
+  weekday: string   // بالإنجليزية، مثل 'Monday'
+}
+
+export interface HijriFormatOptions {
+  locale?: string
+  style?: HijriStyle // الافتراضي: 'long'
+  numberingSystem?: NumberingSystem
+  calendar?: HijriCalendar // الافتراضي: 'islamic-umalqura'
+}
+
+export interface UseHijriDateOptions {
+  calendar?: MaybeRefOrGetter<HijriCalendar | undefined>
+  style?: MaybeRefOrGetter<HijriStyle | undefined>
+  numberingSystem?: MaybeRefOrGetter<NumberingSystem | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
+}
+
+export interface UseHijriDateReturn {
+  parts: ComputedRef<HijriParts | null>
+  formatted: ComputedRef<string>
+}
+```
+
+```ts
+import { formatHijri, fromHijri, hijriMonthLength, toHijri } from 'vue-rtl-kit'
+
+toHijri(new Date(2024, 2, 11)) // 1445-09-01، رمضان
+fromHijri(1445, 9, 1) // 11 مارس 2024 عند منتصف الليل المحلي
+fromHijri(1446, 1, 1) // 7 يوليو 2024
+hijriMonthLength(1445, 8) // 29
+formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
+```
 
 ## تنسيق الأعداد الترتيبية {#format-ordinal}
 

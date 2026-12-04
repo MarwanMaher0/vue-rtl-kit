@@ -1105,6 +1105,34 @@ Sources:
 - [أيام العمل والعطلات الأسبوعية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/workweek)
 - [Workweek API](https://marwanmaher0.github.io/vue-rtl-kit/api#workweek)
 
+## Hijri dates
+
+Pure, Vue-free Hijri conversions over `Intl.DateTimeFormat`, plus the reactive `useHijriDate` composable. No Hijri month table, leap rule, or arithmetic approximation is shipped; Umm al-Qura, civil, and tabular data come from the runtime's ICU data. The default `islamic-umalqura` calendar is limited to 1300–1600 AH, the range with curated data; the tabular calendars work from year 1 AH to the ECMAScript `Date` limit.
+
+- `toHijri(value, options?)` accepts a `Date`, timestamp, or ISO string and uses the local calendar day. It returns `{ year, month, day, monthName, weekday }`; `monthName` and `weekday` are English names for stable data. It returns `null` for an invalid date or a date before year 1 AH; for `islamic-umalqura`, a Hijri year outside 1300–1600 AH also returns `null`. Options: `calendar` (`'islamic-umalqura'` default, `'islamic-civil'`, or `'islamic-tbla'`).
+- `fromHijri(year, month, day, options?)` returns the Gregorian `Date` at local midnight. A documented bounded binary search over `Intl` output (about 28 `formatToParts` calls over the ECMAScript `Date` range) finds the day, so no hand-written table is involved. Day 30 in a 29-day month throws `RangeError` naming the real length; an Umm al-Qura year outside 1300–1600 AH and a year outside the representable `Date` range also throw `RangeError`. In a zone whose DST transition skips local midnight, JavaScript returns the first representable instant after the transition.
+- `hijriMonthLength(year, month, options?)` returns `29` or `30` from the same calendar data. For `islamic-umalqura`, a year outside 1300–1600 AH throws `RangeError`.
+- `formatHijri(value, options?)` uses `Intl` `dateStyle` with `short`, `medium`, `long` (default), and `full`, so the month name, order, comma, and `هـ` / `AH` era suffix belong to the locale. `numberingSystem: 'latn'` gives Western digits and `'arab'` Arabic-Indic digits. Invalid dates and Umm al-Qura dates outside 1300–1600 AH return `''`.
+- `useHijriDate(date, options?)` returns `parts` and `formatted` computed refs. It follows the nearest `<RtlProvider>` or `createRtl()` locale, like `useFormat()`, and accepts values, refs, or getters for the date and every option. It also defaults to the numbering system configured in `createRtl()` (a single value or a per-locale map); an explicit `numberingSystem` option wins. Invalid, empty, or out-of-range dates give `null` parts and `''` instead of throwing. It holds only computed refs, touches no DOM, and is SSR-safe.
+- ICU's curated Umm al-Qura data covers 1300–1600 AH. Outside that interval the default Umm al-Qura helpers return `null` / `''` or throw `RangeError` instead of formatting the engine's arithmetic estimate; use `islamic-civil` or `islamic-tbla` outside the range.
+
+```ts
+import { formatHijri, fromHijri, hijriMonthLength, toHijri, useHijriDate } from 'vue-rtl-kit'
+
+toHijri(new Date(2024, 2, 11))
+// { year: 1445, month: 9, day: 1, monthName: 'Ramadan', weekday: 'Monday' }
+fromHijri(1445, 9, 1) // 11 March 2024, local midnight
+fromHijri(1446, 1, 1) // 7 July 2024
+fromHijri(1446, 10, 1) // 30 March 2025
+hijriMonthLength(1445, 8) // 29
+formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
+```
+
+Sources:
+- [Hijri dates](https://marwanmaher0.github.io/vue-rtl-kit/guide/hijri)
+- [التواريخ الهجرية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/hijri)
+- [Hijri API](https://marwanmaher0.github.io/vue-rtl-kit/api#hijri)
+
 ## Locale-aware comparison and sorting
 
 Import compareText and sortByLocale from vue-rtl-kit. The standalone functions are pure, default to locale: 'en', and are not auto-imported in Nuxt. They use a bounded cache of Intl.Collator instances and retain locale-specific letter ordering rather than applying foldSearchText.

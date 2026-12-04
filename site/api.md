@@ -27,6 +27,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useNationalId` | `(source: MaybeRefOrGetter<string \| null \| undefined>, country: MaybeRefOrGetter<C>, options?: MaybeRefOrGetter<FormatNationalIdOptions \| undefined>) => UseNationalIdReturn<C>` | Read-only [national ID field state](#national-id) (`valid`, `normalized`, `formatted`, `info`, `reason`) for a reactive source and country; SSR-safe. |
 | `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | Computed refs for the [prayer timetable](#prayer), next prayer and seconds remaining. No timer during SSR. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
+| `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | Reactive [Hijri parts and localized text](#hijri) following the date, the active locale, the numbering system configured in `createRtl()` (explicit option wins), and the calendar/style options; `null` parts for an invalid or out-of-range date; SSR-safe. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
@@ -957,6 +958,67 @@ transliterateDigits('طلب رقم 4821', 'arab')
 `formatDisplayName` names codes in the locale's own words — `العربية` instead of `Arabic`, `مصر` instead of `Egypt` — so language and country pickers stay localized. `type` is required; `style` (`'long' | 'short' | 'narrow'`) and `languageDisplay` (`'dialect' | 'standard'`) are forwarded to `Intl.DisplayNames`. Unknown codes return the code itself (`fallback: 'code'`, the default) or `''` (`fallback: 'none'`); invalid codes and runtimes without `Intl.DisplayNames` return the same fallback instead of throwing. On older runtimes whose `Intl.DisplayNames` ignores `fallback: 'none'`, a name that equals its code (for example `second` in English or `US` with `style: 'narrow'`) cannot be told apart from an unknown code, so it also returns `''`. See [Display names](/guide/use-format#display-names).
 
 `parseNumber` reads its group separator, decimal separator, and minus sign from `Intl.NumberFormat` `formatToParts()` for `locale` and `numberingSystem` (default `'en'`), cached per locale tag. It accepts Western, Arabic-Indic, and Persian digits, ignores bidi marks, isolates, and spaces, accepts `-` or U+2212 as minus and a leading `+`, and divides by 100 for a trailing `%` or `٪`. Group separators are accepted only between digits of the integer part. See [Parsing numbers](/guide/use-format#parsing-numbers) for the full rules.
+
+## Hijri dates {#hijri}
+
+`toHijri`, `fromHijri`, `hijriMonthLength`, and `formatHijri` are pure, Vue-free conversions over `Intl.DateTimeFormat`; `useHijriDate` adds reactive computed refs. No Hijri month table is shipped. The default `islamic-umalqura` calendar is limited to the 1300 to 1600 AH range that has curated ICU data; `islamic-civil` and `islamic-tbla` work from year 1 AH to the ECMAScript `Date` limit. See the [Hijri dates guide](/guide/hijri) for dual-date examples and the calendar range.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `toHijri` | `(value: HijriDateInput, options?: HijriOptions) => HijriParts \| null` | Convert a Gregorian `Date`, timestamp, or ISO string to `{ year, month, day, monthName, weekday }` in the selected calendar using the local calendar day. Returns `null` for an invalid date, a date before year 1 AH, or - for `islamic-umalqura` - a Hijri year outside 1300 to 1600 AH. |
+| `fromHijri` | `(year: number, month: number, day: number, options?: HijriOptions) => Date` | Return the Gregorian `Date` at local midnight. A bounded binary search over `Intl` output finds the day, so no table is involved. Throws `RangeError` for day 30 in a 29-day month, for an Umm al-Qura year outside 1300 to 1600 AH, or for a year outside the `Date` range. |
+| `hijriMonthLength` | `(year: number, month: number, options?: HijriOptions) => number` | Return `29` or `30`, read from the same `Intl` calendar data. For `islamic-umalqura`, a year outside 1300 to 1600 AH throws `RangeError`. |
+| `formatHijri` | `(value: HijriDateInput, options?: HijriFormatOptions) => string` | Format a date with `dateStyle: 'short' \| 'medium' \| 'long' \| 'full'`, the locale's month name and era suffix, and `'latn'` or `'arab'` digits. Returns `''` for an invalid date or an Umm al-Qura date outside 1300 to 1600 AH. |
+| `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | Return `parts` and `formatted` computed refs following the date, the nearest `<RtlProvider>` or `createRtl()` locale, and the numbering system configured in `createRtl()` (single value or per-locale map; an explicit `numberingSystem` option wins), plus reactive calendar/style options. Invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
+| `DEFAULT_HIJRI_CALENDAR` | `'islamic-umalqura'` | The default calendar. |
+| `HIJRI_CALENDARS` | `readonly HijriCalendar[]` | `['islamic-umalqura', 'islamic-civil', 'islamic-tbla']`. |
+
+```ts
+export type HijriCalendar = 'islamic-umalqura' | 'islamic-civil' | 'islamic-tbla'
+export type HijriDateInput = Date | number | string
+export type HijriStyle = 'short' | 'medium' | 'long' | 'full'
+
+export interface HijriOptions {
+  calendar?: HijriCalendar // Default: 'islamic-umalqura'
+}
+
+export interface HijriParts {
+  year: number
+  month: number   // 1 (Muharram) to 12 (Dhu al-Hijjah)
+  day: number     // 1 to 30
+  monthName: string // English, e.g. 'Ramadan'
+  weekday: string   // English, e.g. 'Monday'
+}
+
+export interface HijriFormatOptions {
+  locale?: string
+  style?: HijriStyle // Default: 'long'
+  numberingSystem?: NumberingSystem
+  calendar?: HijriCalendar // Default: 'islamic-umalqura'
+}
+
+export interface UseHijriDateOptions {
+  calendar?: MaybeRefOrGetter<HijriCalendar | undefined>
+  style?: MaybeRefOrGetter<HijriStyle | undefined>
+  numberingSystem?: MaybeRefOrGetter<NumberingSystem | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
+}
+
+export interface UseHijriDateReturn {
+  parts: ComputedRef<HijriParts | null>
+  formatted: ComputedRef<string>
+}
+```
+
+```ts
+import { formatHijri, fromHijri, hijriMonthLength, toHijri } from 'vue-rtl-kit'
+
+toHijri(new Date(2024, 2, 11)) // 1445-09-01, Ramadan
+fromHijri(1445, 9, 1) // 11 March 2024, local midnight
+fromHijri(1446, 1, 1) // 7 July 2024
+hijriMonthLength(1445, 8) // 29
+formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
+```
 
 ## Ordinal formatting {#format-ordinal}
 

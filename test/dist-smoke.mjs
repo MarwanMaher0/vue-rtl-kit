@@ -26,6 +26,7 @@ function check(label, api) {
     'numberToArabicWords', 'amountToArabicWords', 'useArabicWords',
     'formatAddress', 'formatAddressText', 'parseSaudiShortAddress', 'validatePostalCode', 'useAddress',
     'getWeekend', 'getFirstDayOfWeek', 'isWeekend', 'isBusinessDay', 'addBusinessDays', 'businessDaysBetween', 'nextBusinessDay', 'previousBusinessDay', 'useBusinessDays',
+    'toHijri', 'fromHijri', 'hijriMonthLength', 'formatHijri', 'useHijriDate',
   ]) {
     assert.equal(typeof api[name], name === 'BidiText' || name === 'RtlProvider' || name === 'vRtl' ? 'object' : 'function', `${label}: missing export ${name}`)
   }
@@ -70,6 +71,14 @@ function check(label, api) {
   assert.deepEqual(api.getWeekend('AE'), [6, 0], `${label}: getWeekend AE`)
   assert.equal(api.getFirstDayOfWeek('EG'), 6, `${label}: getFirstDayOfWeek EG`)
   assert.equal(api.addBusinessDays('2026-04-09T09:00:00Z', 1, { country: 'SA', timeZone: 'UTC' }).toISOString(), '2026-04-12T09:00:00.000Z', `${label}: addBusinessDays SA`)
+  assert.deepEqual(
+    api.toHijri(new Date(2024, 2, 11)),
+    { year: 1445, month: 9, day: 1, monthName: 'Ramadan', weekday: 'Monday' },
+    `${label}: toHijri`,
+  )
+  assert.equal(api.fromHijri(1445, 9, 1).getDate(), 11, `${label}: fromHijri`)
+  assert.equal(api.hijriMonthLength(1445, 8), 29, `${label}: hijriMonthLength`)
+  assert.ok(api.formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }).includes('رمضان'), `${label}: formatHijri`)
 
   const rtl = api.createRtl({ locales: { en: 'ltr', ar: 'rtl' }, defaultLocale: 'ar' })
   assert.deepEqual(rtl.htmlAttrs(), { dir: 'rtl', lang: 'ar' }, `${label}: htmlAttrs`)

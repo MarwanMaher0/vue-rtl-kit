@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 120.77 kB / ≤ 121.02 kB | 39.61 kB / ≤ 39.71 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 89.94 kB / ≤ 90.19 kB | 34.60 kB / ≤ 34.70 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 126.81 kB / ≤ 127.06 kB | 41.31 kB / ≤ 41.41 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 94.74 kB / ≤ 94.99 kB | 36.04 kB / ≤ 36.14 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }` or `{ useLayoutFix }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }` or `{ useHijriDate }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -162,6 +162,8 @@ result against the size and dependency limits below:
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ addBusinessDays }` | 1.08 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
+| `{ toHijri }` | 0.64 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useHijriDate }` | 1.33 kB / < 1.50 kB | components, directives, collation |
 | `{ computePrayerTimes }` | 1.21 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ usePrayerTimes }` | 1.60 kB / < 2.00 kB | components, directives, collation |
 
@@ -301,6 +303,7 @@ excluded from `ModuleOptions`.
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
+| `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
@@ -1314,6 +1317,49 @@ days in `options.timeZone` (defaulting to the runtime zone) so DST and midnight 
 shift days, return new `Date` instances without mutating inputs, and throw `RangeError` on invalid
 inputs. Both `{ addBusinessDays }` and `{ useBusinessDays }` tree-shake under 1.5 kB gzip. See the
 [Workweek and business days guide](./site/guide/workweek.md) ([العربية](./site/ar/guide/workweek.md)).
+
+### Hijri dates
+
+Arabic receipts, contracts, and hotel bookings often print the Hijri date next to the Gregorian
+one. `toHijri`, `fromHijri`, `hijriMonthLength`, and `formatHijri` are pure, Vue-free helpers that
+read `islamic-umalqura` (the default), `islamic-civil`, or `islamic-tbla` from
+`Intl.DateTimeFormat`; there is no hand-written Hijri month table in the package.
+`useHijriDate(date, options?)` exposes `parts` and `formatted` computed refs that follow the date,
+the active locale, and reactive calendar/style/numbering options. Like `useFormat()`, it takes the
+numbering system configured in `createRtl()` (a single value or a per-locale map) as its default,
+and an explicit `numberingSystem` option wins.
+
+```ts
+import { formatHijri, fromHijri, hijriMonthLength, toHijri } from 'vue-rtl-kit'
+
+toHijri(new Date(2024, 2, 11))
+// { year: 1445, month: 9, day: 1, monthName: 'Ramadan', weekday: 'Monday' }
+
+fromHijri(1445, 9, 1) // 11 March 2024, local midnight
+fromHijri(1446, 1, 1) // 7 July 2024
+fromHijri(1446, 10, 1) // 30 March 2025
+
+hijriMonthLength(1445, 8) // 29 (Sha'ban 1445)
+fromHijri(1445, 8, 30) // RangeError: that month has 29 days
+
+formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
+formatHijri(new Date(2024, 2, 11), { locale: 'en', numberingSystem: 'latn', style: 'full' })
+// 'Monday, Ramadan 1, 1445 AH'
+```
+
+`toHijri` uses the local calendar day and returns `null` for an invalid date or a date before year
+1 AH. The default `islamic-umalqura` calendar is limited to **1300 to 1600 AH**, the years with
+curated ICU data: outside that range `toHijri` returns `null` and `formatHijri` returns `''`
+instead of presenting ICU's arithmetic estimate, while `fromHijri` and `hijriMonthLength` throw a
+`RangeError` naming the range. `islamic-civil` and `islamic-tbla` work from year 1 AH to the
+ECMAScript `Date` maximum. `fromHijri` returns local midnight and finds the day with a documented
+bounded binary search over `Intl` output (at most 28 formatting calls), so a day that does not
+exist - 30 in a 29-day month - throws a `RangeError` naming the real length. `formatHijri` uses
+`Intl`'s `short`, `medium`, `long`, and `full` styles, keeps the `هـ` / `AH` era suffix, and
+accepts `'latn'` or `'arab'` digits. The composable returns `null` parts and `''` instead of
+throwing for invalid or out-of-range dates, has no DOM access, and renders identically on the
+server. Both `{ toHijri }` and `{ useHijriDate }` tree-shake under 1.5 kB gzip. See the
+[Hijri dates guide](./site/guide/hijri.md) ([العربية](./site/ar/guide/hijri.md)).
 
 ### ZATCA QR codes
 
