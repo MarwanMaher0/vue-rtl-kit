@@ -60,6 +60,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Localized number input: Arabic digits, separators, and useNumberInput', 'Accept Western, Arabic-Indic, and Persian digits with Arabic decimal and thousands separators, format while typing without caret jumps, clamp min/max on blur, and isolate LTR numbers inside RTL inputs.'],
     ar: ['إدخال الأرقام الموطّنة: الأرقام العربية والفواصل وuseNumberInput', 'اقبل الأرقام الغربية والعربية الهندية والفارسية والفاصلتين العربيتين، ونسّق أثناء الكتابة دون قفز المؤشر، واحصر القيمة بين الحدين عند فقدان التركيز مع عزل العدد داخل حقول RTL.'],
   },
+  'guide/plural': {
+    en: ['Plural counts: Arabic nouns that agree with the number', 'Pick the six CLDR Arabic plural categories, fill {n} with isolated locale-formatted digits, and keep cart labels grammatical with formatCount and usePluralize.'],
+    ar: ['صيغ الجمع: أسماء عربية تطابق العدد', 'اختر فئات الجمع الست وفق CLDR، واملأ {n} بأرقام محلية معزولة، وأبقِ تسميات السلة سليمة عبر formatCount وusePluralize.'],
+  },
   'guide/format-ordinal': {
     en: ['formatOrdinal: Arabic ranks, steps, and floors', 'Spell out Arabic ordinals for ranks, steps, and floors, or use localized digits with formatOrdinal.'],
     ar: ['تنسيق الأعداد الترتيبية عبر formatOrdinal', 'نسّق الأعداد الترتيبية للمراتب والخطوات والطوابق بالحروف العربية أو بالأرقام المحلية باستخدام formatOrdinal.'],

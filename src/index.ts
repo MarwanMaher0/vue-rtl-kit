@@ -63,6 +63,8 @@ export type {
   UseNumberInputOptions,
   UseNumberInputReturn,
 } from './composables/useNumberInput'
+export { usePluralize } from './composables/usePluralize'
+export type { UsePluralizeReturn } from './composables/usePluralize'
 
 export { BidiText, RtlProvider } from './components'
 
@@ -189,6 +191,8 @@ export type {
   NormalizeNumericInputOptions,
   NormalizedNumericInput,
 } from './numberinput'
+export { formatCount, pickForm, pluralCategory } from './plural'
+export type { CountForms, FormatCountOptions, PluralCategory } from './plural'
 
 export { formatOrdinal } from './ordinal'
 export type { FormatOrdinalOptions, OrdinalGender, OrdinalStyle } from './ordinal'

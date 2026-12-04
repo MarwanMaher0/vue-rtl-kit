@@ -34,6 +34,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
+| `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -1132,6 +1133,42 @@ fromHijri(1446, 1, 1) // 7 يوليو 2024
 hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
 ```
+
+## صيغ الجمع {#plural-counts}
+
+رسائل أعداد نقية دون أي استيراد من Vue مبنية على `Intl.PluralRules`. تختار الصيغة وفق فئة CLDR وتملأ العنصر `{n}` بناتج `formatNumber()` وتعزل ذلك العدد كي يحتفظ بموضعه داخل النص العربي. راجع [دليل صيغ الجمع](/ar/guide/plural) لمثال سلة كامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `pluralCategory` | `(n: number, locale?: string) => PluralCategory` | فئة CLDR. تستخدم `Math.abs(n)`، فالعدد `-3` من فئة `few` في العربية مثل `3`؛ وتعيد `NaN` و`Infinity` وغير الأعداد `'other'` دون رمي استثناء. |
+| `pickForm` | `(n: number, forms: PluralForms, locale?: string) => string` | الصيغة المختارة مع بقاء `{n}`. وتعود الفئة الناقصة إلى `forms.other`؛ وتعيد `forms.other` الفارغة `''`. |
+| `formatCount` | `(n: number, forms: PluralForms, options?: FormatCountOptions) => string` | الصيغة المختارة مع استبدال كل `{n}` بناتج `formatNumber(n, options)`. العزل مفعّل افتراضيًا؛ ويحوّل `type: 'ordinal'` القواعد إلى الترتيبية. وتستخدم الأعداد غير الصالحة `other` والقيمة الخام دون رمي استثناء. |
+| `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة قابلة للاستدعاء من `formatCount` المربوط مع `pickForm` ومساعد `form` محسوب و`numberingSystem` المربوط. ويقبل `forms` قيمة أو مرجعًا أو دالة جالبة. تتبع لغة أقرب نطاق ونظام أرقام الجذر، وآمنة مع SSR. |
+
+```ts
+import { formatCount, pickForm, pluralCategory } from 'vue-rtl-kit'
+
+const files = {
+  zero: 'لا ملفات',
+  one: 'ملف واحد',
+  two: 'ملفان',
+  few: '{n} ملفات',
+  many: '{n} ملفًا',
+  other: '{n} ملف',
+}
+
+pluralCategory(0, 'ar') // 'zero'
+pluralCategory(3, 'ar') // 'few'
+pluralCategory(11, 'ar') // 'many'
+pluralCategory(100, 'ar') // 'other'
+pickForm(2, files, 'ar') // 'ملفان'
+formatCount(11, files, { locale: 'ar-EG' }) // '\u2068١١\u2069 ملفًا'
+formatCount(3, files, { locale: 'ar', numberingSystem: 'latn', isolate: false }) // '3 ملفات'
+formatCount(1, { one: '{n} day', other: '{n} days' }, { locale: 'en' }) // '\u20681\u2069 day'
+formatCount(NaN, { other: '{n} items' }) // 'NaN items'
+```
+
+كائن `forms` مفهرس بالفئات `zero` و`one` و`two` و`few` و`many` و`other`، والصيغة الوحيدة المطلوبة هي `other`. وتستخدم العربية الفئات الست جميعها: `0` فئتها `zero`، و`1` فئتها `one`، و`2` فئتها `two`، و`3`–`10` (و`103`–`110`) فئتها `few`، و`11`–`99` (و`111`–`199`) فئتها `many`، و`100` و`101` و`102` والكسور وبقية الأعداد فئتها `other`. وأي فئة بلا صيغة تعود إلى `other`. وتقبل `formatCount` الخيارات المشتركة `locale` و`numberingSystem` و`isolate` وخيارات `Intl.NumberFormatOptions`، مع `type: 'cardinal' | 'ordinal'`؛ ويدعم `numberingSystem` القيم `'latn'` و`'arab'` و`'arabext'` وسائر معرّفات CLDR. ويُعزل العدد الموضوع افتراضيًا (FSI ... PDI)؛ مرّر `isolate: false` لإلغاء ذلك أو اتجاهًا لاختيار LRI/RLI.
 
 ## تنسيق الأعداد الترتيبية {#format-ordinal}
 

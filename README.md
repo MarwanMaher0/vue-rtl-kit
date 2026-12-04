@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 133.42 kB / ≤ 133.67 kB | 43.60 kB / ≤ 43.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 99.79 kB / ≤ 100.04 kB | 38.14 kB / ≤ 38.24 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 136.08 kB / ≤ 136.33 kB | 44.22 kB / ≤ 44.32 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 101.83 kB / ≤ 102.08 kB | 38.71 kB / ≤ 38.81 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }` or `{ useHijriDate }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }` or `{ usePluralize }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -134,6 +134,8 @@ result against the size and dependency limits below:
 | `{ useRomanize }` | 1.82 kB / ≤ 2.00 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
+| `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
+| `{ usePluralize }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
 | `{ formatOrdinal }` | 1.04 kB / < 2.00 kB | `vue` |
 | `{ formatDisplayName }` | 0.65 kB / ≤ 2.00 kB | `vue` |
@@ -315,6 +317,7 @@ excluded from `ModuleOptions`.
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 
 ### Components
 
@@ -578,6 +581,7 @@ Vue components, use `useInlineScroll(target)`.
 
 ```ts
 import {
+  formatCount,
   formatCurrency,
   formatDate,
   formatDisplayName,
@@ -586,6 +590,8 @@ import {
   formatPlural,
   formatRelativeTime,
   parseNumber,
+  pickForm,
+  pluralCategory,
 } from 'vue-rtl-kit'
 
 formatNumber(1234.5, { locale: 'ar-EG' })                            // '١٬٢٣٤٫٥'
@@ -609,6 +615,12 @@ formatPlural(11, files, { locale: 'ar' })                            // '11 مل
 formatPlural(3, files, { locale: 'ar-EG' })                          // '٣ ملفات'
 formatPlural(2, { one: '{count} day', other: '{count} days' })       // '2 days'
 formatPlural(3, { few: '{count}rd', other: '{count}th' }, { type: 'ordinal' }) // '3rd'
+
+pluralCategory(11, 'ar')                                             // 'many'
+pickForm(11, files, 'ar')                                            // '{n} ملفًا'
+formatCount(11, files, { locale: 'ar-EG' })                          // '\u2068١١\u2069 ملفًا'
+formatCount(3, files, { locale: 'ar', numberingSystem: 'latn', isolate: false }) // '3 ملفات'
+formatCount(NaN, { other: '{n} items' })                             // 'NaN items'
 
 parseNumber('١٬٢٣٤٫٥', { locale: 'ar-EG' })                          // 1234.5
 parseNumber('1.234,5', { locale: 'de' })                             // 1234.5
@@ -733,6 +745,61 @@ const { inputRef, inputProps } = useNumberInput(price, {
 Both `{ normalizeNumericInput }` and `{ useNumberInput }` tree-shake under 1.5 kB gzip. See the
 [Localized number input guide](./site/guide/number-input.md) ([العربية](./site/ar/guide/number-input.md))
 for the caret algorithm, paste rules, and full API.
+
+### Plural counts
+
+`formatPlural()` is the original `{count}` helper. When the number is placed into a sentence with a different placeholder, or when only the form is needed, use the dedicated module: `pluralCategory(n, locale)`, `pickForm(n, forms, locale)`, `formatCount(n, forms, options)` and `usePluralize(forms)`.
+
+`pluralCategory()` wraps `Intl.PluralRules` and returns the CLDR category. Arabic uses all six: `0` `zero`, `1` `one`, `2` `two`, `3`–`10` `few`, `11`–`99` `many`, `100` `other`; `103` returns to `few` and `111` to `many` because the rule reads the last two digits. The sign is ignored for the category (`-3` is `few`) and kept in the number.
+
+`formatCount()` selects the form and replaces every `{n}` with `formatNumber(n, options)`. The number defaults to a first-strong isolate so it keeps its place in a `dir="rtl"` paragraph; pass `isolate: false` to turn that off. `locale`, `numberingSystem` (`'latn'`, `'arab'`, `'arabext'`, …) and the other `Intl.NumberFormatOptions` work as they do elsewhere. Fractions follow CLDR — Arabic fractions are `other`. A missing category falls back to `forms.other`; an empty `forms.other` returns `''`. Bad input never throws: `NaN`, `Infinity` and non-numbers use `other` and the raw value.
+
+```ts
+import { formatCount, pickForm, pluralCategory } from 'vue-rtl-kit'
+
+const cartItems = {
+  zero: 'لا عناصر',
+  one: 'عنصر واحد',
+  two: 'عنصران',
+  few: '{n} عناصر',
+  many: '{n} عنصرًا',
+  other: '{n} عنصر',
+}
+
+pluralCategory(3, 'ar')                                       // 'few'
+pickForm(11, cartItems, 'ar')                                 // '{n} عنصرًا'
+formatCount(11, cartItems, { locale: 'ar-EG' })               // '\u2068١١\u2069 عنصرًا'
+formatCount(1000, cartItems, { locale: 'ar-EG', numberingSystem: 'arabext', isolate: false }) // '۱٬۰۰۰ عنصر'
+formatCount(-3, cartItems, { locale: 'ar', numberingSystem: 'latn', isolate: false }) // '\u200E-3 عناصر'
+formatCount(1.5, cartItems, { locale: 'ar', numberingSystem: 'latn', isolate: false }) // '1.5 عنصر'
+```
+
+`usePluralize(forms)` binds the same helpers to the nearest `<RtlProvider>` (or the root store) locale and to the numbering system configured in `createRtl()`. It returns a callable function plus `pickForm`, a computed `form` helper and the bound `numberingSystem`:
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { usePluralize } from 'vue-rtl-kit'
+
+const items = ref(11)
+const itemForms = {
+  zero: 'لا عناصر',
+  one: 'عنصر واحد',
+  two: 'عنصران',
+  few: '{n} عناصر',
+  many: '{n} عنصرًا',
+  other: '{n} عنصر',
+}
+const pluralize = usePluralize(itemForms)
+const cartLabel = computed(() => pluralize(items.value))
+</script>
+
+<template>
+  <p dir="rtl" lang="ar">{{ cartLabel }} في السلة</p>
+</template>
+```
+
+With `createRtl({ defaultLocale: 'ar-EG', numberingSystem: 'arab' })` the cart reads `١١ عنصرًا في السلة`; `setLocale('en')` changes the category and digits. The composable holds only computed refs and closures, with no DOM access, watchers or lifecycle hooks. Both `{ formatCount }` and `{ usePluralize }` tree-shake under 1.5 kB gzip. See the [plural counts guide](./site/guide/plural.md) ([العربية](./site/ar/guide/plural.md)).
 
 ### Locale helpers
 

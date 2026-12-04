@@ -34,6 +34,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -1132,6 +1133,42 @@ fromHijri(1446, 1, 1) // 7 July 2024
 hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
 ```
+
+## Plural counts {#plural-counts}
+
+Pure, Vue-free count messages over `Intl.PluralRules`. They pick a form by CLDR category, fill its `{n}` placeholder with `formatNumber()` output, and isolate that number so it keeps its place in RTL text. See the [plural counts guide](/guide/plural) for a cart example.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `pluralCategory` | `(n: number, locale?: string) => PluralCategory` | The CLDR category. Uses `Math.abs(n)`, so `-3` is `few` in Arabic like `3`; `NaN`, `Infinity` and non-numbers return `'other'` without throwing. |
+| `pickForm` | `(n: number, forms: PluralForms, locale?: string) => string` | The selected form with `{n}` left in place. A missing category falls back to `forms.other`; an empty `forms.other` returns `''`. |
+| `formatCount` | `(n: number, forms: PluralForms, options?: FormatCountOptions) => string` | The selected form with every `{n}` replaced by `formatNumber(n, options)`. Isolation defaults to `true`; `type: 'ordinal'` switches the rules. Bad counts use `other` and the raw value, without throwing. |
+| `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A callable bound `formatCount` plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. `forms` accepts a value, ref or getter. Follows the nearest provider locale and the root numbering system; SSR-safe. |
+
+```ts
+import { formatCount, pickForm, pluralCategory } from 'vue-rtl-kit'
+
+const files = {
+  zero: 'لا ملفات',
+  one: 'ملف واحد',
+  two: 'ملفان',
+  few: '{n} ملفات',
+  many: '{n} ملفًا',
+  other: '{n} ملف',
+}
+
+pluralCategory(0, 'ar') // 'zero'
+pluralCategory(3, 'ar') // 'few'
+pluralCategory(11, 'ar') // 'many'
+pluralCategory(100, 'ar') // 'other'
+pickForm(2, files, 'ar') // 'ملفان'
+formatCount(11, files, { locale: 'ar-EG' }) // '\u2068١١\u2069 ملفًا'
+formatCount(3, files, { locale: 'ar', numberingSystem: 'latn', isolate: false }) // '3 ملفات'
+formatCount(1, { one: '{n} day', other: '{n} days' }, { locale: 'en' }) // '\u20681\u2069 day'
+formatCount(NaN, { other: '{n} items' }) // 'NaN items'
+```
+
+The `forms` object is keyed by `zero`, `one`, `two`, `few`, `many` and `other`; only `other` is required. Arabic uses all six: `0` is `zero`, `1` `one`, `2` `two`, `3`–`10` (and `103`–`110`) `few`, `11`–`99` (and `111`–`199`) `many`, and `100`, `101`, `102`, fractions and the rest `other`. A category without a form falls back to `other`. `formatCount` accepts the shared `locale`, `numberingSystem`, `isolate` and `Intl.NumberFormatOptions`, plus `type: 'cardinal' | 'ordinal'`; `numberingSystem` supports `'latn'`, `'arab'`, `'arabext'` and the other CLDR identifiers. The placed number is isolated by default (FSI ... PDI); pass `isolate: false` to disable it or a direction to choose LRI/RLI.
 
 ## Ordinal formatting {#format-ordinal}
 
