@@ -132,6 +132,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Vehicle plates: Saudi and Egyptian normalization, bidi display, and usePlateInput', 'Normalize Saudi and Egyptian vehicle plates across Arabic and Latin letters, Arabic-Indic and Persian digits, and either group order, format with bidi isolates, compare across scripts, and bind Vue inputs with usePlateInput without moving the caret.'],
     ar: ['لوحات المركبات: تطبيع اللوحات السعودية والمصرية وعرضها المعزول عبر usePlateInput', 'طبّع لوحات المركبات السعودية والمصرية عبر الحروف العربية واللاتينية والأرقام الهندية والفارسية بأي ترتيب، ونسّقها معزولة الاتجاه، وقارنها عبر الخطوط، واربطها بحقول Vue عبر usePlateInput دون تحريك المؤشر.'],
   },
+  'guide/csv-import': {
+    en: ['CSV import from Arabic spreadsheets: Windows-1256, delimiters, headers, and useCsvImport', 'Import CSV files saved by Arabic Excel: decode Windows-1256, UTF-8 and UTF-16, sniff the comma, semicolon, tab or Arabic comma, match Arabic and English headers through tashkeel and alef forms, read Arabic-Indic numbers, and preview rows with useCsvImport.'],
+    ar: ['استيراد CSV من جداول البيانات العربية: Windows-1256 والفواصل والعناوين وuseCsvImport', 'استورد ملفات CSV التي يحفظها Excel العربي: فك ترميز Windows-1256 و UTF-8 و UTF-16، واستنتج الفاصل بين الفاصلة والفاصلة المنقوطة وعلامة الجدولة والفاصلة العربية، وطابق العناوين العربية والإنجليزية مع اختلاف التشكيل وأشكال الألف، واقرأ الأرقام العربية الهندية، وعاين الصفوف عبر useCsvImport.'],
+  },
   'guide/prayer': {
     en: ['Prayer times and Qibla for a mosque timetable', 'Calculate the five prayer times and sunrise, choose twilight and Asr rules, and show the next prayer with a live Vue countdown in the mosque’s time zone.'],
     ar: ['مواقيت الصلاة واتجاه القبلة للمسجد', 'احسب مواقيت الصلوات الخمس والشروق، واختر طريقة حساب الشفق والعصر، واعرض الوقت المتبقي للصلاة التالية بتوقيت المسجد في مكوّن Vue.'],

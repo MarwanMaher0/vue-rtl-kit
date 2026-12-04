@@ -34,6 +34,8 @@ import { useInitials } from '../src/composables/useInitials'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
 import { formatPlate, isSamePlate, normalizePlate } from '../src/plates'
+import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from '../src/csvimport'
+import { useCsvImport } from '../src/composables/useCsvImport'
 import {
   addBusinessDays,
   businessDaysBetween,
@@ -412,7 +414,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -578,6 +580,62 @@ describe('site guide examples', () => {
       const la = laCell!.replace(/`/g, '')
       expect(normalizePlate(`${ar} 1`, { country: 'EG' })).toMatchObject({ ok: true, letters: ar, latinLetters: la })
       expect(normalizePlate(`${la} 1`, { country: 'EG' })).toMatchObject({ ok: true, letters: ar, latinLetters: la })
+    }
+  })
+
+  it('matches every documented CSV import result and header normalization row', async () => {
+    const markdown = await readSite('guide/csv-import.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['decodeCsvBytes', 'parseArabicCsv', 'matchHeaders', 'toNumber', 'useCsvImport'],
+          [decodeCsvBytes, parseArabicCsv, matchHeaders, toNumber, useCsvImport],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(8)
+    expect(results).toHaveLength(58)
+    for (const name of ['decodeCsvBytes(', 'parseArabicCsv(', 'matchHeaders(', 'toNumber(', 'csv.']) {
+      expect(results.some(result => result.expression.startsWith(name)), name).toBe(true)
+    }
+    // Every encoding, every delimiter and every error code has an example.
+    for (const encoding of ['utf-8', 'utf-16le', 'utf-16be', 'windows-1256']) {
+      expect(results.some(result => (result.expected as { encoding?: string })?.encoding === encoding), encoding).toBe(true)
+    }
+    const delimiters = results.map(result => result.expected).concat(results.map(result => (result.expected as { delimiter?: string })?.delimiter))
+    for (const delimiter of [',', ';', '\t']) expect(delimiters, delimiter).toContain(delimiter)
+    for (const code of ['empty', 'too-many-fields', 'unclosed-quote', 'invalid-quote', 'required', 'invalid']) {
+      expect(results.some(result => JSON.stringify(result.expected).includes(`"code":"${code}"`)), code).toBe(true)
+    }
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+
+    // The normalization table: each header in the file column matches the schema name next to it.
+    const [normalization] = tables(section(markdown, 'Match headers to your columns'))
+    const arabic = tables(section(await readSite('ar/guide/csv-import.md'), 'مطابقة العناوين مع أعمدتك'))[0]!
+    expect(normalization).toHaveLength(13)
+    expect(arabic.map(row => row.slice(1))).toEqual(normalization!.map(row => row.slice(1)))
+    for (const [difference, headerCell, nameCell] of normalization!) {
+      const header = headerCell!.replace(/`/g, '')
+      const name = nameCell!.replace(/`/g, '')
+      expect(header, difference).not.toBe(name)
+      expect({ difference, match: matchHeaders([header], { column: [name] }) })
+        .toEqual({ difference, match: { columns: { column: 0 }, missing: [], unknown: [] } })
+    }
+  })
+
+  it('documents the import form with useCsvImport in both languages', async () => {
+    for (const path of ['guide/csv-import.md', 'ar/guide/csv-import.md']) {
+      const vue = fencedBlocks(await readSite(path), 'vue')
+      expect(vue).toHaveLength(1)
+      expect(vue[0]).toContain('useCsvImport(columns, { previewRows: 5 })')
+      expect(vue[0]).toContain('<form dir="rtl" lang="ar"')
+      expect(vue[0]).toContain('ملف العملاء (CSV)')
     }
   })
 })

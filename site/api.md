@@ -31,6 +31,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
 | `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | Reactive [Hijri parts and localized text](#hijri) following the date, the active locale, the numbering system configured in `createRtl()` (explicit option wins), and the calendar/style options; `null` parts for an invalid or out-of-range date; SSR-safe. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
+| `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | Read a CSV `File` or `Blob` from an Arabic spreadsheet and expose read-only [import state](#csv-import) (`status`, `encoding`, `delimiter`, `headers`, `mapping`, `preview`, `rows`, `errors`) plus `load(file)` and `reset()`; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -1081,6 +1082,108 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | Zero and negative values | Zero is written in bytes (`0 bytes`, `٠ بايت`, `0 B`) and never carries a sign, `-0` included. A negative value keeps the locale's minus sign with its bidi mark, in front of the number. |
 | bigint | Scaled with bigint arithmetic, so the exact value survives above `Number.MAX_SAFE_INTEGER`; only the scaled value is converted to a number. |
 | Invalid input | A byte count that is not a finite `number` or a `bigint`, an unknown `standard` or `unitDisplay`, a `maximumFractionDigits` that is not an integer between 0 and 20, or a `locale` that is not a string: `TypeError` in development, `''` in production. A malformed locale tag falls back to its language subtag, then to `'en'`. |
+
+## CSV import {#csv-import}
+
+Import these helpers from `vue-rtl-kit`. The four standalone functions are pure and Vue-free; all five exports work without the DOM or network, add no dependency, and never throw on bad input. See the [CSV import guide](/guide/csv-import) for the encoding order, the delimiter and header normalization tables, every error code, and a Vue import form.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `decodeCsvBytes` | `(bytes: CsvBytes, options?: DecodeCsvOptions) => DecodedCsv` | Decode the bytes of a CSV file and report the encoding used. The order is `options.encoding` when given, then a byte order mark (`'utf-8'`, `'utf-16le'`, `'utf-16be'`), then `'utf-8'` when the bytes are valid UTF-8, then `options.fallback` (default `'windows-1256'`, the code page of Arabic Excel). Uses the runtime's `TextDecoder`; the returned `text` has no byte order mark. |
+| `parseArabicCsv` | `(text: string, options?: ParseCsvOptions) => ParsedCsv` | Parse CSV text into `{ headers, rows, delimiter, errors, rowNumbers }`. Sniffs the delimiter from the header row among `,`, `;`, tab, and the Arabic comma `،` unless `options.delimiter` is given, reads quoted fields with embedded line breaks and doubled quotes, removes bidi marks and outer spaces from every cell, leaves blank rows out, and pads short rows. Problems are collected in `errors` with their 1-based file row. |
+| `matchHeaders` | `<S extends CsvSchema>(headers: readonly string[], schema: S) => HeaderMatch<keyof S & string>` | Map schema keys to columns by their Arabic or English names after removing tashkeel, tatweel, bidi marks, spaces, `_`, and `-`, folding alef and ya forms and ta marbuta, and lower-casing. Returns the zero-based column of every key (`-1` when absent), the `missing` required keys, and the `unknown` headers as written. |
+| `toNumber` | `(cell: string \| number \| null \| undefined) => number \| null` | Read a cell as a number: folds Arabic-Indic and Persian digits, the Arabic decimal (`٫`) and thousands (`٬`) separators, Western and European grouping, a leading or trailing minus sign, and accounting parentheses. Returns `null` for anything that is not a number. |
+| `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | Read a `File` or `Blob` with `load(file)` and expose read-only computed `status`, `error`, `encoding`, `delimiter`, `headers`, `mapping`, `preview` (the first `previewRows` rows, default `10`), `rows`, and `errors`, plus `reset()`. `load` never rejects and ignores an older read that finishes late. SSR-safe with no DOM access on the server. |
+
+```ts
+type CsvBytes = ArrayBuffer | Uint8Array | ArrayLike<number>
+type CsvEncoding = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1256' | (string & {})
+
+interface DecodeCsvOptions {
+  encoding?: string
+  fallback?: string
+}
+
+interface DecodedCsv {
+  text: string
+  encoding: CsvEncoding
+}
+
+interface ParseCsvOptions { delimiter?: string }
+
+type CsvParseErrorCode = 'empty' | 'unclosed-quote' | 'invalid-quote' | 'too-many-fields'
+
+interface CsvParseError {
+  row: number
+  code: CsvParseErrorCode
+}
+
+interface ParsedCsv {
+  headers: string[]
+  rows: string[][]
+  delimiter: string
+  errors: CsvParseError[]
+  rowNumbers: number[]
+}
+
+interface CsvColumn<T = unknown> {
+  names?: string | readonly string[]
+  required?: boolean
+  parse?: (cell: string) => T
+}
+
+type CsvColumnSpec = string | readonly string[] | CsvColumn
+type CsvSchema = Readonly<Record<string, CsvColumnSpec>>
+
+interface HeaderMatch<K extends string = string> {
+  columns: Record<K, number>
+  missing: K[]
+  unknown: string[]
+}
+
+type CsvValue<C> = C extends string | readonly string[]
+  ? string
+  : C extends { readonly parse: (cell: string) => infer T }
+    ? T
+    : 'parse' extends keyof C ? unknown : string
+
+type CsvRecord<S extends CsvSchema = CsvSchema> = {
+  -readonly [K in keyof S]: CsvValue<S[K]>
+}
+
+type CsvRowErrorCode = CsvParseErrorCode | 'required' | 'invalid'
+
+interface CsvRowError<K extends string = string> {
+  row: number
+  code: CsvRowErrorCode
+  key?: K
+}
+
+interface CsvRow<S extends CsvSchema = CsvSchema> {
+  row: number
+  values: CsvRecord<S>
+}
+
+type CsvImportStatus = 'idle' | 'reading' | 'ready' | 'error'
+
+interface UseCsvImportOptions extends DecodeCsvOptions, ParseCsvOptions {
+  previewRows?: number
+}
+
+interface UseCsvImportReturn<S extends CsvSchema = CsvSchema> {
+  status: ComputedRef<CsvImportStatus>
+  error: ComputedRef<unknown>
+  encoding: ComputedRef<CsvEncoding | undefined>
+  delimiter: ComputedRef<string | undefined>
+  headers: ComputedRef<string[]>
+  mapping: ComputedRef<HeaderMatch<keyof S & string>>
+  preview: ComputedRef<CsvRow<S>[]>
+  rows: ComputedRef<CsvRow<S>[]>
+  errors: ComputedRef<CsvRowError<keyof S & string>[]>
+  load: (file: Blob | null | undefined) => Promise<void>
+  reset: () => void
+}
+```
 
 ## Number input {#number-input}
 

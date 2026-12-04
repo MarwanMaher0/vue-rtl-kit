@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 150.54 kB / ≤ 150.79 kB | 48.93 kB / ≤ 49.03 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 112.81 kB / ≤ 113.06 kB | 42.98 kB / ≤ 43.08 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 155.09 kB / ≤ 155.34 kB | 50.39 kB / ≤ 50.49 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 116.31 kB / ≤ 116.56 kB | 44.32 kB / ≤ 44.42 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -180,6 +180,8 @@ result against the size and dependency limits below:
 | `{ useInitials }` | 1.30 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ extractCode }` | 0.34 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useOtpInput }` | 1.47 kB / < 1.50 kB | components, directives, collation |
+| `{ parseArabicCsv }` | 0.54 kB / < 1.50 kB | `vue`, components, directives, collation |
+| `{ useCsvImport }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -318,6 +320,7 @@ excluded from `ModuleOptions`.
 | `useAddress(source, options?)` | `UseAddressReturn` (`lines`, `text` computed refs) | Reactively format a [country-aware postal address](#postal-addresses) following address edits, options, and the active `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `usePlateInput(modelRef, options?)` | `UsePlateInputReturn` (`normalized`, `error`, `displayText` computed refs + `onInput`) | Bind a `Ref<string>` to a [Saudi or Egyptian vehicle plate field](#vehicle-plates) with live digit and letter folding that preserves the caret and bidi-isolated display text; SSR-safe. |
+| `useCsvImport(schema, options?)` | `UseCsvImportReturn` (`status`, `error`, `encoding`, `delimiter`, `headers`, `mapping`, `preview`, `rows`, `errors` computed refs + `load`, `reset`) | Read a [CSV file from an Arabic spreadsheet](#csv-import) picked in a file input: decode it, parse it, match its headers to a schema, and check every row. The schema and options accept a value, ref, or getter; SSR-safe. |
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
@@ -1788,6 +1791,66 @@ unknown `standard` or `unitDisplay`, a `maximumFractionDigits` outside 0–20 �
 development and returns an empty string in production. The function is standalone: pass it the
 locale (it is not part of `useFormat()`), and import it explicitly in Nuxt. See the
 [Formatting file sizes guide](./site/guide/file-sizes.md).
+
+### CSV import
+
+An import screen that calls `file.text()` and splits on commas works for the developer's file and
+fails for the customer's: Arabic Excel saves "CSV (Comma delimited)" in Windows-1256, the separator
+is a semicolon, a tab, or the Arabic comma (`،`), headers arrive as `الإســم` with tatweel, tashkeel
+and pasted bidi marks, and amounts are written `١٬٢٥٠٫٥٠`. `decodeCsvBytes`, `parseArabicCsv`,
+`matchHeaders`, and `toNumber` (pure, zero Vue imports, no DOM or network access, no dependency)
+handle one of these each, and `useCsvImport` runs them over a `File` for a Vue form:
+
+```ts
+import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from 'vue-rtl-kit'
+
+// "الاسم;المبلغ" as Arabic Excel writes it: one Windows-1256 byte per letter
+decodeCsvBytes([0xC7, 0xE1, 0xC7, 0xD3, 0xE3, 0x3B, 0xC7, 0xE1, 0xE3, 0xC8, 0xE1, 0xDB])
+// { text: 'الاسم;المبلغ', encoding: 'windows-1256' }
+
+parseArabicCsv('الاسم;المبلغ\r\n"العتيبي; سلطان";١٬٢٥٠٫٥٠\r\n')
+// { headers: ['الاسم', 'المبلغ'], rows: [['العتيبي; سلطان', '١٬٢٥٠٫٥٠']], delimiter: ';', errors: [], rowNumbers: [2] }
+
+matchHeaders(['الإســم', 'ملاحظات'], { name: ['الاسم', 'Name'], phone: ['رقم الجوال'] })
+// { columns: { name: 0, phone: -1 }, missing: ['phone'], unknown: ['ملاحظات'] }
+
+toNumber('١٬٢٥٠٫٥٠') // 1250.5
+toNumber('1.250,50') // 1250.5
+toNumber('١٢ ريال')  // null
+```
+
+| Function | What it does |
+| --- | --- |
+| `decodeCsvBytes(bytes, options?)` | Picks the encoding in a fixed order — `options.encoding`, a byte order mark (UTF-8, UTF-16LE, UTF-16BE), valid UTF-8, then Windows-1256 (or `options.fallback`) — decodes with `TextDecoder`, and returns `{ text, encoding }`. |
+| `parseArabicCsv(text, options?)` | Sniffs the delimiter from the header row among `,`, `;`, tab, and `،`, reads quoted fields with embedded line breaks and doubled quotes, removes bidi marks and outer spaces from every cell, and returns `{ headers, rows, delimiter, errors, rowNumbers }`. Never throws. |
+| `matchHeaders(headers, schema)` | Maps schema keys to columns by Arabic or English names after folding tashkeel, tatweel, alef and ya forms, ta marbuta, spaces, and case. Returns `{ columns, missing, unknown }`. |
+| `toNumber(cell)` | Folds Arabic-Indic and Persian digits and the Arabic decimal (`٫`) and thousands (`٬`) separators, and returns a number or `null`. |
+
+`useCsvImport(schema, options?)` takes a `File` or `Blob` through `load(file)` and exposes computed
+`status` (`'idle'`, `'reading'`, `'ready'`, `'error'`), `encoding`, `delimiter`, `headers`, `mapping`,
+`preview` (the first `previewRows` rows, default 10), `rows`, and per-row `errors`, plus `reset()`:
+
+```ts
+import { toNumber, useCsvImport } from 'vue-rtl-kit'
+
+const { status, mapping, preview, errors, load, reset } = useCsvImport({
+  name: ['الاسم', 'اسم العميل'],
+  amount: { names: ['المبلغ'], parse: toNumber },
+  notes: { names: ['ملاحظات'], required: false },
+})
+
+// <input type="file" accept=".csv" @change="load($event.target.files[0])">
+// preview.value → [{ row: 2, values: { name: 'سلطان', amount: 1250.5, notes: '' } }]
+// errors.value  → [{ row: 3, code: 'required', key: 'name' }, { row: 3, code: 'invalid', key: 'amount' }]
+```
+
+Parser problems carry a stable code (`'empty'`, `'unclosed-quote'`, `'invalid-quote'`,
+`'too-many-fields'`) and the 1-based row of the file; the composable adds `'required'` for an empty
+required cell and `'invalid'` for a cell its column's `parse` rejects. The file is read with
+`Blob.arrayBuffer()` inside `load` only, so setup is SSR-safe. Both `{ parseArabicCsv }` and
+`{ useCsvImport }` tree-shake under 1.5 kB gzip. See the [CSV import guide](./site/guide/csv-import.md)
+([العربية](./site/ar/guide/csv-import.md)) for the encoding order, the header normalization table,
+every error code, and a complete Arabic import form.
 
 ---
 

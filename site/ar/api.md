@@ -31,6 +31,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | مرجعان محسوبان (`weekend` و`firstDayOfWeek`) مع دوال [أيام العمل والعطلات الأسبوعية](#workweek) المربوطة تفاعليًا بـ `country` و`weekend` و`holidays` و`timeZone`؛ آمنة مع SSR. |
 | `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | أجزاء [التاريخ الهجري والنص المنسّق](#hijri) تفاعليًا مع التاريخ واللغة النشطة ونظام الأرقام المهيّأ في `createRtl()` (ويفوز الخيار الصريح) وخيارات التقويم والنمط؛ تعيد أجزاء `null` للتاريخ غير الصالح أو خارج النطاق؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
+| `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | تقرأ ملف CSV من جدول بيانات عربي على صورة `File` أو `Blob` وتعرض [حالة الاستيراد](#csv-import) للقراءة فقط (`status` و`encoding` و`delimiter` و`headers` و`mapping` و`preview` و`rows` و`errors`) إضافة إلى `load(file)` و`reset()`؛ آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
@@ -1081,6 +1082,108 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | القيم الصفرية والسالبة | يُكتب الصفر بالبايت (`0 bytes`، `٠ بايت`، `0 B`) ولا يحمل إشارة أبدًا، حتى `-0`. وتحتفظ القيمة السالبة بعلامة السالب الخاصة باللغة مع محرف الاتجاه المصاحب لها، في بداية الرقم. |
 | bigint | يُحجم بحساب bigint، فتبقى القيمة الدقيقة فوق `Number.MAX_SAFE_INTEGER`؛ ولا تُحوَّل إلى عدد إلا القيمة المحجمة. |
 | المدخلات غير الصالحة | عدد بايتات ليس `number` منتهيًا ولا `bigint`، أو قيمة غير معروفة لـ `standard` أو `unitDisplay`، أو `maximumFractionDigits` ليس عددًا صحيحًا بين 0 و20، أو `locale` ليس سلسلة نصية: `TypeError` في التطوير و`''` في الإنتاج. أما وسم اللغة غير السليم فيعود إلى رمز اللغة فيه ثم إلى `'en'`. |
+
+## استيراد CSV {#csv-import}
+
+استورد هذه الدوال من `vue-rtl-kit`. الدوال الأربع المستقلة نقية وخالية من Vue، وتعمل الصادرات الخمس كلها دون DOM أو شبكة ودون أي اعتمادية إضافية، ولا ترمي استثناءً عند المدخل غير الصالح. راجع [دليل استيراد CSV](/ar/guide/csv-import) للاطلاع على ترتيب كشف الترميز وجدولَي الفواصل وتطبيع العناوين وكل رموز الأخطاء ونموذج استيراد في Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `decodeCsvBytes` | `(bytes: CsvBytes, options?: DecodeCsvOptions) => DecodedCsv` | تفكّ ترميز بايتات ملف CSV وتذكر الترميز المستخدم. الترتيب: `options.encoding` إن أُعطي، ثم علامة ترتيب البايتات (`'utf-8'` أو `'utf-16le'` أو `'utf-16be'`)، ثم `'utf-8'` إن كانت البايتات UTF-8 صحيحًا، ثم `options.fallback` (الافتراضي `'windows-1256'`، وهو ترميز Excel العربي). تستخدم `TextDecoder` في بيئة التشغيل، والنص المُعاد في `text` خالٍ من علامة ترتيب البايتات. |
+| `parseArabicCsv` | `(text: string, options?: ParseCsvOptions) => ParsedCsv` | تحلّل نص CSV إلى `{ headers, rows, delimiter, errors, rowNumbers }`. تستنتج الفاصل من صف العناوين بين `,` و`;` وعلامة الجدولة والفاصلة العربية `،` ما لم يُعطَ `options.delimiter`، وتقرأ الحقول بين علامتي تنصيص بما فيها من فواصل أسطر وعلامات تنصيص مكررة، وتزيل محارف الاتجاه والمسافات الخارجية من كل خلية، وتحذف الصفوف الفارغة، وتكمّل الصفوف القصيرة. وتُجمع المشكلات في `errors` مع رقم صف الملف بدءًا من 1. |
+| `matchHeaders` | `<S extends CsvSchema>(headers: readonly string[], schema: S) => HeaderMatch<keyof S & string>` | تربط مفاتيح المخطط بالأعمدة عبر أسمائها العربية أو الإنجليزية بعد حذف التشكيل والتطويل ومحارف الاتجاه والمسافات و`_` و`-`، وتوحيد أشكال الألف والياء والتاء المربوطة، وتصغير الحروف اللاتينية. تعيد رقم العمود (يبدأ من الصفر) لكل مفتاح (`-1` عند غيابه)، والمفاتيح المطلوبة الناقصة في `missing`، والعناوين غير المعروفة كما كُتبت في `unknown`. |
+| `toNumber` | `(cell: string \| number \| null \| undefined) => number \| null` | تقرأ الخلية عددًا: تحوّل الأرقام العربية الهندية والفارسية، والفاصل العشري العربي (`٫`) وفاصل الآلاف (`٬`)، والتجميع الغربي والأوروبي، وعلامة السالب في أول العدد أو آخره، والقوسين المحاسبيين. تعيد `null` لكل ما ليس عددًا. |
+| `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | تقرأ كائن `File` أو `Blob` عبر `load(file)` وتعرض المراجع المحسوبة للقراءة فقط `status` و`error` و`encoding` و`delimiter` و`headers` و`mapping` و`preview` (أول `previewRows` صفًّا، والافتراضي `10`) و`rows` و`errors`، إضافة إلى `reset()`. لا يُرفض وعد `load` أبدًا، وتُهمل القراءة الأقدم إذا انتهت متأخرة. آمنة مع SSR بلا أي وصول إلى DOM على الخادم. |
+
+```ts
+type CsvBytes = ArrayBuffer | Uint8Array | ArrayLike<number>
+type CsvEncoding = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1256' | (string & {})
+
+interface DecodeCsvOptions {
+  encoding?: string
+  fallback?: string
+}
+
+interface DecodedCsv {
+  text: string
+  encoding: CsvEncoding
+}
+
+interface ParseCsvOptions { delimiter?: string }
+
+type CsvParseErrorCode = 'empty' | 'unclosed-quote' | 'invalid-quote' | 'too-many-fields'
+
+interface CsvParseError {
+  row: number
+  code: CsvParseErrorCode
+}
+
+interface ParsedCsv {
+  headers: string[]
+  rows: string[][]
+  delimiter: string
+  errors: CsvParseError[]
+  rowNumbers: number[]
+}
+
+interface CsvColumn<T = unknown> {
+  names?: string | readonly string[]
+  required?: boolean
+  parse?: (cell: string) => T
+}
+
+type CsvColumnSpec = string | readonly string[] | CsvColumn
+type CsvSchema = Readonly<Record<string, CsvColumnSpec>>
+
+interface HeaderMatch<K extends string = string> {
+  columns: Record<K, number>
+  missing: K[]
+  unknown: string[]
+}
+
+type CsvValue<C> = C extends string | readonly string[]
+  ? string
+  : C extends { readonly parse: (cell: string) => infer T }
+    ? T
+    : 'parse' extends keyof C ? unknown : string
+
+type CsvRecord<S extends CsvSchema = CsvSchema> = {
+  -readonly [K in keyof S]: CsvValue<S[K]>
+}
+
+type CsvRowErrorCode = CsvParseErrorCode | 'required' | 'invalid'
+
+interface CsvRowError<K extends string = string> {
+  row: number
+  code: CsvRowErrorCode
+  key?: K
+}
+
+interface CsvRow<S extends CsvSchema = CsvSchema> {
+  row: number
+  values: CsvRecord<S>
+}
+
+type CsvImportStatus = 'idle' | 'reading' | 'ready' | 'error'
+
+interface UseCsvImportOptions extends DecodeCsvOptions, ParseCsvOptions {
+  previewRows?: number
+}
+
+interface UseCsvImportReturn<S extends CsvSchema = CsvSchema> {
+  status: ComputedRef<CsvImportStatus>
+  error: ComputedRef<unknown>
+  encoding: ComputedRef<CsvEncoding | undefined>
+  delimiter: ComputedRef<string | undefined>
+  headers: ComputedRef<string[]>
+  mapping: ComputedRef<HeaderMatch<keyof S & string>>
+  preview: ComputedRef<CsvRow<S>[]>
+  rows: ComputedRef<CsvRow<S>[]>
+  errors: ComputedRef<CsvRowError<keyof S & string>[]>
+  load: (file: Blob | null | undefined) => Promise<void>
+  reset: () => void
+}
+```
 
 ## إدخال الأرقام {#number-input}
 

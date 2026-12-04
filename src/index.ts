@@ -43,6 +43,8 @@ export { useNationalId } from './composables/useNationalId'
 export type { UseNationalIdReturn } from './composables/useNationalId'
 export { usePlateInput } from './composables/usePlateInput'
 export type { UsePlateInputOptions, UsePlateInputReturn } from './composables/usePlateInput'
+export { useCsvImport } from './composables/useCsvImport'
+export type { CsvImportStatus, UseCsvImportOptions, UseCsvImportReturn } from './composables/useCsvImport'
 export { useZatcaQr } from './composables/useZatcaQr'
 export type { UseZatcaQrReturn } from './composables/useZatcaQr'
 export { useArabicWords } from './composables/useArabicWords'
@@ -328,6 +330,28 @@ export type {
   PlateFormatStyle,
   PlateInputScript,
 } from './plates'
+
+export { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from './csvimport'
+export type {
+  CsvBytes,
+  CsvColumn,
+  CsvColumnSpec,
+  CsvEncoding,
+  CsvParseError,
+  CsvParseErrorCode,
+  CsvRecord,
+  CsvRow,
+  CsvRowError,
+  CsvRowErrorCode,
+  CsvSchema,
+  CsvValue,
+  DecodeCsvOptions,
+  DecodedCsv,
+  HeaderMatch,
+  ParseCsvOptions,
+  ParsedCsv,
+} from './csvimport'
+
 export {
   addBusinessDays,
   businessDaysBetween,
