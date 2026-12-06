@@ -116,6 +116,35 @@ describe('fractions, decimals, negatives and mixed digits', () => {
   })
 })
 
+describe('malformed decimals and signs', () => {
+  it.each([
+    'خمسة فاصلة فاصلة خمسة',
+    'خمسة فاصلة سالب ثلاثة',
+    'خمسة فاصلة ناقص ثلاثة',
+    'خمسة فاصلة - ٣',
+    'خمسة فاصلة',
+  ])('rejects %j', (text) => {
+    expect(parseArabicNumberWords(text)).toEqual({ ok: false, reason: 'invalid-sequence' })
+  })
+
+  it('still reads a plain decimal', () => {
+    expect(parseArabicNumberWords('خمسة فاصلة ثلاثة')).toMatchObject({ ok: true, value: 5.3 })
+  })
+
+  // Sign rule: a lone minus sign (hyphen-minus, U+2212 and other dashes)
+  // before a number is negative, with or without a space, like سالب/ناقص.
+  it.each([
+    ['- 5', -5], ['-5', -5], ['\u2212 5', -5], ['\u22125', -5], ['- ٥', -5],
+    ['- خمسة', -5], ['\u2212 خمسة', -5], ['\u2013 خمسة وعشرون', -25],
+  ])('reads %j as negative', (text, value) => {
+    expect(parseArabicNumberWords(text)).toMatchObject({ ok: true, value })
+  })
+
+  it.each(['-', '\u2212', '- مرحبا', '- - 5', '- سالب 5'])('rejects a dangling or doubled sign %j', (text) => {
+    expect(parseArabicNumberWords(text).ok).toBe(false)
+  })
+})
+
 describe('junk and rest', () => {
   it.each(['', '   ', 'مرحبا بالعالم', 'hello', 'ثلاثة ثلاثة', 'مئة مئة', 'آلاف'])(
     'rejects %j without throwing',
@@ -123,6 +152,13 @@ describe('junk and rest', () => {
       const parsed = parseArabicNumberWords(text)
       expect(parsed.ok).toBe(false)
       if (!parsed.ok) expect(typeof parsed.reason).toBe('string')
+    },
+  )
+  it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf خمسة'])(
+    'does not treat the Object.prototype name %j as a number word',
+    (text) => {
+      expect(parseArabicNumberWords(text)).toEqual({ ok: false, reason: 'no-match' })
+      expect(parseArabicAmount(`${text} ريال`)).toEqual({ ok: false, reason: 'no-match' })
     },
   )
   it('reports no-match when no number stands at the start', () => {
@@ -194,6 +230,52 @@ describe('parseArabicAmount', () => {
         rest: '',
       })
     }
+  })
+
+  it('round-trips every currency amountToArabicWords exports', () => {
+    const codes = ['SAR', 'AED', 'EGP', 'KWD', 'BHD', 'OMR', 'QAR', 'JOD', 'USD', 'EUR'] as const
+    const digits = { KWD: 3, BHD: 3, OMR: 3, JOD: 3 } as Record<string, number>
+    for (const currency of codes) {
+      const d = digits[currency] ?? 2
+      for (const raw of ['0.01', '1', '2.5', '3.05', '10.10', '11.11', '100', '1250.75', '2000.5', '101001.01']) {
+        const fixed = Number(raw).toFixed(d)
+        const words = amountToArabicWords(fixed, { currency })
+        // Minor-only phrases carry no adjective, so they need the hint.
+        const parsed = parseArabicAmount(words, Number(raw) < 1 ? { currency } : {})
+        expect(parsed, `${currency} ${fixed} ${words}`).toMatchObject({
+          ok: true,
+          value: Number(fixed),
+          currency,
+          minor: Number(fixed.split('.')[1]),
+          rest: '',
+        })
+      }
+    }
+  })
+
+  it.each([
+    ['مئة دينار بحريني', 'BHD', 100, 0],
+    ['مئة ريال عماني وخمسمئة بيسة', 'OMR', 100.5, 500],
+    ['خمسة ريالات قطرية وخمسون درهمًا', 'QAR', 5.5, 50],
+    ['ثلاثة دنانير أردنية وخمسون فلسًا', 'JOD', 3.05, 50],
+    ['عشرة دولارات أمريكية وخمسة وعشرون سنتًا', 'USD', 10.25, 25],
+    ['عشرة يوروهات وخمسة سنتات', 'EUR', 10.05, 5],
+  ] as const)('parses %s', (text, currency, value, minor) => {
+    expect(parseArabicAmount(text)).toEqual({ ok: true, value, currency, minor, matched: text, rest: '' })
+  })
+
+  it('does not mistake ordinary words after an amount for a country adjective', () => {
+    expect(parseArabicAmount('خمسة ريالات امام الباب')).toMatchObject({ ok: true, currency: 'SAR', value: 5, rest: 'امام الباب' })
+    expect(parseArabicAmount('عشرة جنيهات مصروف')).toMatchObject({ ok: true, currency: 'EGP', value: 10, rest: 'مصروف' })
+    expect(parseArabicAmount('ثلاثة دنانير في عمان')).toMatchObject({ ok: true, currency: 'KWD', value: 3, rest: 'في عمان' })
+  })
+
+  it('keeps bare units on their documented default currency', () => {
+    for (const [text, currency] of [
+      ['خمسة ريالات', 'SAR'], ['خمسة جنيهات', 'EGP'], ['خمسة دراهم', 'AED'], ['خمسة دنانير', 'KWD'],
+      ['خمسون هللة', 'SAR'], ['خمسون قرشًا', 'EGP'], ['خمسون فلسًا', 'AED'],
+    ] as const) expect(parseArabicAmount(text), text).toMatchObject({ ok: true, currency })
+    expect(parseArabicAmount('خمسة دنانير', { currency: 'JOD' })).toMatchObject({ currency: 'JOD' })
   })
 
   it('rejects amounts without a known currency unit', () => {

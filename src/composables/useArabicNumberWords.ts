@@ -28,10 +28,10 @@ export function useArabicNumberWords(
   text: MaybeRefOrGetter<string | null | undefined>,
   options?: MaybeRefOrGetter<UseArabicNumberWordsOptions | undefined>,
 ): UseArabicNumberWordsReturn {
-  const parsed = computed(() => parseArabicNumberWords(toValue(text) ?? '', toValue(options)))
+  const parsed = computed(() => parseArabicNumberWords(toValue(text) || '', toValue(options)))
   const value = computed(() => (parsed.value.ok ? parsed.value.value : null))
   const amount = computed(() => {
-    const result = parseArabicAmount(toValue(text) ?? '', toValue(options))
+    const result = parseArabicAmount(toValue(text) || '', toValue(options))
     return result.ok ? result : null
   })
   const error = computed(() => (parsed.value.ok ? null : parsed.value.reason))

@@ -78,7 +78,7 @@ interface Tok { t: string, s: number, e: number }
 type Core = { ok: true, value: number, end: number } | { ok: false, reason: ArabicNumberWordsParseReason }
 
 function dialectsOf(options?: ParseArabicNumberWordsOptions): number {
-  const list = options?.dialects
+  const list = options && options.dialects
   if (!list) return 3
   // Exact names only: 'egyptian' and 'gulf'; anything else enables nothing.
   return (list.includes('egyptian') ? 1 : 0) | (list.includes('gulf') ? 2 : 0)
@@ -90,6 +90,8 @@ function norm(raw: string): string {
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/[ىیئ]/g, 'ي')
     .replace(/ة/g, 'ه')
+    // Minus sign and en dash read as a hyphen-minus.
+    .replace(/[\u2212\u2013]/g, '-')
 }
 
 function numText(t: string): string | undefined {
@@ -98,6 +100,7 @@ function numText(t: string): string | undefined {
 }
 
 function wordVal(t: string, dial: number): number | undefined {
+  if (t in {}) return undefined
   if (t === 'نص' && dial) return 0.5
   const w = maps(dial)
   // مائة spellings (مايه, ثلاثمايه, مايتان) fold onto the مئة forms.
@@ -106,7 +109,7 @@ function wordVal(t: string, dial: number): number | undefined {
   // Egyptian teens are unit + اشر/تاشر: حداشر، تلتاشر، خمستاشر، تمنتاشر, ...
   if (t.endsWith('اشر')) {
     for (const base of [t.slice(0, -3), t.slice(0, -4)]) {
-      const u = ({ حد: 1, اتن: 2, تلت: 3, تمن: 8 } as Dict)[base] ?? w[base] ?? w[base.replace(/ت/g, 'ث')]
+      const u = ({ حد: 1, اتن: 2, تلت: 3, تمن: 8 } as Dict)[base] || w[base] || w[base.replace(/ت/g, 'ث')]
       if (u && u < 10) return u + 10
     }
   }
@@ -120,7 +123,9 @@ function tokenize(text: string, dial: number): Tok[] {
     const raw = m[0]
     const s = m.index
     const e = s + raw.length
-    let t = norm(raw).replace(/^[^\p{L}\p{N}.-]+|[^\p{L}\p{N}]+$/gu, '')
+    let t = norm(raw)
+    // A lone minus sign is a sign token, not punctuation to trim away.
+    if (t !== '-') t = t.replace(/^[^\p{L}\p{N}.-]+|[^\p{L}\p{N}]+$/gu, '')
     if (!t) continue
     if (t.length > 1 && t.startsWith('و') && wordVal(t, dial) === undefined) {
       const rest = t.slice(1)
@@ -134,14 +139,18 @@ function tokenize(text: string, dial: number): Tok[] {
   return out
 }
 
+// `start > 0` only for the digits after فاصلة: they take no sign and no
+// second فاصلة.
 function parseCore(tokens: readonly Tok[], start: number, dial: number): Core {
   let i = start
   let sign = 1
+  const fail = (reason: ArabicNumberWordsParseReason): Core => ({ ok: false, reason })
   if (i < tokens.length && ['سالب', 'ناقص', '-'].includes(tokens[i]!.t)) {
+    // The digits after فاصلة carry no sign of their own.
+    if (start) return fail('invalid-sequence')
     sign = -1
     i++
   }
-  const fail = (reason: ArabicNumberWordsParseReason): Core => ({ ok: false, reason })
 
   // Collect the value/category of each number token, skipping conjunctions.
   const vs: number[] = []
@@ -154,8 +163,9 @@ function parseCore(tokens: readonly Tok[], start: number, dial: number): Core {
     const tok = tokens[k]!
     if (tok.t === 'و') { sawWa = true; continue }
     if (tok.t === 'فاصله') {
-      const sub = parseCore(tokens, k + 1, dial)
-      if (!sub.ok || sub.end === k + 1) return fail('invalid-sequence')
+      // A second فاصلة (inside the digits) is malformed, not a nested decimal.
+      const sub = start ? undefined : parseCore(tokens, k + 1, dial)
+      if (!sub || !sub.ok || sub.end === k + 1) return fail('invalid-sequence')
       decFrac = Number.isInteger(sub.value) ? sub.value / 10 ** String(sub.value).length : sub.value
       end = sub.end
       break
@@ -234,7 +244,7 @@ function parseCore(tokens: readonly Tok[], start: number, dial: number): Core {
       lastWasScale = false
     }
   }
-  const value = sign * (total + group + (decFrac ?? 0))
+  const value = sign * (total + group + (decFrac || 0))
   return Math.abs(value) > MAX ? fail('out-of-range') : { ok: true, value, end }
 }
 
@@ -273,25 +283,30 @@ export function parseArabicNumberWords(
   }
 }
 
-// Currency names shared with words.ts, in table order SAR, AED, EGP, KWD.
-// Unit pairs are (0,1), (2,3), (4,5), (6,3): unit i defaults to currency
-// i >> 1, and currency si has major unit min(6, si * 2), minor 3 if KWD.
-const UNITS = 'ريال,هلله,درهم,فلس,جنيه,قرش,دينار'.split(',')
-const ADJS = 'سعود,امارات,مصر,كويت'.split(',')
-const CUR_CODES: readonly ArabicCurrencyCode[] = ['SAR', 'AED', 'EGP', 'KWD']
+// Currency names shared with words.ts, in its table order. A bare unit
+// resolves to the first row that uses it (ريال→SAR, درهم→AED, جنيه→EGP, دينار→KWD, هللة→SAR, قرش→EGP, فلس→AED, بيسة→OMR, سنت→USD).
+// Unit stems without the final ه (a taa marbuta after norm()).
+const UNITS = ['ريال', 'هلل', 'درهم', 'فلس', 'جني', 'قرش', 'دينار', 'بيس', 'سنت', 'دولار', 'يورو']
+// Rows: code, major unit and minor unit (indexes into UNITS), country
+// adjective prefix (~ = none), minor digits.
+const CURS: readonly (readonly [ArabicCurrencyCode, number, number, string, number])[] = [
+  ['SAR', 0, 1, 'سعودي', 100],
+  ['AED', 2, 3, 'اماراتي', 100],
+  ['EGP', 4, 5, 'مصري', 100],
+  ['KWD', 6, 3, 'كويتي', 1000],
+  ['BHD', 6, 3, 'بحريني', 1000],
+  ['OMR', 0, 7, 'عماني', 1000],
+  ['QAR', 0, 2, 'قطري', 100],
+  ['JOD', 6, 3, 'اردني', 1000],
+  ['USD', 9, 8, 'امريكي', 100],
+  ['EUR', 10, 8, '~', 100],
+]
 function unitOf(t: string): { i: number, dual: boolean } | undefined {
-  const direct = UNITS.indexOf(t)
-  if (direct >= 0) return { i: direct, dual: false }
-  if (t === 'دنانير') return { i: 6, dual: false }
-  const dual = /(?:ان|ين|تان|تين|تا)$/.test(t)
-  const stem = t.replace(/(?:تان|تين|ان|ين|تا|ات|ا)$/, '').replace(/ه$/, '')
-  // Broken plurals drop their long vowel: دراهم→درهم, فلوس→فلس, قروش→قرش.
-  const broken = t.slice(0, 2) + t.slice(3)
-  for (let i = 0; i < UNITS.length; i++) {
-    const b = UNITS[i]!.replace(/ه$/, '')
-    if (stem === b || broken === b) return { i, dual }
-  }
-  return undefined
+  // The word itself, its stem, and its broken plural (دراهم→درهم, فلوس→فلس).
+  const forms = [t, t.replace(/(?:تان|تين|ان|ين|ات|ا)$/, ''), t.slice(0, 2) + t.slice(3), t === 'دنانير' ? 'دينار' : '']
+    .map(x => x.replace(/ه$/, ''))
+  const i = UNITS.findIndex(u => forms.includes(u))
+  return i < 0 ? undefined : { i, dual: /[اي]ن$/.test(t) }
 }
 
 /**
@@ -308,90 +323,83 @@ export function parseArabicAmount(
     if (typeof text !== 'string' || !text.trim()) return { ok: false, reason: 'empty' }
     const dial = dialectsOf(options)
     let tokens = tokenize(text, dial)
-    const firstTok = tokens[0]
-    const wrapped = tokens.at(-2)?.t === 'لا' && tokens.at(-1)?.t === 'غير'
-    const lastTok = wrapped ? tokens.at(-1) : undefined
-    if (firstTok?.t === 'فقط') tokens = tokens.slice(1)
+    if (!tokens.length) return { ok: false, reason: 'empty' }
+    const firstTok = tokens[0]!
+    const lastTok = tokens.at(-1)
+    const wrapped = tokens.slice(-2).map(x => x.t).join(' ') === 'لا غير'
+    if (firstTok.t === 'فقط') tokens = tokens.slice(1)
     if (wrapped) tokens = tokens.slice(0, -2)
     if (!tokens.length) return { ok: false, reason: 'empty' }
     const UC: ParseArabicAmountResult = { ok: false, reason: 'unknown-currency' }
-    const unitOfTok = (tok: Tok) => unitOf(tok.t) ?? (tok.t.startsWith('و') ? unitOf(tok.t.slice(1)) : undefined)
-    const isAdj = (x: string) => ADJS.some(a => x.startsWith(a))
-    let si = options.currency ? CUR_CODES.indexOf(options.currency) : -1
+    const unitOfTok = (tok: Tok) => unitOf(tok.t.replace(/^و/, ''))
+    const adjOf = (x: string) => CURS.findIndex(c => x.startsWith(c[3]))
+    // options.currency first, then a country adjective, otherwise the first
+    // currency in the table that uses the unit.
+    let si = CURS.findIndex(c => c[0] === options.currency)
     if (options.currency && si < 0) return UC
     if (si < 0) {
-      // Adjective first; otherwise a bare unit resolves to the first
-      // currency in the table that uses it (ريال→SAR, جنيه→EGP, درهم→AED,
-      // دينار→KWD, هللة→SAR, قرش→EGP, فلس→AED).
-      const ai = tokens.map(tok => ADJS.findIndex(a => tok.t.startsWith(a))).find(i => i >= 0)
+      const ai = tokens.map(tok => adjOf(tok.t)).find(i => i >= 0)
       const u = tokens.map(unitOfTok).find(Boolean)
-      si = ai !== undefined ? ai : u ? u.i >> 1 : -1
+      si = ai ?? (u ? CURS.findIndex(c => c[1] === u.i || c[2] === u.i) : -1)
     }
     if (si < 0) return UC
-    const majorI = Math.min(6, si * 2)
-    const minorI = si === 3 ? 3 : si * 2 + 1
+    const [code, majorI, minorI, , pow] = CURS[si]!
     let major = 0
     let minor = 0
-    let hasMinor = false
     let pending: Tok[] = []
-    let endTok: Tok | undefined
-    let adjTok: Tok | undefined
+    let endIdx = -1
     let lastMajor = false
+    const skipAdj = (i: number) => {
+      while (tokens[i + 1] && adjOf(tokens[i + 1]!.t) >= 0) i++
+      return i
+    }
     for (let idx = 0; idx < tokens.length; idx++) {
       const tok = tokens[idx]!
-      if (isAdj(tok.t)) { if (endTok) adjTok = tok; continue }
+      if (adjOf(tok.t) >= 0) continue
       const unit = unitOfTok(tok)
       if (!unit) {
         pending.push(tok)
         continue
       }
       if (unit.i !== majorI && unit.i !== minorI) return UC
-      let value: number
-      if (pending.some(x => x.t !== 'و')) {
+      let value = unit.dual ? 2 : 1
+      const counted = pending.some(x => x.t !== 'و')
+      if (counted) {
         const parsed = parseCore(pending, 0, dial)
         if (!parsed.ok) return parsed
         if (parsed.end !== pending.length) return { ok: false, reason: 'invalid-sequence' }
         value = parsed.value
       }
-      else {
-        let next = idx + 1
-        while (tokens[next] && isAdj(tokens[next]!.t)) next++
-        const after = tokens[next]
-        if (after && wordVal(after.t, dial) === 1) {
-          value = 1
-          idx = next
-        }
-        else value = unit.dual ? 2 : 1
+      // A country adjective after the unit belongs to the amount, as does
+      // a bare "one" (ريال واحد).
+      idx = skipAdj(idx)
+      if (!counted && tokens[idx + 1] && wordVal(tokens[idx + 1]!.t, dial) === 1) {
+        value = 1
+        idx = skipAdj(idx + 1)
       }
-      if (unit.i === majorI) major += value
-      else { minor += value; hasMinor = true }
-      endTok = tokens[idx]!
-      adjTok = undefined
       lastMajor = unit.i === majorI
+      if (lastMajor) major += value
+      else minor += value
+      endIdx = idx
       pending = []
     }
-    if (!endTok) return UC
-    let end: Tok = endTok
-    if (pending.some(x => x.t !== 'و')) {
-      // A bare fraction after a major unit is part of the amount
-      // (خمسة ريال ونص = 5.5); anything else is left in `rest`.
-      const last = pending.at(-1)!
-      const fv = wordVal(last.t, dial)
-      if (pending.length < 3 && fv && fv < 1 && lastMajor) {
-        major += fv
-        end = last
-      }
+    if (endIdx < 0) return UC
+    let end = tokens[endIdx]!
+    // A bare fraction after a major unit is part of the amount
+    // (خمسة ريال ونص = 5.5); anything else is left in `rest`.
+    const last = pending.at(-1)
+    const fv = last && wordVal(last.t, dial)
+    if (fv && fv < 1 && lastMajor && pending.length < 3) {
+      major += fv
+      end = last!
     }
-    // A country adjective right after the last unit belongs to the amount.
-    if (adjTok) end = adjTok
-    if (lastTok) end = lastTok
-    const pow = si === 3 ? 1000 : 100
+    if (wrapped) end = lastTok!
     return {
       ok: true,
-      value: major + (hasMinor ? (major < 0 ? -minor : minor) / pow : 0),
-      currency: CUR_CODES[si]!,
-      minor: hasMinor ? minor : Math.round((major % 1) * pow),
-      matched: text.slice(firstTok!.s, end.e),
+      value: major + ((major < 0 ? -minor : minor) / pow),
+      currency: code,
+      minor: minor || Math.round((major % 1) * pow),
+      matched: text.slice(firstTok.s, end.e),
       rest: text.slice(end.e).trim(),
     }
   }
