@@ -167,6 +167,8 @@ result against the size and dependency limits below:
 | `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ parseArabicNumberWords }` | 1.95 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicNumberWords }` | 2.94 kB / < 3.00 kB | components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ addBusinessDays }` | 1.08 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
@@ -330,6 +332,7 @@ excluded from `ModuleOptions`.
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
+| `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
@@ -1928,6 +1931,10 @@ amountToArabicWords('2.675', { currency: 'SAR', only: false })
 ```
 
 Built-in currencies cover `SAR`, `AED`, `EGP`, `KWD` (3 minor digits, fils), `BHD` (3, fils), `OMR` (3, feminine baisa), `QAR`, `JOD` (3, fils), `USD`, and `EUR`. Both helpers accept integers and `bigint` up to `±999_999_999_999_999` (`amountToArabicWords` also accepts exact decimal strings) and throw `RangeError` for non-finite, malformed, unsupported currency, or out-of-range inputs. `useArabicWords(value, options?)` returns a `ComputedRef<string>` that yields `''` while a form field is empty or invalid, is SSR-safe, and must be imported explicitly in Nuxt. See the [Arabic words guide](./site/guide/words.md) ([العربية](./site/ar/guide/words.md)).
+
+### Parsing Arabic number words
+
+Voice input, OCR and chat text carry the reverse direction: Arabic numbers written as words. `parseArabicNumberWords(text, options?)` (pure, zero Vue imports) reads a leading MSA cardinal phrase — masculine and feminine forms, duals (`ألفان`, `مئتان`, `مليونان`), construct and case endings (`ثلاثمائة`/`ثلاثمئة`, `ألفا`, `ألفين`), `و` between groups, fractions (`نصف`, `ربع`, `ثلث`), decimals with `فاصلة`, negatives (`سالب`, `ناقص`), and mixed digits and words with Arabic-Indic digits, ignoring tashkeel, tatweel and alef/ya variants — plus Egyptian and Gulf spoken forms (`تلاتة`, `اتنين`, `ميتين`, `تلتمية`, `مليون ونص`) when `options.dialects` includes them (all by default). It returns `{ ok, value, matched, rest }` or `{ ok: false, reason }` with a stable reason code and never throws, and every integer `numberToArabicWords` spells parses back to the same number. `parseArabicAmount` reuses the Arab currency names above to return `{ ok: true, value, currency, minor, matched, rest }` for amounts such as `خمسة ريالات سعودية وخمسون هللة`, resolving a bare unit such as `ريال` or `هللة` to the first built-in currency that uses it (SAR) with no adjective or `options.currency` hint, and `useArabicNumberWords(text, options?)` exposes computed `value`, `amount` and `error` refs, SSR-safe with no DOM access on the server. See the [parsing guide](./site/guide/number-words-parse.md) ([العربية](./site/ar/guide/number-words-parse.md)) for the full grammar table.
 
 ## CSS utilities
 

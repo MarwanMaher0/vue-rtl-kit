@@ -36,6 +36,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
+| `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
@@ -1534,6 +1535,27 @@ Pure, Vue-free Arabic number and currency spell-out helpers plus a reactive Vue 
 | `numberToArabicWords` | `(value: number \| bigint, options?: NumberToArabicWordsOptions) => string` | Spell an integer within `±999_999_999_999_999` in Modern Standard Arabic nominative words. Throws `RangeError` for non-finite, fractional, or out-of-range inputs. |
 | `amountToArabicWords` | `(value: number \| bigint \| string, options: AmountToArabicWordsOptions) => string` | Spell a monetary amount with major and minor currency units rounded half away from zero without floating-point drift. Supports `SAR`, `AED`, `EGP`, `KWD`, `BHD`, `OMR`, `QAR`, `JOD`, `USD`, and `EUR`. Throws `RangeError` for invalid, out-of-range, or unsupported currency inputs. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactive Vue composable wrapping `numberToArabicWords` and `amountToArabicWords`. Returns `''` for `null`, `undefined`, empty, or invalid input; SSR-safe. |
+| `parseArabicNumberWords` | `(text: string, options?: ParseArabicNumberWordsOptions) => ParseArabicNumberWordsResult` | Parse a leading Arabic number phrase (MSA plus Egyptian/Gulf spoken forms by default) into `{ ok, value, matched, rest }`, or `{ ok: false, reason }`. Never throws. See the [parsing guide](/guide/number-words-parse). |
+| `parseArabicAmount` | `(text: string, options?: ParseArabicAmountOptions) => ParseArabicAmountResult` | Parse an Arabic monetary amount using the currency names of `amountToArabicWords` into `{ ok: true, value, currency, minor, matched, rest }`, or `{ ok: false, reason }`. A bare unit resolves to the first built-in currency that uses it. Never throws. |
+| `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactive Vue composable wrapping both parsers: computed `value`, `amount` and `error`; SSR-safe. |
+
+```ts
+export type ArabicNumberWordsDialect = 'egyptian' | 'gulf'
+export type ArabicNumberWordsParseReason = 'empty' | 'no-match' | 'invalid-sequence' | 'out-of-range' | 'unknown-currency'
+export interface ParseArabicNumberWordsOptions { dialects?: readonly ArabicNumberWordsDialect[] }
+export type ParseArabicNumberWordsResult =
+  | { ok: true, value: number, matched: string, rest: string }
+  | { ok: false, reason: ArabicNumberWordsParseReason }
+export interface ParseArabicAmountOptions extends ParseArabicNumberWordsOptions { currency?: ArabicCurrencyCode }
+export type ParseArabicAmountResult =
+  | { ok: true, value: number, currency: ArabicCurrencyCode, minor: number, matched: string, rest: string }
+  | { ok: false, reason: ArabicNumberWordsParseReason }
+export interface UseArabicNumberWordsReturn {
+  value: ComputedRef<number | null>
+  amount: ComputedRef<{ ok: true, value: number, currency: ArabicCurrencyCode, minor: number, matched: string, rest: string } | null>
+  error: ComputedRef<ArabicNumberWordsParseReason | null>
+}
+```
 
 ```ts
 export type ArabicWordsGender = 'masculine' | 'feminine'

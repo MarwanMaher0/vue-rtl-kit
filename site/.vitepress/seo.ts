@@ -76,6 +76,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic words (tafqit): numbers and currency amounts', 'Spell integers and monetary amounts in Modern Standard Arabic words with gender agreement, exact decimal rounding, 10 built-in currencies, and useArabicWords.'],
     ar: ['تفقيط الأرقام والمبالغ بالعربية الفصحى', 'حوّل الأعداد الصحيحة والمبالغ المالية إلى كلمات عربية فصيحة مع مطابقة الجنس والتقريب الدقيق وعشر عملات مدمجة عبر numberToArabicWords وamountToArabicWords وuseArabicWords.'],
   },
+  'guide/number-words-parse': {
+    en: ['Parsing Arabic number words: voice, OCR and chat text', 'Parse Arabic number words back into numbers and currency amounts with parseArabicNumberWords, parseArabicAmount and useArabicNumberWords: MSA and spoken dialects, fractions, decimals, negatives and mixed digits.'],
+    ar: ['تحليل كلمات الأعداد العربية: الصوت وOCR والمحادثة', 'حلّل كلمات الأعداد العربية إلى أرقام ومبالغ عبر parseArabicNumberWords وparseArabicAmount وuseArabicNumberWords: الفصحى واللهجات المنطوقة والكسور والعشريات والسالب والأرقام المختلطة.'],
+  },
   'guide/bidi-text': {
     en: ['BidiText: isolate mixed-direction plain text', 'Use BidiText for simplified plain-text bidi run isolation with bdi elements or Unicode characters; learn its props, strategies, and rich-markup limits.'],
     ar: ['عزل النص العادي مختلط الاتجاهات عبر BidiText', 'استخدم BidiText لعزل مبسط لمقاطع النص العادي بعناصر bdi أو محارف Unicode، وتعرّف على خصائصه واستراتيجياته وحدوده مع الوسوم الغنية.'],

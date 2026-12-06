@@ -60,6 +60,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [Formatting file sizes](https://marwanmaher0.github.io/vue-rtl-kit/guide/file-sizes): formatFileSize for upload widgets and download lists with si and iec units, Arabic unit names, and digit shapes.
 - [CSV import from Arabic spreadsheets](https://marwanmaher0.github.io/vue-rtl-kit/guide/csv-import): decodeCsvBytes, parseArabicCsv, matchHeaders, toNumber, and useCsvImport for CSV files saved by Arabic Excel: Windows-1256, UTF-8 and UTF-16 detection, comma, semicolon, tab and Arabic comma delimiters, quoted fields, bidi marks, Arabic and English header matching, Arabic-Indic numbers, and a reactive preview with per-row errors.
 - [Arabic words (tafqit)](https://marwanmaher0.github.io/vue-rtl-kit/guide/words): numberToArabicWords, amountToArabicWords, and useArabicWords for spelling Arabic integers and monetary amounts across 10 currencies with exact decimal rounding.
+- [Parsing Arabic number words](https://marwanmaher0.github.io/vue-rtl-kit/guide/number-words-parse): parseArabicNumberWords, parseArabicAmount, and useArabicNumberWords read Arabic number words from voice input, OCR and chat back into numbers and { ok, value, currency, minor, matched, rest } amounts, with MSA grammar, Egyptian and Gulf spoken forms, fractions, decimals, negatives, mixed digits, stable failure reasons, and a full round trip with numberToArabicWords.
 
 ## Arabic documentation
 
@@ -107,6 +108,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [تنسيق أحجام الملفات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/file-sizes): تنسيق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وأشكال الأرقام.
 - [استيراد CSV من جداول البيانات العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/csv-import): استيراد ملفات CSV التي يحفظها Excel العربي عبر decodeCsvBytes وparseArabicCsv وmatchHeaders وtoNumber وuseCsvImport: كشف ترميز Windows-1256 و UTF-8 و UTF-16، واستنتاج الفاصل، وقراءة الحقول بين علامتي تنصيص، ومطابقة العناوين العربية والإنجليزية، وقراءة الأرقام العربية الهندية، ومعاينة الصفوف مع أخطاء كل صف.
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words): تحويل الأعداد والمبالغ المالية إلى كلمات عربية فصيحة عبر numberToArabicWords وamountToArabicWords وuseArabicWords مع تقريب دقيق وعشر عملات مدمجة.
+- [تحليل كلمات الأعداد العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/number-words-parse): قراءة كلمات الأعداد العربية من الإدخال الصوتي وOCR والمحادثة وتحويلها إلى أرقام ومبالغ { ok, value, currency, minor, matched, rest } عبر parseArabicNumberWords وparseArabicAmount وuseArabicNumberWords، بقواعد الفصحى وصيغ مصرية وخليجية منطوقة وكسور وعشريات وسالب وأرقام مختلطة وأسباب فشل ثابتة ورحلة عودة كاملة مع numberToArabicWords.
 
 ## Source
 

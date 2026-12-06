@@ -1323,6 +1323,27 @@ Sources:
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
 - [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
 
+## Parsing Arabic number words
+
+Pure, Vue-free parsers for the reverse direction — Arabic numbers written as words in voice input, OCR and chat text — plus a reactive Vue composable:
+
+- `parseArabicNumberWords(text: string, options?: ParseArabicNumberWordsOptions): ParseArabicNumberWordsResult` reads a leading MSA cardinal phrase from zero to `999_999_999_999_999` and returns `{ ok: true, value, matched, rest }`, or `{ ok: false, reason }` with a stable reason (`empty`, `no-match`, `invalid-sequence`, `out-of-range`, `unknown-currency`). It never throws. It accepts masculine and feminine forms, dual forms (`ألفان`, `ألفين`, `مئتان`, `مليونان`), construct and case endings (`ألفا`, `أحد عشر ألفًا`), both hundred spellings (`ثلاثمئة` and `ثلاثمائة`), the conjunction `و` between groups, fractions (`نصف`, `ربع`, `ثلث`, including `نصف مليون` and `مليون ونص`), decimals with `فاصلة`, negatives (`سالب`, `ناقص`), and mixed digits and words with Western, Arabic-Indic or Persian digits, ignoring tashkeel, tatweel and alef/ya variants. Egyptian and Gulf spoken forms (`تلاتة`, `تلات`, `اتنين`, `ميتين`, `تلتمية`, `ثنتين`) are accepted when `options.dialects` includes the exact name `'egyptian'` or `'gulf'` (all dialects by default; no other string enables a dialect). Every integer `numberToArabicWords` spells, in either gender and either hundred spelling, parses back to the same number.
+- `parseArabicAmount(text: string, options?: ParseArabicAmountOptions): ParseArabicAmountResult` reuses the Arab currency names of `amountToArabicWords` (`SAR`, `AED`, `EGP`, `KWD`: major unit, country adjective, minor unit, and the `فقط … لا غير` wrapper) and returns `{ ok: true, value, currency, minor, matched, rest }`, where `minor` is the minor-unit count — halalas for `SAR`, piastres for `EGP`, fils for `AED` and `KWD` — or `{ ok: false, reason }`. The currency is resolved from `options.currency`, then the country adjective, and otherwise from the unit itself: a bare major or minor unit resolves to the first built-in currency that uses it (`ريال`→SAR, `جنيه`→EGP, `درهم`→AED, `دينار`→KWD, `هللة`→SAR, `قرش`→EGP, `فلس`→AED).
+- `useArabicNumberWords(text, options?)` returns `{ value, amount, error }` computed refs: the parsed number, the parsed amount, and the stable failure reason, each `null` when not applicable. It holds only computed refs, reads no DOM, and is SSR-safe.
+
+```ts
+import { parseArabicAmount, parseArabicNumberWords } from 'vue-rtl-kit'
+
+parseArabicNumberWords('ألفان وخمسة وعشرون') // { ok: true, value: 2025, matched: 'ألفان وخمسة وعشرون', rest: '' }
+parseArabicNumberWords('خمسة تفاحات') // { ok: true, value: 5, matched: 'خمسة', rest: 'تفاحات' }
+parseArabicAmount('خمسة ريالات سعودية وخمسون هللة') // { ok: true, value: 5.5, currency: 'SAR', minor: 50, matched: 'خمسة ريالات سعودية وخمسون هللة', rest: '' }
+```
+
+Sources:
+- [Parsing Arabic number words](https://marwanmaher0.github.io/vue-rtl-kit/guide/number-words-parse)
+- [تحليل كلمات الأعداد العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/number-words-parse)
+- [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
+
 ## Prayer times and Qibla
 
 Import `computePrayerTimes`, `qiblaBearing`, `qiblaDistanceKm`, `nextPrayer`, and `usePrayerTimes` from `vue-rtl-kit`.

@@ -36,6 +36,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
+| `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` من خانات [رموز التحقق وPIN](#otp) مرتبة من اليسار إلى اليمين حتى داخل نماذج `dir="rtl"` مع تقديم التركيز، والرجوع بـ `Backspace`، والتنقل البصري بالأسهم، واللصق عبر `extractCode`، وتسميات `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة؛ آمنة مع SSR. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
@@ -1534,6 +1535,27 @@ export interface FormatOrdinalOptions {
 | `numberToArabicWords` | `(value: number \| bigint, options?: NumberToArabicWordsOptions) => string` | تفقيط عدد صحيح ضمن النطاق `±999_999_999_999_999` بالعربية الفصحى في حالة الرفع. ترمي `RangeError` عند تمرير قيمة غير منتهية أو كسرية أو خارج النطاق. |
 | `amountToArabicWords` | `(value: number \| bigint \| string, options: AmountToArabicWordsOptions) => string` | تفقيط مبلغ مالي بوحدتيه الرئيسية والفرعية مع تقريب دقيق للنصف بعيدًا عن الصفر دون أخطاء الفاصلة العائمة. تدعم `SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`. ترمي `RangeError` للمدخلات غير الصالحة أو خارج النطاق أو العملات غير المدعومة. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | دالة تركيبية تفاعلية تغلّف `numberToArabicWords` و`amountToArabicWords`. تعيد `''` مع `null` أو `undefined` أو النص الفارغ أو غير الصالح، وهي آمنة مع SSR. |
+| `parseArabicNumberWords` | `(text: string, options?: ParseArabicNumberWordsOptions) => ParseArabicNumberWordsResult` | تحليل عبارة عددية عربية في بداية النص (الفصحى إضافة إلى الصيغ المصرية والخليجية المنطوقة افتراضيًا) إلى `{ ok, value, matched, rest }` أو `{ ok: false, reason }`. لا ترمي أبدًا. راجع [دليل التحليل](/ar/guide/number-words-parse). |
+| `parseArabicAmount` | `(text: string, options?: ParseArabicAmountOptions) => ParseArabicAmountResult` | تحليل مبلغ مالي عربي بأسماء عملات `amountToArabicWords` إلى `{ ok: true, value, currency, minor, matched, rest }` أو `{ ok: false, reason }`. تُحسم الوحدة المجردة إلى أول عملة مدمجة تستخدمها. لا ترمي أبدًا. |
+| `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | دالة تركيبية تفاعلية تغلّف المحلّلين: مراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. |
+
+```ts
+export type ArabicNumberWordsDialect = 'egyptian' | 'gulf'
+export type ArabicNumberWordsParseReason = 'empty' | 'no-match' | 'invalid-sequence' | 'out-of-range' | 'unknown-currency'
+export interface ParseArabicNumberWordsOptions { dialects?: readonly ArabicNumberWordsDialect[] }
+export type ParseArabicNumberWordsResult =
+  | { ok: true, value: number, matched: string, rest: string }
+  | { ok: false, reason: ArabicNumberWordsParseReason }
+export interface ParseArabicAmountOptions extends ParseArabicNumberWordsOptions { currency?: ArabicCurrencyCode }
+export type ParseArabicAmountResult =
+  | { ok: true, value: number, currency: ArabicCurrencyCode, minor: number, matched: string, rest: string }
+  | { ok: false, reason: ArabicNumberWordsParseReason }
+export interface UseArabicNumberWordsReturn {
+  value: ComputedRef<number | null>
+  amount: ComputedRef<{ ok: true, value: number, currency: ArabicCurrencyCode, minor: number, matched: string, rest: string } | null>
+  error: ComputedRef<ArabicNumberWordsParseReason | null>
+}
+```
 
 ```ts
 export type ArabicWordsGender = 'masculine' | 'feminine'

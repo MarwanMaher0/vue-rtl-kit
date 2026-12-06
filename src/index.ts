@@ -409,6 +409,18 @@ export type {
   NumberToArabicWordsOptions,
 } from './words'
 
+export { parseArabicAmount, parseArabicNumberWords } from './wordsparse'
+export type {
+  ArabicNumberWordsDialect,
+  ArabicNumberWordsParseReason,
+  ParseArabicAmountOptions,
+  ParseArabicAmountResult,
+  ParseArabicNumberWordsOptions,
+  ParseArabicNumberWordsResult,
+} from './wordsparse'
+export { useArabicNumberWords } from './composables/useArabicNumberWords'
+export type { UseArabicNumberWordsOptions, UseArabicNumberWordsReturn } from './composables/useArabicNumberWords'
+
 export { computePrayerTimes, nextPrayer, qiblaBearing, qiblaDistanceKm } from './prayer'
 export type {
   AsrRule,
