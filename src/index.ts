@@ -232,6 +232,12 @@ export {
 } from './search'
 export type { SearchMatch, SearchOptions } from './search'
 
+export { findTextIssues, fixArabicText } from './textfix'
+export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
+export { useArabicTextFix } from './composables/useArabicTextFix'
+export type { UseArabicTextFixReturn } from './composables/useArabicTextFix'
+export { arabicCleanDirective, vArabicClean } from './directives/vArabicClean'
+
 export { convertLayout, guessLayoutMistake } from './layout'
 export type {
   ConvertLayoutOptions,

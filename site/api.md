@@ -301,6 +301,33 @@ oppositeDirection('rtl') // ltr
 resolveDirection('ar-EG', { ar: 'rtl' }) // rtl
 ```
 
+## Arabic text cleanup {#text-fix}
+
+Use these helpers on text intended for display or storage, not as a [folded search key](#search-helpers). Cleanup preserves tashkeel and digit shapes and does not fold `أ` or `إ` to `ا`. No network is used; the API is SSR-safe.
+
+| Export | Signature or binding | Result |
+| --- | --- | --- |
+| `findTextIssues` | `(text, options?: TextFixOptions) => TextIssue[]` | Proposed edits in source order, without modifying the text. Non-string input (including `null`) gives `[]`. |
+| `fixArabicText` | `(text, options?: TextFixOptions) => string` | Apply the proposed edits and return the corrected text; non-string input gives `''`. |
+| `useArabicTextFix` | `(text: Ref<string>, options?: MaybeRefOrGetter<TextFixOptions \| undefined>) => UseArabicTextFixReturn` | Preview the edits with computed `issues`, `fixed` and `hasIssues`; `apply(): void` writes the correction to the ref. |
+| `vArabicClean` | `v-arabic-clean="options"` or `v-arabic-clean.input="options"` | Clean on blur (default) or on input. Import the directive in `<script setup>`; it is not registered globally. The optional binding is `TextFixOptions`. |
+
+`TextIssue` is `{ code: TextIssueCode; start: number; end: number; found: string; suggested: string }`. Its non-overlapping `[start, end)` offsets index the **original** UTF-16 string; `text.slice(start, end) === found`. An empty `suggested` means deletion.
+
+`TextFixOptions` accepts an optional `locale` string (default `'ar'`) and seven optional booleans, all defaulting to `true`:
+
+| Flag | `TextIssueCode` | Rule |
+| --- | --- | --- |
+| `letters` | `letter-variant` | Map `ک` to `ك`, `ی` to `ي`, and both `ہ` and `ۀ` (U+06C0) to `ه`, except when the BCP 47 primary language is `fa` or `ur`. |
+| `lookalikes` | `lookalike` | Latin `I`/`l` and Cyrillic `І`/`Ӏ` map to `ا`; Latin `o` and Cyrillic `о` map to `ه`. Check each whole Latin/Cyrillic run: between Arabic letters every character must map; at either edge of an Arabic word only a single mapped letter qualifies. Never replace part of a run such as `hello`. |
+| `presentationForms` | `presentation-form` | Apply NFKC only to decomposable Arabic presentation forms in U+FB50–FDFF and U+FE70–FEFC. |
+| `tatweel` | `tatweel` | Keep one tatweel (U+0640) between Arabic letters, ignoring intervening combining marks. Collapse repetitions there and remove tatweels elsewhere, including next to whitespace. |
+| `spaces` | `extra-space` | Convert any run of ASCII spaces (U+0020) and/or NBSPs (U+00A0), including a single NBSP, to one ASCII space. No trimming. `spaces: false` preserves the run as written. |
+| `bidiControls` | `bidi-control` | Remove bidi control characters. |
+| `zeroWidth` | `zero-width` | Remove U+200B–200D, U+2060 and U+FEFF, preserving U+200C for `fa` and emoji-sequence ZWJs. |
+
+See the [text cleanup guide](/guide/text-fix) for examples of inspecting a range, previewing corrections and cleaning a field automatically.
+
 ## Search helpers {#search-helpers}
 
 Pure, Vue-free helpers for client-side search across Arabic, Persian, Hebrew, and mixed-script text. Stored strings with hamza variants, harakat, tatweel, Hebrew points, presentation ligatures, or local digits match queries typed with bare letters and ASCII digits. None of the functions ever throws, and **no stemming, root extraction, or fuzzy matching** is performed. See [Text helpers](/guide/text-helpers#search-helpers) for full mapping rules.

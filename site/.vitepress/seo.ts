@@ -92,6 +92,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Plain-text bidi and locale helpers', 'Use standalone string helpers to isolate text, split bidi runs, detect direction, strip controls, and resolve locale direction.'],
     ar: ['دوال النص ثنائي الاتجاه واللغة', 'استخدم دوال نص مستقلة لعزل النص وتقسيم مقاطع الاتجاه وكشف الاتجاه وإزالة محارف التحكم واستنتاج اتجاه اللغة.'],
   },
+  'guide/text-fix': {
+    en: ['Arabic text cleanup: review and fix pasted text', 'Find letter variants, lookalikes and invisible controls in pasted text. Review edits in Vue or clean on blur while preserving Persian and Urdu spelling.'],
+    ar: ['مراجعة النص العربي المنسوخ وتنظيفه', 'اكتشف أشكال الحروف البديلة والمحارف المتشابهة وعلامات الاتجاه الخفية في النص المنسوخ. راجع التعديلات في Vue أو طبّقها عند مغادرة الحقل مع مراعاة الفارسية والأردية.'],
+  },
   'guide/kashida': {
     en: ['Kashida justification for Arabic headings', 'Fit a single-line Arabic heading to its width with useKashidaJustify. Learn where tatweel can extend a join without breaking lam-alef or separating a diacritic.'],
     ar: ['ضبط عرض العناوين العربية بالكشيدة', 'اضبط عرض عنوان عربي من سطر واحد باستخدام useKashidaJustify، وتعرّف على مواضع التطويل التي تحافظ على اتصال الحروف واللام ألف والتشكيل.'],

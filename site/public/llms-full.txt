@@ -187,6 +187,31 @@ Sources:
 - [BidiText بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/bidi-text)
 - [Bidirectional API](https://marwanmaher0.github.io/vue-rtl-kit/api#bidirectional-text)
 
+## Arabic text cleanup
+
+Use findTextIssues(text, options?) for review, fixArabicText(text, options?) for the corrected string. Each TextIssue has a stable TextIssueCode, start, end, found and suggested. Ranges are sorted and non-overlapping; text.slice(start, end) equals found in the original UTF-16 string. An empty suggestion deletes the slice. Non-string input, including null, returns [] or '' respectively.
+
+TextFixOptions defaults to locale 'ar' and all seven boolean flags true. Disable individual flags to preserve that category:
+- letters (letter-variant): map ک to ك, ی to ي, and both ہ and ۀ (U+06C0) to ه. Preserve all four when the BCP 47 primary language is fa or ur.
+- lookalikes (lookalike): Latin I/l and Cyrillic І/Ӏ become ا; Latin o and Cyrillic о become ه. Check whole Latin/Cyrillic runs. Between Arabic letters replace a run only if every letter maps. At either edge of an Arabic word replace only a single mapped letter. Never partially replace words like Python or hello.
+- presentationForms (presentation-form): apply NFKC only to decomposable Arabic presentation forms in U+FB50–FDFF and U+FE70–FEFC, not to the entire string.
+- tatweel (tatweel): keep one U+0640 between Arabic letters, ignoring combining marks when checking neighbours. Reduce repeated medial tatweels to one and remove stray tatweels elsewhere, including next to whitespace.
+- spaces (extra-space): each run of ASCII spaces (U+0020) and/or NBSPs (U+00A0), even a single NBSP, becomes one ASCII space. No trimming; tabs and newlines stay unchanged. Set spaces: false to preserve the original spaces.
+- bidiControls (bidi-control): remove bidi controls. zeroWidth (zero-width): remove U+200B–200D, U+2060 and U+FEFF, keeping U+200C in Persian and U+200D in emoji sequences.
+
+```ts
+import { fixArabicText } from 'vue-rtl-kit'
+
+fixArabicText('کِتاب  سارة ١') // 'كِتاب سارة ١' (not a search key)
+```
+
+useArabicTextFix(writableRef, options?) returns issues, fixed and hasIssues as computed refs, plus apply(): void to write the corrected string to the source. Options accept an object, ref or getter. Alternatively import vArabicClean locally in <script setup> (not globally registered); v-arabic-clean runs on blur, v-arabic-clean.input on input. The binding value accepts TextFixOptions. No network; SSR-safe.
+
+Sources:
+- [Arabic text cleanup](https://marwanmaher0.github.io/vue-rtl-kit/guide/text-fix)
+- [تنظيف النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-fix)
+- [Text cleanup API](https://marwanmaher0.github.io/vue-rtl-kit/api#text-fix)
+
 ## Client-side RTL search helpers
 
 Plain `name.includes(query)` fails on Arabic, Persian, and Hebrew text when stored strings contain hamza variants (`أحمد`), harakat (`مُحَمَّدٌ`), tatweel (`عـبـدالله`), Hebrew points (`שָׁלוֹם`), presentation ligatures (`سﻼم`), or local digits (`١٢٣`, `۱۲۳`) while users type bare letters and ASCII digits (`احمد`, `محمد`, `فاطمه`, `مصطفي`, `שלום`, `123`). Pure Vue-free exports from `vue-rtl-kit` handle folding, matching, and UTF-16 highlight offsets:

@@ -124,6 +124,8 @@ result against the size and dependency limits below:
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
+| `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ justifyLine }` | 0.66 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useKashidaJustify }` | 1.19 kB / < 1.50 kB | components, directives, collation |
@@ -330,6 +332,7 @@ excluded from `ModuleOptions`.
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
+| `useArabicTextFix(source, options?)` | `issues`, `fixed`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic text cleanup](#arabic-text-cleanup) for a writable text ref before applying edits. Options accept an object, ref, or getter; SSR-safe. |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
@@ -920,6 +923,23 @@ inside an RTL parent unless its direction is explicitly set. Explicit map overri
 directions remain authoritative.
 
 Also exported: `normaliseLocales`, `oppositeDirection`, `RTL_LANGUAGES`.
+
+### Arabic text cleanup
+
+Use `findTextIssues` to review edits to pasted text, or `fixArabicText` to apply them. Unlike search folding, cleanup keeps tashkeel and local digits and does not turn `أ` or `إ` into `ا`.
+
+```ts
+import { findTextIssues, fixArabicText } from 'vue-rtl-kit'
+
+findTextIssues('📚کِتاب') // [{ code: 'letter-variant', start: 2, end: 3, found: 'ک', suggested: 'ك' }]
+fixArabicText('کِــتابـ \u00A0سارة ١') // 'كِـتاب سارة ١'
+fixArabicText('oند وجo helloبكم') // 'هند وجه helloبكم'
+fixArabicText('می\u200Cروم', { locale: 'fa-IR' }) // 'می\u200Cروم'
+```
+
+Cleanup keeps one medial tatweel between Arabic letters (combining marks do not break the pair) and removes stray tatweels at boundaries. ASCII spaces and nonbreaking spaces collapse to one ASCII space, even for a lone NBSP; use `spaces: false` to keep them. `letters` maps `ۀ` (U+06C0) to `ه` except in `fa` and `ur`. `lookalikes` corrects a single mapped Latin or Cyrillic letter at either edge of an Arabic word, or a whole run of mapped letters inside it; words like `hello` and `Python` are never partially rewritten.
+
+Issue ranges are sorted, non-overlapping `[start, end)` offsets in the original UTF-16 string. For a Vue form, `useArabicTextFix` previews the result; `apply()` writes it back. For automatic cleanup, import `vArabicClean` locally in `<script setup>` and use `v-arabic-clean` on blur or `v-arabic-clean.input` while typing. Both use the same options as the helpers. See the [rules and Vue examples](./site/guide/text-fix.md) ([العربية](./site/ar/guide/text-fix.md)).
 
 ### Search helpers
 
