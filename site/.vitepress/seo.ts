@@ -64,6 +64,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['One-time codes and PINs: SMS extraction and useOtpInput', 'Extract exact-length OTP codes from Arabic and English SMS messages in any digit system, normalize code input, and build visual left-to-right split code boxes inside RTL forms with useOtpInput.'],
     ar: ['رموز التحقق وأرقام PIN: الاستخراج من SMS وuseOtpInput', 'استخرج رموز التحقق بالطول الدقيق من رسائل SMS العربية والإنجليزية بأي نظام أرقام، وطبّع الإدخال، وابنِ خانات مقسّمة من اليسار إلى اليمين داخل نماذج RTL عبر useOtpInput.'],
   },
+  'guide/sms-counter': {
+    en: ['SMS segment counter: GSM-7, Unicode, and SmsCounter', 'Estimate SMS segments for Arabic and English drafts, see which characters force Unicode, and show a localized counter in a Vue composer.'],
+    ar: ['عدّاد أجزاء رسائل SMS: ترميز GSM-7 وUnicode', 'قدّر عدد أجزاء رسائل SMS العربية والإنجليزية، وحدّد المحارف التي تستلزم Unicode، واعرض عدّادًا بلغة الواجهة في محرّر رسائل Vue.'],
+  },
   'guide/plural': {
     en: ['Plural counts: Arabic nouns that agree with the number', 'Pick the six CLDR Arabic plural categories, fill {n} with isolated locale-formatted digits, and keep cart labels grammatical with formatCount and usePluralize.'],
     ar: ['صيغ الجمع: أسماء عربية تطابق العدد', 'اختر فئات الجمع الست وفق CLDR، واملأ {n} بأرقام محلية معزولة، وأبقِ تسميات السلة سليمة عبر formatCount وusePluralize.'],

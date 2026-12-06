@@ -12,6 +12,7 @@ const MAX_GZIP = 2 * 1024
 const COMPONENT_OR_DIRECTIVE = [
   'BidiText',
   'RtlProvider',
+  '"SmsCounter"', // Match the component name, not the useSmsCounter export.
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -41,6 +42,8 @@ const CASES = [
   { spec: 'useRomanize', maxGzip: MAX_GZIP, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDuration', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'formatFileSize', maxGzip: 1.5 * 1024, forbidVue: true, forbidCollation: true },
+  { spec: 'smsInfo', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useSmsCounter', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'formatCount', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'usePluralize', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
   { spec: 'formatPlural', maxGzip: MAX_GZIP, forbidVue: true },

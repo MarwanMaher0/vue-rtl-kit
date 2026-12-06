@@ -81,8 +81,12 @@ export type {
 } from './composables/useOtpInput'
 export { usePluralize } from './composables/usePluralize'
 export type { UsePluralizeReturn } from './composables/usePluralize'
+export { useSmsCounter } from './composables/useSmsCounter'
+export type { UseSmsCounterOptions, UseSmsCounterReturn } from './composables/useSmsCounter'
 
 export { BidiText, RtlProvider } from './components'
+export { SmsCounter } from './components/SmsCounter'
+export type { SmsCounterSlotProps } from './components/SmsCounter'
 
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
@@ -400,6 +404,9 @@ export type {
 
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
+
+export { smsInfo, suggestGsm7 } from './sms'
+export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 
 export { amountToArabicWords, numberToArabicWords } from './words'
 export type {

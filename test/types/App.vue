@@ -14,6 +14,9 @@ import {
   logicalArrow,
   parseNumber,
   resolvePlacement,
+  SmsCounter,
+  smsInfo,
+  suggestGsm7,
   scrollByInline,
   scrollInlineEdges,
   scrollToInline,
@@ -29,6 +32,7 @@ import {
   useLogicalPlacement,
   useLogicalStyles,
   useRovingFocus,
+  useSmsCounter,
   useTypeahead,
 } from 'vue-rtl-kit'
 import type {
@@ -54,12 +58,17 @@ import type {
   RovingOrientation,
   ScrollInlineEdges,
   ScrollInlineOptions,
+  SmsEncoding,
+  SmsForcingCharacter,
+  SmsInfo,
   TruncateOptions,
   TypeaheadController,
   TypeaheadMatchDetail,
   TypeaheadOptions,
   UseInlineScrollOptions,
   UseInlineScrollReturn,
+  UseSmsCounterOptions,
+  UseSmsCounterReturn,
   ValidatePhoneOptions,
 } from 'vue-rtl-kit'
 
@@ -212,6 +221,20 @@ _typeaheadFromRef.reset()
 createTypeahead(scroller.value, { timeout: '500' })
 // @ts-expect-error label must return text
 createTypeahead(scroller.value, { label: element => element })
+const _smsOptions: UseSmsCounterOptions = { maxSegments: ref(2), locale: () => 'ar-EG' }
+const _counter: UseSmsCounterReturn = useSmsCounter(draft, _smsOptions)
+const _sms: SmsInfo = smsInfo(suggestGsm7(draft.value))
+const _encoding: SmsEncoding = _sms.encoding
+const _forcing: SmsForcingCharacter[] = _sms.forcing
+const _checkSmsSlot = (slot: Parameters<NonNullable<InstanceType<typeof SmsCounter>['$slots']['default']>>[0]) => {
+  const _typedInfo: SmsInfo = slot.info
+  // @ts-expect-error the default slot has no characterLimit property on its info
+  return slot.info.characterLimit
+}
+// @ts-expect-error maxSegments is numeric
+useSmsCounter(draft, { maxSegments: '2' })
+// @ts-expect-error label is computed and readonly
+_counter.label.value = 'an override'
 </script>
 
 <template>
@@ -227,6 +250,12 @@ createTypeahead(scroller.value, { label: element => element })
 
   <input v-auto-dir>
   <textarea v-model.lazy="draft" v-auto-dir.align.lazy="'rtl'"></textarea>
+  <SmsCounter :text="draft" :max-segments="2" locale="ar-EG" v-slot="{ info, overLimit, label }">
+    <span :title="info.encoding">{{ label }}</span>
+    <span v-if="overLimit">Over limit</span>
+  </SmsCounter>
+  <!-- @vue-expect-error SmsCounter requires text -->
+  <SmsCounter />
   <!-- @vue-expect-error v-auto-dir only accepts ltr or rtl as the fallback -->
   <input v-auto-dir="'auto'">
   <button v-copy.keep="'طلب ORD-42'" type="button">انسخ رقم الطلب</button>

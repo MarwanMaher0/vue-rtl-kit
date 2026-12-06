@@ -39,6 +39,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` من خانات [رموز التحقق وPIN](#otp) مرتبة من اليسار إلى اليمين حتى داخل نماذج `dir="rtl"` مع تقديم التركيز، والرجوع بـ `Backspace`، والتنقل البصري بالأسهم، واللصق عبر `extractCode`، وتسميات `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة؛ آمنة مع SSR. |
+| `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | تقدّر [عدد أجزاء رسالة SMS](#sms-counter) لمسودّة تفاعلية، وتبيّن تجاوز حدّ اختياري، وتنسّق التسمية حسب لغة الواجهة. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
 
@@ -50,6 +51,7 @@ import type { Direction } from 'vue-rtl-kit'
 | --- | --- | --- |
 | `BidiText` | `const BidiText: DefineComponent` | مكوّن يعزل مقاطع النص القابلة لإعادة الترتيب. |
 | `RtlProvider` | `const RtlProvider: DefineComponent` | مكوّن يوفّر نطاق اتجاه متداخلًا. |
+| `SmsCounter` | `<SmsCounter :text="message" />` | [عدّاد أجزاء رسائل SMS](#sms-counter) في Vue يُستورد محليًا وله منفذ بنطاق ومنطقة حالة منفصلة بإعلان غير مقاطع. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -1305,6 +1307,59 @@ interface UseOtpInputReturn {
   clear: (focusFirst?: boolean) => void
 }
 ```
+
+## عدّاد أجزاء رسائل SMS {#sms-counter}
+
+استورد الدوال والدالة التركيبية والمكوّن والأنواع من `vue-rtl-kit`. تعمل الدوال المستقلة دون استيراد Vue. راجع [دليل عدّاد أجزاء رسائل SMS](/ar/guide/sms-counter) لأمثلة Vue وبدائل علامات الترقيم المدعومة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `smsInfo` | `(text: string) => SmsInfo` | تقدّر ترميز رسالة SMS قياسية وعدد وحداتها وأجزائها وسعتها. |
+| `suggestGsm7` | `(text: string) => string` | تعيد نسخةً من النص مع بدائل محدّدة لعلامات الترقيم والمسافات، دون تطبيع النص كاملًا أو حذف العربية والمحارف غير المدعومة. استخدم `smsInfo` مجددًا للتحقّق من الترميز والعدد. |
+| `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | تعيد مراجع محسوبة للمسودّة هي `info` و`overLimit` و`label`. تكون `overLimit` مساوية لـ `false` دون حدّ، وتبيّن عند تحديده ما إذا كان `info.segments` يتجاوز `maxSegments`. |
+
+```ts
+type SmsEncoding = 'gsm7' | 'ucs2'
+
+interface SmsForcingCharacter {
+  char: string
+  offset: number
+}
+
+interface SmsInfo {
+  encoding: SmsEncoding
+  units: number
+  segments: number
+  perSegment: number
+  remaining: number
+  forcing: SmsForcingCharacter[]
+}
+
+interface UseSmsCounterOptions {
+  maxSegments?: MaybeRefOrGetter<number | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
+}
+
+interface UseSmsCounterReturn {
+  info: ComputedRef<SmsInfo>
+  overLimit: ComputedRef<boolean>
+  label: ComputedRef<string>
+}
+
+interface SmsCounterSlotProps {
+  info: SmsInfo
+  overLimit: boolean
+  label: string
+}
+```
+
+- يحسب `units` عدد الوحدات ذات السبعة بتات في GSM-7 (وحدتان لكل محرف إضافي)، أو عدد وحدات الترميز UTF-16 في `ucs2`. محرف الإفلات الحرفي (`U+001B`) محجوز، فلا يُعدّ من نص GSM-7. تسرد `forcing` كل ظهور لمحرف يستلزم `ucs2` بترتيب ظهوره في النص الأصلي، مع فهرس `offset` يبدأ من الصفر بوحدات UTF-16.
+- سعة الجزء `perSegment` هي 160 للرسالة ذات الجزء الواحد أو 153 لكل جزء عند تعدّد الأجزاء بترميز `gsm7`، و70 أو 67 بترميز `ucs2`. لا يفصل التقسيم زوج الإفلات في GSM-7 ولا الزوج البديل في UTF-16. تحسب `remaining` السعة المتبقية في الجزء الأخير وحده. النص الفارغ بترميز `gsm7` له صفر من الوحدات والأجزاء، وقيمة كل من `perSegment` و`remaining` هي 160.
+- تعرض التسمية عدد الأجزاء والوحدات المتبقية. تتقدّم `locale` الصريحة على لغة أقرب `<RtlProvider>`، ثم لغة `createRtl()`، ثم `'en'` عند غيابهما. تظهر التسمية بالعربية عند اختيار لغة عربية، وبالإنجليزية لسائر اللغات. تُنسّق الأعداد بحسب اللغة الفعلية ونظام الأرقام المضبوط في `createRtl()`.
+
+استورد `SmsCounter` محليًا ومرّر الخاصية الإلزامية `text: string`. الخاصيتان `maxSegments?: number` و`locale?: string` اختياريتان. يتلقّى المنفذ الافتراضي قيم `SmsCounterSlotProps` مباشرة بلا مراجع، ويعرض المكوّن التسمية نصًّا إذا لم تخصّص المنفذ. تبدأ منطقة حالة منفصلة ومخفية بصريًا بإعلان غير مقاطع فارغةً، ولا تتحدّث إلا عند تغيّر `segments`، حتى عند تخصيص المنفذ. لا تضف `aria-live` إلى التسمية المرئية.
+
+هذا تقدير لرسائل SMS القياسية فقط. قد تختلف قواعد شركات الاتصالات ومزوّدي خدمة الرسائل، ولا ينطبق التقدير على حجم بيانات الإشعارات الفورية.
 
 ## التنسيق
 

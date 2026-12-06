@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 173.14 kB / ≤ 173.39 kB | 57.17 kB / ≤ 57.27 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 129.56 kB / ≤ 129.81 kB | 50.18 kB / ≤ 50.28 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 176.94 kB / ≤ 177.19 kB | 58.55 kB / ≤ 58.65 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 132.62 kB / ≤ 132.87 kB | 51.55 kB / ≤ 51.65 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -136,6 +136,8 @@ result against the size and dependency limits below:
 | `{ useRomanize }` | 1.82 kB / ≤ 2.00 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
+| `{ smsInfo }` | 0.53 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useSmsCounter }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
 | `{ usePluralize }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
@@ -335,6 +337,7 @@ excluded from `ModuleOptions`.
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
+| `useSmsCounter(text, options?)` | `UseSmsCounterReturn` (`info`, `overLimit`, `label` computed refs) | Estimate [SMS segments](#sms-segment-counter) and show a locale-aware label and optional limit for a reactive draft. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 
@@ -807,6 +810,38 @@ const { boxes, containerProps, complete, clear } = useOtpInput(code, {
 Both `{ extractCode }` and `{ useOtpInput }` tree-shake under 1.5 kB gzip. See the
 [One-time codes and PINs guide](./site/guide/otp.md) ([العربية](./site/ar/guide/otp.md))
 for real Arabic SMS examples, visual-order rules, and the full API.
+
+### SMS segment counter
+
+Use `smsInfo(text)` to estimate how many standard SMS segments the draft will take.
+GSM-7 allows 160 septets for a single segment or 153 per multipart segment; Unicode
+(`'ucs2'`) allows 70 or 67 UTF-16 code units. The estimate keeps GSM-7 escape pairs and
+UTF-16 surrogate pairs together. `forcing` gives the UTF-16 offset of each character that
+forces Unicode. `suggestGsm7(text)` offers a punctuation and space edit, without changing
+Arabic letters or removing unsupported characters. Recount the suggestion before applying it.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { SmsCounter } from 'vue-rtl-kit'
+
+const message = ref('مرحبًا، طلبك جاهز للاستلام.')
+</script>
+
+<template>
+  <div dir="rtl" lang="ar">
+    <label for="sms-message">نص الرسالة</label>
+    <textarea id="sms-message" v-model="message" dir="auto" aria-describedby="sms-count"></textarea>
+    <SmsCounter id="sms-count" :text="message" locale="ar-u-nu-arab" />
+  </div>
+</template>
+```
+
+Import `SmsCounter` locally, or use `useSmsCounter` with your own markup. Leave the
+visible label non-live: the component already has a polite status for segment-count changes.
+This is an SMS estimate; carrier rules may vary, and it does not measure push notification
+payloads. See the [SMS segment counter guide](./site/guide/sms-counter.md)
+([العربية](./site/ar/guide/sms-counter.md)) for reactive options, slot props, and examples.
 
 ### Plural counts
 

@@ -39,6 +39,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
+| `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Estimate [SMS segments](#sms-counter) for a reactive draft, flag an optional segment limit, and format the label for the UI locale. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 
@@ -50,6 +51,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | --- | --- | --- |
 | `BidiText` | `const BidiText: DefineComponent` | Component that isolates reorderable text runs. |
 | `RtlProvider` | `const RtlProvider: DefineComponent` | Component that provides a nested direction scope. |
+| `SmsCounter` | `<SmsCounter :text="message" />` | Locally imported Vue [SMS segment counter](#sms-counter) with a scoped slot and a separate polite status. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -1305,6 +1307,59 @@ interface UseOtpInputReturn {
   clear: (focusFirst?: boolean) => void
 }
 ```
+
+## SMS segment counter {#sms-counter}
+
+Import the helpers, composable, component, and types from `vue-rtl-kit`. The standalone functions do not import Vue. See the [SMS segment counter guide](/guide/sms-counter) for Vue examples and the supported punctuation replacements.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `smsInfo` | `(text: string) => SmsInfo` | Estimate standard SMS encoding, unit count, segments, and capacity. |
+| `suggestGsm7` | `(text: string) => string` | Return a copy with known punctuation and space substitutions. Does not normalize the whole string or remove Arabic or unsupported characters. Run `smsInfo` on the result to check the encoding and count. |
+| `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Return computed `info`, `overLimit`, and `label` for the draft. `overLimit` is `false` without a limit and otherwise checks whether `info.segments` exceeds `maxSegments`. |
+
+```ts
+type SmsEncoding = 'gsm7' | 'ucs2'
+
+interface SmsForcingCharacter {
+  char: string
+  offset: number
+}
+
+interface SmsInfo {
+  encoding: SmsEncoding
+  units: number
+  segments: number
+  perSegment: number
+  remaining: number
+  forcing: SmsForcingCharacter[]
+}
+
+interface UseSmsCounterOptions {
+  maxSegments?: MaybeRefOrGetter<number | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
+}
+
+interface UseSmsCounterReturn {
+  info: ComputedRef<SmsInfo>
+  overLimit: ComputedRef<boolean>
+  label: ComputedRef<string>
+}
+
+interface SmsCounterSlotProps {
+  info: SmsInfo
+  overLimit: boolean
+  label: string
+}
+```
+
+- `units` counts GSM-7 septets (two for extension characters) or UTF-16 code units for `ucs2`. A raw escape (`U+001B`) is reserved, so it is not GSM-7 text. `forcing` lists each occurrence of a character that forces `ucs2`, in source order, with its zero-based UTF-16 `offset` in the original text.
+- `perSegment` is 160 (single) or 153 (multipart) for `gsm7`, and 70 or 67 for `ucs2`. Packing keeps each extension escape pair and UTF-16 surrogate pair in the same segment. `remaining` counts unused capacity only in the last segment. Empty text is `gsm7` with 0 units and 0 segments; `perSegment` and `remaining` are both 160.
+- The label includes the segment count and remaining units. `locale` takes precedence over the nearest `<RtlProvider>` locale, then the `createRtl()` locale, then `'en'`. Arabic locales use Arabic text; other locales use English text. The numbers use the resolved locale and the numbering system configured in `createRtl()`.
+
+Import `SmsCounter` locally and pass the required `text: string` prop; optional props are `maxSegments?: number` and `locale?: string`. The default scoped slot receives `SmsCounterSlotProps` with no refs; without a slot the label is shown as text. A separate visually hidden, polite status starts empty and updates only when `segments` changes, including with a custom slot. Do not make the visible label live.
+
+This estimates standard SMS only. Carrier and messaging-provider rules can vary; it does not measure push notification payloads.
 
 ## Formatting
 
