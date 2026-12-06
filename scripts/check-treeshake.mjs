@@ -78,6 +78,8 @@ const CASES = [
   { spec: 'useBusinessDays', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'toHijri', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useHijriDate', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
+  { spec: 'parseArabicDatePhrase', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useArabicDatePhrase', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'computePrayerTimes', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'usePrayerTimes', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'normalizeNumericInput', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

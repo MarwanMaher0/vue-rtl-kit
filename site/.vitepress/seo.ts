@@ -148,6 +148,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Hijri dates: Umm al-Qura conversion and dual Gregorian dates', 'Convert Gregorian dates to Umm al-Qura, civil, or tabular Hijri dates with toHijri, fromHijri, hijriMonthLength, formatHijri, and the reactive useHijriDate composable.'],
     ar: ['التواريخ الهجرية: تحويل أم القرى والتاريخان المتجاوران', 'حوّل التواريخ الميلادية إلى الهجرية بتقويم أم القرى أو المدني أو الفلكي عبر toHijri وfromHijri وhijriMonthLength وformatHijri، واعرض التاريخين مع useHijriDate.'],
   },
+  'guide/date-phrases': {
+    en: ['Arabic date phrases: relative days, times, and Hijri months', 'Parse dates and colloquial times like الساعة ٩ ونص الصبح in Standard, Egyptian, and Gulf Arabic, and show a live Vue preview.'],
+    ar: ['عبارات التاريخ بالعربية: الأيام النسبية والأوقات والأشهر الهجرية', 'استخرج التواريخ والأوقات مثل الساعة ٩ ونص الصبح بالفصحى واللهجتين المصرية والخليجية، واعرض معاينة تفاعلية في Vue.'],
+  },
   'guide/zatca': {
     en: ['ZATCA QR codes: Fatoora phase 1 TLV payloads for Saudi invoices', 'Build and read the Base64 TLV text of a Saudi simplified tax invoice QR code with UTF-8 byte lengths for Arabic seller names, validate the VAT number, check VAT against the total, and follow a reactive invoice with useZatcaQr.'],
     ar: ['رمز QR للفاتورة الضريبية السعودية: نص TLV للمرحلة الأولى من «فاتورة»', 'أنشئ نص Base64 بصيغة TLV لرمز QR في الفاتورة الضريبية المبسطة واقرأه، بأطوال محسوبة ببايتات UTF-8 لأسماء البائعين العربية، وتحقق من الرقم الضريبي وطابق الضريبة مع الإجمالي، وتابع فاتورة تفاعلية عبر useZatcaQr.'],

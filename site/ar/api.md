@@ -30,6 +30,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | مراجع محسوبة تعرض [مواقيت اليوم](#prayer) والصلاة التالية وعدد الثواني المتبقية. لا يبدأ المؤقّت عند العرض على الخادم. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | مرجعان محسوبان (`weekend` و`firstDayOfWeek`) مع دوال [أيام العمل والعطلات الأسبوعية](#workweek) المربوطة تفاعليًا بـ `country` و`weekend` و`holidays` و`timeZone`؛ آمنة مع SSR. |
 | `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | أجزاء [التاريخ الهجري والنص المنسّق](#hijri) تفاعليًا مع التاريخ واللغة النشطة ونظام الأرقام المهيّأ في `createRtl()` (ويفوز الخيار الصريح) وخيارات التقويم والنمط؛ تعيد أجزاء `null` للتاريخ غير الصالح أو خارج النطاق؛ آمنة مع SSR. |
+| `useArabicDatePhrase` | `(text: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<UseArabicDatePhraseOptions \| undefined>) => UseArabicDatePhraseReturn` | مراجع محسوبة للقراءة فقط تعرض نتيجة [عبارة التاريخ](#date-phrases) وتاريخ بدايتها ومعاينتها باللغة المطلوبة؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
 | `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | تقرأ ملف CSV من جدول بيانات عربي على صورة `File` أو `Blob` وتعرض [حالة الاستيراد](#csv-import) للقراءة فقط (`status` و`encoding` و`delimiter` و`headers` و`mapping` و`preview` و`rows` و`errors`) إضافة إلى `load(file)` و`reset()`؛ آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
@@ -1418,6 +1419,56 @@ fromHijri(1446, 1, 1) // 7 يوليو 2024
 hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
 ```
+
+## عبارات التاريخ بالعربية {#date-phrases}
+
+تستخرج `parseArabicDatePhrase(text: string, options?: ArabicDatePhraseOptions): ArabicDatePhraseResult` تاريخًا أو وقتًا أو نطاقًا مدعومًا من نص عربي، دون الاعتماد على Vue. تختار أول تطابق في ترتيب النص عند حدود الكلمات، وتفضّل أطول عبارة عندما تتطابق عدة عبارات بدءًا من الموضع نفسه. ويمكن أن يتبع اليومَ وقتٌ ضمن العبارة نفسها. راجع [دليل عبارات التاريخ بالعربية](/ar/guide/date-phrases) للصيغ المدعومة، ومنها `بكرا` بمعنى `غدا` في اللهجة الخليجية، وأوقات مثل `الساعة ٩ إلا ربع صباحًا`، ونطاقات مثل `الليلة`.
+
+```ts
+type ArabicDateDialect = 'msa' | 'eg' | 'gulf'
+type ArabicDatePhrasePrecision = 'day' | 'time' | 'range'
+
+type ArabicDatePhraseResult =
+  | { ok: false }
+  | {
+      ok: true
+      date: Date
+      end: Date | null
+      precision: ArabicDatePhrasePrecision
+      matched: string
+      rest: string
+    }
+
+interface ArabicDatePhraseOptions {
+  now?: Date
+  timeZone?: string
+  weekStart?: Weekday
+  dialects?: readonly ArabicDateDialect[]
+  hijri?: boolean
+}
+
+interface UseArabicDatePhraseOptions extends ArabicDatePhraseOptions {
+  locale?: string
+}
+
+interface UseArabicDatePhraseReturn {
+  result: ComputedRef<ArabicDatePhraseResult>
+  date: ComputedRef<Date | null>
+  preview: ComputedRef<string>
+}
+```
+
+`matched` هو الجزء المطابق من النص الأصلي دون تغيير. و`rest` هو ما تبقّى من النص الأصلي على جانبي العبارة بعد حذف الفراغات من طرفي كل جزء، مع ضمّ الجزأين بمسافة واحدة إن وجدا. يعيد `date` لحظة البداية، بينما يكون `end` هو الحدّ النهائي غير المشمول في النطاق، أو `null` ليوم أو وقت مفرد. ويبدأ اليوم المفرد عند منتصف الليل في المنطقة الزمنية المحددة.
+
+| الخيار | النوع | القيمة الافتراضية والسلوك |
+| --- | --- | --- |
+| `now` | `Date` | اللحظة الحالية؛ تُقرأ في `timeZone`. |
+| `timeZone` | `string` | المنطقة الزمنية لبيئة التشغيل. مرّر اسم منطقة IANA للحصول على التواريخ نفسها عبر البيئات. |
+| `weekStart` | `Weekday` | `1` (الاثنين)؛ يبدأ الترقيم من `0` للأحد إلى `6` للسبت. ينطبق على أيام الأسبوع الحالي والقادم والماضي وعلى بدايته ونهايته. |
+| `dialects` | `readonly ('msa' \| 'eg' \| 'gulf')[]` | الخيارات الثلاثة مفعّلة افتراضيًا. المفردات المشتركة متاحة في جميعها. |
+| `hijri` | `boolean` | `false`. اضبطه على `true` لتحليل أسماء شهور أم القرى، مع رقم يوم اختياري قبل الاسم ورقم سنة اختياري بعده. |
+
+تقبل `useArabicDatePhrase(text, options?)` النص وكائن الخيارات كلًا منهما كقيمة مباشرة أو مرجع أو دالة جالبة. يمكن أن تكون حقول الخيارات قيمًا مباشرة، ويحدّد `locale` لغة المعاينة (الافتراضي `'ar'`). تعيد المراجع المحسوبة `result` و`date` و`preview`. عند الفشل تكون `result.value` هي `{ ok: false }`، و`date.value` هي `null`، و`preview.value` هي `''`.
 
 ## صيغ الجمع {#plural-counts}
 

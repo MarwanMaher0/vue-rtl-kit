@@ -1396,6 +1396,33 @@ Sources:
 - [التواريخ الهجرية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/hijri)
 - [Hijri API](https://marwanmaher0.github.io/vue-rtl-kit/api#hijri)
 
+## Arabic date phrases
+
+Import `parseArabicDatePhrase` and `useArabicDatePhrase` from `vue-rtl-kit`. The standalone parser does not depend on Vue. It finds the leftmost supported word-bounded phrase and takes the longest match at that position, including a clock time or day period following a day where supported. On success it returns `{ ok: true, date: Date, end: Date | null, precision: 'day' | 'time' | 'range', matched: string, rest: string }`; otherwise it returns `{ ok: false }`. `matched` is the original substring. `rest` trims the original text on each side and joins the sides with a single space if both remain. Ranges are half-open (`date` inclusive, `end` exclusive); otherwise `end` is `null`.
+
+- `now` defaults to the current `Date`; `timeZone` defaults to the runtime time zone. `weekStart` defaults to Monday (`1`); use `0` for Sunday. `dialects` is a readonly array of `'msa'`, `'eg'`, and `'gulf'` (all enabled by default); shared vocabulary remains available in each dialect.
+- Relative days include Gulf `بكرا` (tomorrow) and `البارحة` (yesterday). Bare weekdays resolve on or after the reference day. This, next, and last weekday refer to the corresponding calendar week. Offsets support digits, cardinal words 0–99, dual forms, Egyptian `تلات` and `اتنين`, and Gulf `ثنتين` and `عقب`. Month offsets clamp to the last valid day; week and month edges are single days at midnight.
+- Day periods without a clock form local-time ranges: morning [06:00, 12:00), noon [12:00, 15:00), afternoon (`عصر`) [15:00, 18:00), evening [18:00, 21:00), night (`الليلة`) [21:00, 06:00 next day). With a clock, a period can come before or after the hour and supplies the meridiem; night hours 1–5 are in the early morning. Suffixes `ص` and `م` mean AM and PM. Minutes can follow a colon or use `ونصف` / `ونص` / `و نص`, `وربع` / `و ربع`, `إلا ربع` (a quarter to the stated hour), or a form such as `و ٢٠ دقيقة`. A lone hour can be prefixed with `الساعة`.
+- Opt into Hijri parsing with `hijri: true` to use Umm al-Qura. A name such as `رمضان` denotes the full month in the reference Hijri year. A trailing numeric year overrides it; a preceding numeric day selects a single date (`١ رمضان ١٤٤٥`).
+- `useArabicDatePhrase(text, options?)` accepts plain values, refs, or getters for the text and options object. It returns computed `result`, `date` (`null` on failure), and `preview` (`''` on failure). The preview locale defaults to `'ar'`.
+
+```ts
+import { parseArabicDatePhrase } from 'vue-rtl-kit'
+
+const result = parseArabicDatePhrase('موعدنا بكرة الساعة ٥ مساءً في المكتب', {
+  now: new Date('2025-01-15T10:00:00Z'),
+  timeZone: 'UTC',
+})
+// { ok: true, date: Date('2025-01-16T17:00:00.000Z'), end: null,
+//   precision: 'time', matched: 'بكرة الساعة ٥ مساءً', rest: 'موعدنا في المكتب' }
+```
+
+Sources:
+- [Arabic date phrases](https://marwanmaher0.github.io/vue-rtl-kit/guide/date-phrases)
+- [عبارات التاريخ بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/date-phrases)
+- [Date-phrase API](https://marwanmaher0.github.io/vue-rtl-kit/api#date-phrases)
+- [مرجع عبارات التاريخ](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#date-phrases)
+
 ## Locale-aware comparison and sorting
 
 Import compareText and sortByLocale from vue-rtl-kit. The standalone functions are pure, default to locale: 'en', and are not auto-imported in Nuxt. They use a bounded cache of Intl.Collator instances and retain locale-specific letter ordering rather than applying foldSearchText.

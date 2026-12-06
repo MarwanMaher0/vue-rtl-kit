@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 155.09 kB / ≤ 155.34 kB | 50.39 kB / ≤ 50.49 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 116.31 kB / ≤ 116.56 kB | 44.32 kB / ≤ 44.42 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 160.12 kB / ≤ 161.44 kB | 52.75 kB / ≤ 53.13 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 119.85 kB / ≤ 121.42 kB | 46.11 kB / ≤ 46.53 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -328,6 +328,7 @@ excluded from `ModuleOptions`.
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
+| `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
@@ -1664,6 +1665,36 @@ accepts `'latn'` or `'arab'` digits. The composable returns `null` parts and `''
 throwing for invalid or out-of-range dates, has no DOM access, and renders identically on the
 server. Both `{ toHijri }` and `{ useHijriDate }` tree-shake under 1.5 kB gzip. See the
 [Hijri dates guide](./site/guide/hijri.md) ([العربية](./site/ar/guide/hijri.md)).
+
+### Arabic date phrases
+
+Use the Vue-free `parseArabicDatePhrase(text, options?)` to extract a date, time, or range from
+Modern Standard, Egyptian, or Gulf Arabic. A clock time can follow a day in the same phrase:
+
+```ts
+import { parseArabicDatePhrase } from 'vue-rtl-kit'
+
+const result = parseArabicDatePhrase('موعدنا بكرة الساعة ٥ مساءً في المكتب', {
+  now: new Date('2025-01-15T10:00:00Z'),
+  timeZone: 'UTC',
+})
+
+if (result.ok) {
+  result.date.toISOString() // '2025-01-16T17:00:00.000Z'
+  result.matched // 'بكرة الساعة ٥ مساءً'
+  result.rest // 'موعدنا في المكتب'
+}
+```
+
+Examples include Gulf `بكرا` (tomorrow), `البارحة` (yesterday), `الساعة ٩ ونص الصبح` (9:30 a.m.),
+and `الليلة` (tonight's range).
+
+The parser finds the leftmost word-bounded match and prefers the longest phrase at that position.
+Success returns `{ ok: true, date, end, precision, matched, rest }`; failure returns `{ ok: false }`.
+For ranges, `end` is exclusive; otherwise it is `null`. `useArabicDatePhrase` adds computed `result`,
+`date`, and localized `preview` refs for Vue forms. See the
+[Arabic date phrases guide](./site/guide/date-phrases.md) ([العربية](./site/ar/guide/date-phrases.md))
+for dialects, half-open ranges, and opt-in Umm al-Qura months.
 
 ### ZATCA QR codes
 

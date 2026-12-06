@@ -30,6 +30,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | Computed refs for the [prayer timetable](#prayer), next prayer and seconds remaining. No timer during SSR. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | Reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound [workweek and business-day helpers](#workweek) following reactive `country`, `weekend`, `holidays`, and `timeZone`; SSR-safe. |
 | `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | Reactive [Hijri parts and localized text](#hijri) following the date, the active locale, the numbering system configured in `createRtl()` (explicit option wins), and the calendar/style options; `null` parts for an invalid or out-of-range date; SSR-safe. |
+| `useArabicDatePhrase` | `(text: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<UseArabicDatePhraseOptions \| undefined>) => UseArabicDatePhraseReturn` | Read-only [date phrase](#date-phrases) result, start date, and localized preview as computed refs; SSR-safe. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
 | `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | Read a CSV `File` or `Blob` from an Arabic spreadsheet and expose read-only [import state](#csv-import) (`status`, `encoding`, `delimiter`, `headers`, `mapping`, `preview`, `rows`, `errors`) plus `load(file)` and `reset()`; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
@@ -1418,6 +1419,56 @@ fromHijri(1446, 1, 1) // 7 July 2024
 hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
 ```
+
+## Arabic date phrases {#date-phrases}
+
+`parseArabicDatePhrase(text: string, options?: ArabicDatePhraseOptions): ArabicDatePhraseResult` is a Vue-free parser for a supported Arabic date, time, or range embedded in a string. It selects the leftmost word-bounded match and prefers the longest phrase at the same start; a day can include a following time. See the [Arabic date phrases guide](/guide/date-phrases) for supported forms, including Gulf `بكرا` (tomorrow), clock expressions such as `الساعة ٩ إلا ربع صباحًا`, and day-period ranges such as `الليلة`.
+
+```ts
+type ArabicDateDialect = 'msa' | 'eg' | 'gulf'
+type ArabicDatePhrasePrecision = 'day' | 'time' | 'range'
+
+type ArabicDatePhraseResult =
+  | { ok: false }
+  | {
+      ok: true
+      date: Date
+      end: Date | null
+      precision: ArabicDatePhrasePrecision
+      matched: string
+      rest: string
+    }
+
+interface ArabicDatePhraseOptions {
+  now?: Date
+  timeZone?: string
+  weekStart?: Weekday
+  dialects?: readonly ArabicDateDialect[]
+  hijri?: boolean
+}
+
+interface UseArabicDatePhraseOptions extends ArabicDatePhraseOptions {
+  locale?: string
+}
+
+interface UseArabicDatePhraseReturn {
+  result: ComputedRef<ArabicDatePhraseResult>
+  date: ComputedRef<Date | null>
+  preview: ComputedRef<string>
+}
+```
+
+`matched` is the exact original substring. `rest` consists of the trimmed original text on each side of it, joined with one space if both sides are nonempty. `date` is the start instant; `end` is `null` for single days and times, or the exclusive end of a range. A single day starts at midnight in the selected zone.
+
+| Option | Type | Default and behavior |
+| --- | --- | --- |
+| `now` | `Date` | The current instant; interpreted in `timeZone`. |
+| `timeZone` | `string` | The runtime time zone. Pass an IANA zone for consistent calendar dates across environments. |
+| `weekStart` | `Weekday` | `1` (Monday); `0` is Sunday, through `6` for Saturday. Applies to this/next/last weekdays and week edges. |
+| `dialects` | `readonly ('msa' \| 'eg' \| 'gulf')[]` | All three by default. Shared vocabulary is available in every dialect. |
+| `hijri` | `boolean` | `false`. Set to `true` to parse Umm al-Qura month names, optionally with a preceding day number and a trailing year number. |
+
+`useArabicDatePhrase(text, options?)` accepts a value, ref, or getter for both the text and the options object. The options can contain plain values, and `locale` controls the preview (default `'ar'`). It returns `result`, `date`, and `preview` as computed refs. On failure `result.value` is `{ ok: false }`, `date.value` is `null`, and `preview.value` is `''`.
 
 ## Plural counts {#plural-counts}
 

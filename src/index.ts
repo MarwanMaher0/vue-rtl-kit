@@ -25,6 +25,8 @@ export { directionScopeKey, rtlInstanceKey } from './keys'
 
 export { useAlphabetIndex } from './composables/useAlphabetIndex'
 export type { AlphabetJumpLetter, UseAlphabetIndexOptions, UseAlphabetIndexReturn } from './composables/useAlphabetIndex'
+export { useArabicDatePhrase } from './composables/useArabicDatePhrase'
+export type { UseArabicDatePhraseOptions, UseArabicDatePhraseReturn } from './composables/useArabicDatePhrase'
 export { useAutoDir } from './composables/useAutoDir'
 export { useDirection, useRtl } from './composables/useDirection'
 export { useLogicalStyles } from './composables/useLogicalStyles'
@@ -249,6 +251,9 @@ export type { RomanizeOptions, RomanizeScheme } from './romanize'
 
 export { getInitials, initialsColor, INITIALS_COLOR_BUCKETS, INITIALS_SKIP_WORDS } from './initials'
 export type { InitialsOptions, InitialsResult } from './initials'
+
+export { parseArabicDatePhrase } from './datephrase'
+export type { ArabicDateDialect, ArabicDatePhraseOptions, ArabicDatePhrasePrecision, ArabicDatePhraseResult } from './datephrase'
 
 export { formatDuration } from './duration'
 export type {
