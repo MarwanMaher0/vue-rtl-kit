@@ -1018,6 +1018,23 @@ Sources:
 - [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
 - [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
 
+## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
+
+Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.
+
+`matchShortcut(event, shortcut)` accepts a string or a parsed shortcut. It ignores IME composition, resolves `Mod` from the browser platform (Ctrl without a browser), and matches Ctrl, Alt, and Meta exactly. Shift must match exactly for letters, digits, and named keys. Punctuation uses `event.key`: Shift is required if specified, otherwise Shift can be held to produce the symbol. The `KeyA`–`KeyZ` and `Digit0`–`Digit9` codes take precedence for letters and digits, with `event.key` as a fallback when the code is unavailable or unidentified. Thus `KeyK` matches `k` even if the active Arabic layout returns `ن` as `event.key`.
+
+`formatShortcut(shortcut, { locale?, platform?, dir? })` accepts a string or parsed shortcut and returns a display string. The platform defaults to browser detection (Windows without a browser) and can be set to `'mac'`, `'ios'`, `'windows'`, or `'linux'`. For example, format `mod+k` as `⌘K` on Mac and `Ctrl+K` on Windows. Locales `ar` and `ar-*` use Arabic key terms, retaining labels such as `Alt`, `Shift`, and `Esc` and the Latin letter and digit labels. The formatter defaults to English and infers direction from the locale unless `dir` is set explicitly. RTL display mirrors `ArrowLeft` and `ArrowRight` without changing which DOM key matches.
+
+`useShortcut(shortcut, handler, options?)` listens to `keydown` after mount and cleans up on unmount. The shortcut can be a value, ref, or getter. Options: `target` (defaults to `window`; a null or undefined target waits for an element), `enabled` (default `true`; target and enabled also accept refs and getters), `preventDefault` (default `false`), and `ignoreInputs` (default `true`, ignoring inputs, textareas, selects, and contenteditable). Set `ignoreInputs: false` to opt in to handling key presses in editable fields. The handler receives the `KeyboardEvent`. Some OS or browser shortcuts may never be delivered to the page.
+
+Import `ShortcutHint` locally. It displays the `shortcut` prop as `<kbd>` elements inside `<bdi dir="ltr" role="group">` with a readable `aria-label`. Optional `locale` and `dir` props override the nearest RTL kit scope; without a scope the defaults are English and LTR. The optional `platform` prop makes server and client formatting deterministic; otherwise the label updates to the browser's platform after mount without causing a hydration mismatch. The hint doesn't register a listener, so use it alongside `useShortcut` and a regular clickable action.
+
+Sources:
+- [Keyboard shortcuts](https://marwanmaher0.github.io/vue-rtl-kit/guide/shortcuts)
+- [اختصارات لوحة المفاتيح](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/shortcuts)
+- [Keyboard shortcuts API](https://marwanmaher0.github.io/vue-rtl-kit/api#keyboard-shortcuts)
+
 ## Typeahead: createTypeahead and useTypeahead
 
 Arabic-aware prefix typeahead for listboxes, menus, and trees. `createTypeahead(root, options?)` is a pure DOM helper with zero Vue imports returning `{ destroy, refresh, reset }`. `useTypeahead(containerRef, options?)` is a Vue composable that attaches when the container mounts, follows reactive options, and cleans up on unmount. Both are SSR-safe, and both fold the typed buffer and every label with `foldSearchText` before comparing prefixes, so bare Arabic input matches stored labels that carry tashkeel or different orthography: `احمد` finds `أَحْمَد` and `إِبْرَاهِيم`, `فاطمه` finds `فَاطِمَة`, `مصطفي` finds `مُصْطَفَى`, `123` finds `١٢٣` and `۱۲۳`, and Latin matching is case-insensitive.

@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 199.02 kB / ≤ 199.27 kB | 65.82 kB / ≤ 65.92 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 149.20 kB / ≤ 149.45 kB | 57.94 kB / ≤ 58.04 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 205.48 kB / ≤ 205.73 kB | 68.04 kB / ≤ 68.14 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 154.26 kB / ≤ 154.51 kB | 60.01 kB / ≤ 60.11 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -119,6 +119,8 @@ result against the size and dependency limits below:
 | `{ isolateRuns }` | 1.02 kB / ≤ 2.00 kB | `vue` |
 | `{ toLogicalStyle }` | 1.25 kB / ≤ 2.00 kB | `vue` |
 | `{ logicalArrow }` | 0.18 kB / ≤ 2.00 kB | `vue` |
+| `{ matchShortcut }` | 0.98 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -326,6 +328,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
 | `useAlphabetIndex(items, options?)` | `UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` (jump labels with enabled states), plus `scrollTo(letter)`. Accepts an array, ref, or getter; SSR-safe. |
 | `useIban(source, options?)` | `UseIbanReturn` (`normalized`, `formatted`, `valid`, `reason`, `country` computed refs) | Track an [IBAN field](#ibans) as the input or options change. Both arguments accept a value, ref, or getter. |
@@ -360,6 +363,7 @@ excluded from `ModuleOptions`.
 | `<BidiText>` | `text`, `as` (`'span'`), `dir` (`'rtl' \| 'ltr' \| 'auto'`), `strategy` (`'element' \| 'chars'`), `enabled` (`true`) | Isolates mixed-direction runs after stripping embedded bidi control characters. `strategy="element"` emits `<bdi>`; `strategy="chars"` emits `U+2066`/`U+2067` … `U+2069`. `:enabled="false"` renders raw text untouched, for A/B-ing the fix. |
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
+| `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
 
@@ -485,6 +489,37 @@ const typeahead = createTypeahead(list, {
 ```
 
 Options: `selector` (default `[data-typeahead]`, else `[role="option"]`, `[role="menuitem"]`, `[role="treeitem"]`, `[role="tab"]`), `label` (default `aria-label`, else `textContent`), `timeout` (`500` ms between keys before the buffer resets), `skipDisabled` (`true`; skips `disabled`, `aria-disabled`, and hidden items), `wrap` (`true`), and `onMatch`. Search starts after the focused item; repeating one character cycles through the items that start with it. Printable keys move focus and call `preventDefault()` only when a match moves it; already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), spaces with an empty buffer, and typing inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets one `tabindex="0"` and the rest to `-1`, and dispatches a bubbling `typeahead-match` `CustomEvent` with `{ index, element, query }`. A `MutationObserver` refreshes the items. Use `useTypeahead(containerRef, options)` in Vue or pure, Vue-free `createTypeahead(root, options)` in plain DOM. See the [typeahead guide](./site/guide/typeahead.md) ([العربية](./site/ar/guide/typeahead.md)).
+
+### Keyboard shortcuts
+
+Pass the same shortcut to `useShortcut` and `<ShortcutHint>` so the listener and its label share a definition:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ShortcutHint, useShortcut } from 'vue-rtl-kit'
+
+const shortcut = 'mod+enter'
+const previewOpen = ref(false)
+
+function togglePreview() {
+  previewOpen.value = !previewOpen.value
+}
+
+useShortcut(shortcut, togglePreview, { preventDefault: true })
+</script>
+
+<template>
+  <button type="button" :aria-expanded="previewOpen" @click="togglePreview">
+    Toggle preview <ShortcutHint :shortcut="shortcut" />
+  </button>
+  <p v-if="previewOpen">Preview content</p>
+</template>
+```
+
+`Mod` is Command on macOS/iOS and Ctrl on Windows/Linux. Use `parseShortcut` to validate a shortcut (`SyntaxError` on invalid syntax), `matchShortcut` to check a keyboard event outside Vue, or `formatShortcut` to produce a display string. Letters and digits match by physical key code when available, so switching to an Arabic layout doesn't change the binding. `useShortcut` ignores IME composition and skips editable fields by default; pass a `target` to scope the listener or set `ignoreInputs: false` to handle key presses in editable fields.
+
+Hints use Apple glyphs or Windows/Linux modifier labels and use Arabic key terms for Arabic locales. `Control` is an alias for `Ctrl`. `formatShortcut` infers direction from the locale unless `dir` is set explicitly. In RTL, horizontal arrow hints are mirrored **only for display**; matching still uses the specified DOM key. See the [keyboard shortcuts guide](./site/guide/shortcuts.md) ([العربية](./site/ar/guide/shortcuts.md)).
 
 ### Bidi utilities
 

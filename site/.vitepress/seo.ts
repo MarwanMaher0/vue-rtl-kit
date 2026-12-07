@@ -212,6 +212,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
   },
+  'guide/shortcuts': {
+    en: ['Keyboard shortcuts for Arabic layouts and RTL hints', 'Match keys across keyboard layouts with parseShortcut and matchShortcut, bind shortcuts in Vue with useShortcut, and display Arabic names and platform-specific labels with ShortcutHint.'],
+    ar: ['اختصارات لوحة المفاتيح للتخطيطات العربية وواجهات RTL', 'طابق ضغطات المفاتيح عبر تخطيطات مختلفة باستخدام parseShortcut وmatchShortcut، واربط الاختصارات في Vue عبر useShortcut، واعرض أسماء المفاتيح بالعربية وفق المنصّة عبر ShortcutHint.'],
+  },
   'guide/css-utilities': {
     en: ['CSS utilities for logical RTL and LTR layouts', 'Use optional logical spacing, alignment, border, position, bidi, and directional icon utilities without swapping stylesheets when direction changes.'],
     ar: ['أدوات CSS لتخطيطات RTL وLTR المنطقية', 'استخدم أدوات اختيارية للتباعد والمحاذاة والحدود والمواضع المنطقية وعزل النص والأيقونات الاتجاهية دون تبديل ملف CSS عند تغيير الاتجاه.'],

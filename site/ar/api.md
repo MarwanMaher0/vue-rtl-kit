@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
@@ -55,6 +56,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `RtlProvider` | `const RtlProvider: DefineComponent` | مكوّن يوفّر نطاق اتجاه متداخلًا. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | [عدّاد أجزاء رسائل SMS](#sms-counter) في Vue يُستورد محليًا وله منفذ بنطاق ومنطقة حالة منفصلة بإعلان غير مقاطع. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
+| `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -160,6 +162,54 @@ export interface TypeaheadController {
 ```
 
 تُختار العناصر افتراضيًا عبر `[data-typeahead]`، وإذا لم توجد فعبر `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]`. يأتي العنوان من `aria-label` ثم `textContent`. يبدأ البحث بعد العنصر المركّز حاليًا ويلتف افتراضيًا، وتكرار الحرف نفسه يتنقّل بين العناصر التي تبدأ به. ويُصفَّر المخزن بعد `timeout` بالمللي ثانية (افتراضيًا `500`). ويتجاوز `skipDisabled` (افتراضيًا `true`) عناصر `disabled` و`aria-disabled="true"` و`hidden` و`aria-hidden="true"` و`display: none` و`visibility: hidden`. تنقل المحارف المطبوعة التركيز وتستدعي `preventDefault()` فقط عندما ينتقل التركيز فعليًا؛ وتُتجاهل المسافة مع مخزن فارغ والأحداث الملغاة (`defaultPrevented`) واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME (`isComposing` و`keyCode === 229`) والكتابة داخل حقول الإدخال والنص والاختيار والمحتوى القابل للتحرير المتداخلة. وتضبط المطابقة `tabindex="0"` على العنصر و`-1` على البقية، وتُطلق الحدث الصاعد `typeahead-match` من نوع `CustomEvent<TypeaheadMatchDetail>`.
+
+## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
+
+اربط مجموعة مفاتيح تعمل عبر تخطيطات مختلفة واعرض تلميحًا معزول الاتجاه وملائمًا للمنصّة. راجع [دليل الاختصارات](/ar/guide/shortcuts) للأمثلة والمفاتيح المدعومة وقواعد المطابقة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `parseShortcut` | `(input: string) => ParsedShortcut` | تحلّل اختصارًا واحدًا دون تمييز حالة الأحرف. تُطبّع الحروف إلى الحالة الصغيرة، و`Control` إلى `Ctrl`، وأسماء المفاتيح إلى أسماء DOM (مثلًا `Esc` إلى `Escape`). ترمي `SyntaxError` عند وجود خطأ في الصيغة. |
+| `matchShortcut` | `(event: KeyboardEvent, shortcut: Shortcut) => boolean` | تطابق الاختصار وتفسّر `Mod` على أنه Command على منصّات Apple وCtrl على غيرها. تتجاهل أحداث تركيب IME وتعطي أولوية لرمز المفتاح مع الحروف وأرقام الصف العلوي. |
+| `formatShortcut` | `(shortcut: Shortcut, options?: FormatShortcutOptions) => string` | تنسّق تسمية للعرض. تستخدم افتراضيًا الإنجليزية والمنصّة المكتشفة (Windows عند غياب المتصفّح). تحدّد اللغة اتجاه الكتابة ما لم تُمرّر قيمة `dir` صراحةً. تستخدم تسميات المفاتيح العربية للغات العربية، ويعكس اتجاه RTL عرض الأسهم الأفقية فقط. |
+| `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تستمع إلى حدث `keydown` المطابق بعد التركيب، وتتابع تغيّر الاختصار والهدف وحالة التفعيل، وتزيل المستمع عند إلغاء التركيب. |
+| `ShortcutHint` | `<ShortcutHint shortcut="mod+k" />` | مكوّن Vue يُستورد محليًا، يعرض الاختصار بعناصر `<kbd>` معزولة الاتجاه مع تسمية `aria-label` مقروءة؛ ولا يضيف مستمعًا. |
+
+```ts
+export interface ParsedShortcut {
+  readonly key: string
+  readonly mod: boolean
+  readonly ctrl: boolean
+  readonly alt: boolean
+  readonly shift: boolean
+  readonly meta: boolean
+}
+
+export type Shortcut = string | ParsedShortcut
+export type ShortcutPlatform = 'mac' | 'ios' | 'windows' | 'linux'
+
+export interface FormatShortcutOptions {
+  locale?: string
+  platform?: ShortcutPlatform
+  dir?: Direction
+}
+
+export interface UseShortcutOptions {
+  target?: MaybeRefOrGetter<EventTarget | null | undefined>
+  enabled?: MaybeRefOrGetter<boolean>
+  preventDefault?: boolean
+  ignoreInputs?: boolean
+}
+```
+
+تستمع `useShortcut` على `window` عند عدم تمرير `target`. إذا كان الهدف `null` صراحةً، أو كان مرجعًا أو دالة جالبة تُعيد `null` أو `undefined`، فلا يُضاف مستمع حتى يتوفّر الهدف. القيمة الافتراضية لكل من `enabled` و`ignoreInputs` هي `true`. عند `ignoreInputs: true` تُتجاهل ضغطات المفاتيح داخل `input` و`textarea` و`select` والمحتوى القابل للتحرير. وعند `preventDefault: true` (الافتراضي `false`) تستدعي الدالة التركيبية `event.preventDefault()` عند المطابقة وقبل استدعاء المعالج.
+
+| خاصية `ShortcutHint` | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `shortcut` | `Shortcut` | مطلوبة |
+| `locale` | `string` | لغة أقرب نطاق في المكتبة، أو `'en'` |
+| `platform` | `ShortcutPlatform` | `'windows'` حتى التركيب، ثم منصّة المتصفّح المكتشفة |
+| `dir` | `Direction` | اتجاه أقرب نطاق في المكتبة، أو `'ltr'`. يؤثر في عرض الأسهم فقط؛ ويظل عنصر الاختصار معزولًا من اليسار إلى اليمين. |
 
 ## مفاتيح الحقن
 

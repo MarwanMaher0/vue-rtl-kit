@@ -13,6 +13,7 @@ const COMPONENT_OR_DIRECTIVE = [
   'BidiText',
   'RtlProvider',
   '"SmsCounter"', // Match the component name, not the useSmsCounter export.
+  '"ShortcutHint"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -25,6 +26,8 @@ const CASES = [
   { spec: 'isolateRuns', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'toLogicalStyle', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'logicalArrow', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'matchShortcut', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useShortcut', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'resolvePlacement', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'getScrollInline', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'scrollToInline', maxGzip: MAX_GZIP, forbidVue: true },

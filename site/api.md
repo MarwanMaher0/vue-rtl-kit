@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
@@ -55,6 +56,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `RtlProvider` | `const RtlProvider: DefineComponent` | Component that provides a nested direction scope. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | Locally imported Vue [SMS segment counter](#sms-counter) with a scoped slot and a separate polite status. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
+| `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -160,6 +162,54 @@ export interface TypeaheadController {
 ```
 
 Items default to `[data-typeahead]`, falling back to `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]` when no `[data-typeahead]` items exist. The label defaults to `aria-label`, then `textContent`. Search starts after the currently focused item and wraps by default; repeating one character cycles through the items that start with it. The buffer resets after `timeout` milliseconds (default `500`). `skipDisabled` (default `true`) skips `disabled`, `aria-disabled="true"`, `hidden`, `aria-hidden="true"`, `display: none`, and `visibility: hidden` items. Printable keys move focus and call `preventDefault()` only when a match moves it; spaces with an empty buffer, already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), and keys typed inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets `tabindex="0"` on the item and `-1` on the rest, and dispatches a bubbling `typeahead-match` `CustomEvent<TypeaheadMatchDetail>`.
+
+## Keyboard shortcuts {#keyboard-shortcuts}
+
+Bind a physical key chord across keyboard layouts and show a platform-specific, bidi-isolated hint. See the [shortcuts guide](/guide/shortcuts) for examples, supported keys, and matching rules.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `parseShortcut` | `(input: string) => ParsedShortcut` | Parse a single case-insensitive chord. Letters normalize to lowercase, `Control` to `Ctrl`, and named keys to DOM names (for example, `Esc` becomes `Escape`). Throws `SyntaxError` on malformed input. |
+| `matchShortcut` | `(event: KeyboardEvent, shortcut: Shortcut) => boolean` | Match the shortcut, resolving `Mod` to Command on Apple platforms and Ctrl otherwise. Ignores IME composition. Letter and top-row digit codes take precedence over the character. |
+| `formatShortcut` | `(shortcut: Shortcut, options?: FormatShortcutOptions) => string` | Format a display label. Defaults to English and the detected platform (Windows without a browser). The locale determines the direction unless `dir` is set explicitly. Arabic locales use Arabic key terms; RTL mirrors horizontal arrow labels only. |
+| `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Listen for a matching `keydown` after mount. Follows changes to the shortcut, target, and enabled state and cleans up its listener on unmount. |
+| `ShortcutHint` | `<ShortcutHint shortcut="mod+k" />` | Locally imported Vue component. Displays the shortcut as isolated `<kbd>` keys and supplies a readable `aria-label`; does not add a listener. |
+
+```ts
+export interface ParsedShortcut {
+  readonly key: string
+  readonly mod: boolean
+  readonly ctrl: boolean
+  readonly alt: boolean
+  readonly shift: boolean
+  readonly meta: boolean
+}
+
+export type Shortcut = string | ParsedShortcut
+export type ShortcutPlatform = 'mac' | 'ios' | 'windows' | 'linux'
+
+export interface FormatShortcutOptions {
+  locale?: string
+  platform?: ShortcutPlatform
+  dir?: Direction
+}
+
+export interface UseShortcutOptions {
+  target?: MaybeRefOrGetter<EventTarget | null | undefined>
+  enabled?: MaybeRefOrGetter<boolean>
+  preventDefault?: boolean
+  ignoreInputs?: boolean
+}
+```
+
+`useShortcut` listens on `window` when `target` is omitted. An explicitly null target, or a target ref/getter resolving to null or undefined, means no listener until a target is available. `enabled` and `ignoreInputs` default to `true`. With `ignoreInputs: true`, key presses in `input`, `textarea`, `select`, and editable content are ignored. With `preventDefault: true` (default `false`), the composable calls `event.preventDefault()` on a match before calling the handler.
+
+| `ShortcutHint` prop | Type | Default |
+| --- | --- | --- |
+| `shortcut` | `Shortcut` | Required |
+| `locale` | `string` | Nearest RTL kit scope locale, or `'en'` |
+| `platform` | `ShortcutPlatform` | `'windows'` until mount, then the detected browser platform |
+| `dir` | `Direction` | Nearest RTL kit scope direction, or `'ltr'`. Controls arrow labels only; the element always isolates the chord left to right. |
 
 ## Injection keys
 

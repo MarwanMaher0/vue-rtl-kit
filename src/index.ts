@@ -88,6 +88,12 @@ export type { UseReadingTimeReturn } from './composables/useReadingTime'
 export { useSmsCounter } from './composables/useSmsCounter'
 export type { UseSmsCounterOptions, UseSmsCounterReturn } from './composables/useSmsCounter'
 
+export { parseShortcut, matchShortcut, formatShortcut } from './shortcuts'
+export type { FormatShortcutOptions, ParsedShortcut, Shortcut, ShortcutPlatform } from './shortcuts'
+export { useShortcut } from './composables/useShortcut'
+export type { UseShortcutOptions } from './composables/useShortcut'
+export { ShortcutHint } from './components/ShortcutHint'
+
 export { BidiText, RtlProvider } from './components'
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'

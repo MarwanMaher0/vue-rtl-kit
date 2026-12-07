@@ -14,6 +14,11 @@ import {
   getScrollInline,
   getScrollInlineMax,
   logicalArrow,
+  matchShortcut,
+  parseShortcut,
+  formatShortcut,
+  ShortcutHint,
+  useShortcut,
   parseNumber,
   resolvePlacement,
   SmsCounter,
@@ -50,6 +55,9 @@ import type {
   DurationUnit,
   FormatDurationOptions,
   FormatPhoneOptions,
+  FormatShortcutOptions,
+  ParsedShortcut,
+  UseShortcutOptions,
   LogicalPlacement,
   NormalizePhoneOptions,
   ParseNumberOptions,
@@ -86,6 +94,15 @@ const _draftDir: Direction = draftDir.value
 // @ts-expect-error useAutoDir accepts only ltr or rtl as the fallback
 useAutoDir(draft, 'auto')
 const scroller = ref<HTMLElement | null>(null)
+const shortcut: ParsedShortcut = parseShortcut('mod+k')
+const _shortcutOptions: FormatShortcutOptions = { platform: 'mac', locale: 'ar', dir: 'rtl' }
+const _useShortcutOptions: UseShortcutOptions = { target: scroller, enabled: () => true }
+const _shortcutLabel: string = formatShortcut(shortcut, _shortcutOptions)
+useShortcut(() => shortcut, (event) => {
+  const _matches: boolean = matchShortcut(event, shortcut)
+}, _useShortcutOptions)
+// @ts-expect-error platform names are a literal union
+formatShortcut(shortcut, { platform: 'unknown' })
 const { arrow } = useLogicalStyles()
 const _step: 'next' | 'previous' | 'first' | 'last' | 'up' | 'down' | null = logicalArrow('ArrowRight', 'rtl')
 const _scrollOptions: ScrollInlineOptions = { behavior: 'smooth' }
@@ -272,6 +289,9 @@ _textDiff.stats.value = _diffStats
   </SmsCounter>
   <!-- @vue-expect-error SmsCounter requires text -->
   <SmsCounter />
+  <ShortcutHint :shortcut="shortcut" locale="ar" platform="mac" dir="rtl" />
+  <!-- @vue-expect-error ShortcutHint requires shortcut -->
+  <ShortcutHint />
   <TextDiff before="مرحبا بالعالم" after="مرحبا يا بالعالم" as="p" granularity="word" ignore-tashkeel />
   <TextDiff :before="draft" :after="draft" :normalize-digits="true" normalize-alef />
   <!-- @vue-expect-error TextDiff requires before and after -->
