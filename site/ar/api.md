@@ -33,6 +33,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicDatePhrase` | `(text: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<UseArabicDatePhraseOptions \| undefined>) => UseArabicDatePhraseReturn` | مراجع محسوبة للقراءة فقط تعرض نتيجة [عبارة التاريخ](#date-phrases) وتاريخ بدايتها ومعاينتها باللغة المطلوبة؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
 | `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | تقرأ ملف CSV من جدول بيانات عربي على صورة `File` أو `Blob` وتعرض [حالة الاستيراد](#csv-import) للقراءة فقط (`status` و`encoding` و`delimiter` و`headers` و`mapping` و`preview` و`rows` و`errors`) إضافة إلى `load(file)` و`reset()`؛ آمنة مع SSR. |
+| `useCsvExport` | `(rows: MaybeRefOrGetter<readonly CsvExportRow[] \| null \| undefined>, options?: MaybeRefOrGetter<CsvExportOptions \| undefined>) => UseCsvExportReturn` | تصدّر صفوفًا تفاعلية بصيغة [CSV إلى Excel العربي](#csv-export): مرجع محسوب `csv` للقراءة فقط مع `download(filename?)` التي تكون لا شيء على الخادم؛ آمنة مع SSR. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
@@ -1213,6 +1214,45 @@ interface UseCsvImportReturn<S extends CsvSchema = CsvSchema> {
   errors: ComputedRef<CsvRowError<keyof S & string>[]>
   load: (file: Blob | null | undefined) => Promise<void>
   reset: () => void
+}
+```
+
+## تصدير CSV {#csv-export}
+
+استورد هذه الدوال من `vue-rtl-kit`. الدالتان `toCsv` و`csvDelimiterFor` نقيتان وخالية من Vue؛ ولا تلمس `downloadCsv` DOM إلا عند استدعائها في متصفح وتكون لا شيء على الخادم. ولا تضيف أيٌّ منها اعتمادية أو استدعاء شبكة، ويعود النص عبر [`parseArabicCsv`](#csv-import) بالخلايا نفسها. راجع [دليل تصدير CSV](/ar/guide/csv-export) للاطلاع على جدول فواصل اللغات وحماية الصيغ والأصفار البادئة المحفوظة نصًا وزر تصدير في Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `toCsv` | `(rows: readonly CsvExportRow[], options?: CsvExportOptions) => string` | تكتب الصفوف (كائنات أو مصفوفات) بصيغة RFC 4180 CSV مع علامة ترتيب بايتات UTF-8 افتراضيًا ليقرأ Excel العربية. وتختار `columns` المفاتيح وترتّبها بعناوين عربية أو إنجليزية؛ وافتراضي `delimiter` هو `csvDelimiterFor(locale)` عند إعطاء `locale` وإلا `','`؛ وافتراضي `eol` هو `'\r\n'`. وتنصّص الخلية التي تحوي الفاصل أو علامة تنصيص أو CR أو LF؛ وتحمي بادئات الصيغ `=` و`+` و`-` و`@` والجدولة وCR بعلامة اقتباس بادئة ما لم تكن القيمة عددًا أو عمودًا `numeric` أو نصًا عشريًا بسيطًا؛ وتُبقي مفاتيح `keepAsText` نصًا مسبوقًا بجدولة ومنصّصًا لتسلم الأصفار البادئة؛ وتكتب `Date` بصيغة ISO 8601 و`null`/`undefined` خليةً فارغة. |
+| `csvDelimiterFor` | `(locale?: string) => string` | فاصل الحقول الذي يتوقعه Excel بتلك اللغة: `';'` حيثما كان الفاصل العشري فاصلةً (بما فيها الفاصل العشري العربي `٫`، U+066B)، وإلا `','`. والوسم غير الصالح أو بيئة تشغيل بلا تلك اللغة يرجعان إلى `','`؛ ومن دون معامل تُستخدم لغة بيئة التشغيل الافتراضية. |
+| `downloadCsv` | `(filename: string, csv: string) => boolean` | تحفظ النص عبر `Blob` ‏(`text/csv;charset=utf-8`) وعنوان مؤقت باسم ملف مُنقّى يحتفظ بالحروف العربية ويحذف فواصل المسار والمحارف غير المسموحة ومحارف التحكم والاتجاه، ويضمن `.csv`. وتعيد `true` عند الإطلاق و`false` على الخادم حيث تكون لا شيء. |
+| `useCsvExport` | `(rows: MaybeRefOrGetter<readonly CsvExportRow[] \| null \| undefined>, options?: MaybeRefOrGetter<CsvExportOptions \| undefined>) => UseCsvExportReturn` | مرجع محسوب `csv` للقراءة فقط لنص التصدير مع `download(filename?)` (الافتراضي `'export.csv'`) التي تكون لا شيء على الخادم. ويقبل الصفوف والخيارات قيمةً أو مرجعًا أو دالة جلب ويُعاد حساب `csv` عند التغيّر؛ آمنة مع SSR بلا وصول إلى DOM أثناء الإعداد. |
+
+```ts
+type CsvExportRow = Record<string, unknown> | readonly unknown[]
+
+interface CsvExportColumn {
+  key: string | number
+  header?: string
+  numeric?: boolean
+  text?: boolean
+}
+
+type CsvExportColumnSpec = string | number | CsvExportColumn
+
+interface CsvExportOptions {
+  columns?: readonly CsvExportColumnSpec[]
+  delimiter?: string
+  bom?: boolean
+  eol?: string
+  locale?: string
+  guardFormulas?: boolean
+  keepAsText?: readonly (string | number)[]
+}
+
+interface UseCsvExportReturn {
+  csv: ComputedRef<string>
+  download: (filename?: string) => boolean
 }
 ```
 

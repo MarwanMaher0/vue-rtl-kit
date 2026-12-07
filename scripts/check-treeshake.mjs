@@ -97,6 +97,8 @@ const CASES = [
   { spec: 'useOtpInput', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'parseArabicCsv', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useCsvImport', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'toCsv', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useCsvExport', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

@@ -148,6 +148,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['CSV import from Arabic spreadsheets: Windows-1256, delimiters, headers, and useCsvImport', 'Import CSV files saved by Arabic Excel: decode Windows-1256, UTF-8 and UTF-16, sniff the comma, semicolon, tab or Arabic comma, match Arabic and English headers through tashkeel and alef forms, read Arabic-Indic numbers, and preview rows with useCsvImport.'],
     ar: ['استيراد CSV من جداول البيانات العربية: Windows-1256 والفواصل والعناوين وuseCsvImport', 'استورد ملفات CSV التي يحفظها Excel العربي: فك ترميز Windows-1256 و UTF-8 و UTF-16، واستنتج الفاصل بين الفاصلة والفاصلة المنقوطة وعلامة الجدولة والفاصلة العربية، وطابق العناوين العربية والإنجليزية مع اختلاف التشكيل وأشكال الألف، واقرأ الأرقام العربية الهندية، وعاين الصفوف عبر useCsvImport.'],
   },
+  'guide/csv-export': {
+    en: ['CSV export for Arabic Excel: UTF-8 BOM, delimiters, formula guard, and useCsvExport', 'Export admin tables to CSV that Arabic Excel opens cleanly: a UTF-8 byte order mark, the comma or semicolon a locale expects, RFC 4180 quoting, OWASP formula-injection guarding that keeps negative numbers, leading zeros kept as text, ISO dates, a safe Arabic download filename, and useCsvExport.'],
+    ar: ['تصدير CSV إلى Excel العربي: علامة UTF-8 والفواصل وحماية الصيغ وuseCsvExport', 'صدّر جداول الإدارة إلى CSV يفتحه Excel العربي سليمًا: علامة ترتيب بايتات UTF-8، والفاصلة أو الفاصلة المنقوطة التي تتوقعها اللغة، وتنصيص RFC 4180، وحماية من حقن الصيغ وفق OWASP تُبقي الأعداد السالبة، وأصفار بادئة محفوظة نصًا، وتواريخ ISO، واسم تنزيل عربي آمن، وuseCsvExport.'],
+  },
   'guide/prayer': {
     en: ['Prayer times and Qibla for a mosque timetable', 'Calculate the five prayer times and sunrise, choose twilight and Asr rules, and show the next prayer with a live Vue countdown in the mosque’s time zone.'],
     ar: ['مواقيت الصلاة واتجاه القبلة للمسجد', 'احسب مواقيت الصلوات الخمس والشروق، واختر طريقة حساب الشفق والعصر، واعرض الوقت المتبقي للصلاة التالية بتوقيت المسجد في مكوّن Vue.'],

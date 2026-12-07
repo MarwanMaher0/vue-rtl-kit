@@ -36,6 +36,8 @@ import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '.
 import { formatPlate, isSamePlate, normalizePlate } from '../src/plates'
 import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from '../src/csvimport'
 import { useCsvImport } from '../src/composables/useCsvImport'
+import { csvDelimiterFor, downloadCsv, toCsv } from '../src/csvexport'
+import { useCsvExport } from '../src/composables/useCsvExport'
 import {
   addBusinessDays,
   businessDaysBetween,
@@ -414,7 +416,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -636,6 +638,47 @@ describe('site guide examples', () => {
       expect(vue[0]).toContain('useCsvImport(columns, { previewRows: 5 })')
       expect(vue[0]).toContain('<form dir="rtl" lang="ar"')
       expect(vue[0]).toContain('ملف العملاء (CSV)')
+    }
+  })
+
+  it('matches every documented CSV export result', async () => {
+    const markdown = await readSite('guide/csv-export.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['toCsv', 'csvDelimiterFor', 'downloadCsv', 'useCsvExport', 'parseArabicCsv', 'ref'],
+          [toCsv, csvDelimiterFor, downloadCsv, useCsvExport, parseArabicCsv, ref],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(9)
+    expect(results).toHaveLength(33)
+    for (const name of ['toCsv(', 'csvDelimiterFor(', 'downloadCsv(', 'csv.value']) {
+      expect(results.some(result => result.expression.startsWith(name)), name).toBe(true)
+    }
+    // Every formula prefix is guarded, and the semicolon locales are documented.
+    for (const prefix of ['=SUM(A1)', '+1+2', '@SUM(A1)']) {
+      expect(results.some(result => JSON.stringify(result.expected).includes(`'${prefix}`)), prefix).toBe(true)
+    }
+    for (const locale of ['de-DE', 'fr-FR', 'ar-EG', 'ar-SA', 'fa-IR']) {
+      expect(results.some(result => result.expression === `csvDelimiterFor('${locale}')` && result.expected === ';'), locale).toBe(true)
+    }
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('documents the export button with useCsvExport in both languages', async () => {
+    for (const path of ['guide/csv-export.md', 'ar/guide/csv-export.md']) {
+      const vue = fencedBlocks(await readSite(path), 'vue')
+      expect(vue).toHaveLength(1)
+      expect(vue[0]).toContain('useCsvExport(rows, {')
+      expect(vue[0]).toContain('تصدير CSV')
+      expect(vue[0]).toContain('<section dir="rtl" lang="ar"')
     }
   })
 })

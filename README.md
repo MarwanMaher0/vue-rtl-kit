@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 182.04 kB / ≤ 182.29 kB | 60.21 kB / ≤ 60.31 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 136.54 kB / ≤ 136.79 kB | 53.05 kB / ≤ 53.15 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 184.97 kB / ≤ 185.22 kB | 61.22 kB / ≤ 61.32 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 138.87 kB / ≤ 139.12 kB | 54.01 kB / ≤ 54.11 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -188,6 +188,8 @@ result against the size and dependency limits below:
 | `{ useOtpInput }` | 1.47 kB / < 1.50 kB | components, directives, collation |
 | `{ parseArabicCsv }` | 0.54 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useCsvImport }` | 1.48 kB / < 1.50 kB | components, directives, collation |
+| `{ toCsv }` | 0.85 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useCsvExport }` | 1.21 kB / < 3.00 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -327,6 +329,7 @@ excluded from `ModuleOptions`.
 | `useNationalId(source, country, options?)` | `UseNationalIdReturn` (`valid`, `normalized`, `formatted`, `info`, `reason` computed refs) | Track a [national ID field](#national-ids) for `SA`, `AE`, `EG`, or `KW` as the input, country, or formatting options change. Accepts plain values, refs, or getters; SSR-safe. |
 | `usePlateInput(modelRef, options?)` | `UsePlateInputReturn` (`normalized`, `error`, `displayText` computed refs + `onInput`) | Bind a `Ref<string>` to a [Saudi or Egyptian vehicle plate field](#vehicle-plates) with live digit and letter folding that preserves the caret and bidi-isolated display text; SSR-safe. |
 | `useCsvImport(schema, options?)` | `UseCsvImportReturn` (`status`, `error`, `encoding`, `delimiter`, `headers`, `mapping`, `preview`, `rows`, `errors` computed refs + `load`, `reset`) | Read a [CSV file from an Arabic spreadsheet](#csv-import) picked in a file input: decode it, parse it, match its headers to a schema, and check every row. The schema and options accept a value, ref, or getter; SSR-safe. |
+| `useCsvExport(rows, options?)` | `UseCsvExportReturn` (`csv` computed ref + `download`) | Export reactive rows as [CSV for Arabic Excel](#csv-export): a read-only computed `csv` ref plus `download(filename?)`, a no-op on the server. Rows and options accept a value, ref, or getter; SSR-safe. |
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
@@ -1940,6 +1943,58 @@ required cell and `'invalid'` for a cell its column's `parse` rejects. The file 
 `{ useCsvImport }` tree-shake under 1.5 kB gzip. See the [CSV import guide](./site/guide/csv-import.md)
 ([العربية](./site/ar/guide/csv-import.md)) for the encoding order, the header normalization table,
 every error code, and a complete Arabic import form.
+
+---
+
+### CSV export
+
+An admin table that joins cells with commas and writes a `.csv` works for the developer's data and
+fails for the customer's: Arabic Excel merges a comma file into one column wherever the list
+separator is a semicolon, reads UTF-8 without a byte order mark as Windows-1256 mojibake, drops the
+leading zero of a phone number, reads `1-2` as a date, and runs a cell that starts with `=` as a
+formula. `toCsv`, `csvDelimiterFor`, and `downloadCsv` (pure, zero Vue imports, no network, no
+dependency) handle one of these each, and `useCsvExport` wraps them for a Vue export button:
+
+```ts
+import { csvDelimiterFor, toCsv } from 'vue-rtl-kit'
+
+toCsv([{ name: 'قلم', qty: 12 }], { columns: [{ key: 'name', header: 'الاسم' }, { key: 'qty', header: 'الكمية' }] })
+// '\uFEFFالاسم,الكمية\r\nقلم,12\r\n' — the BOM is prepended so Excel reads UTF-8 Arabic
+
+csvDelimiterFor('de-DE') // ';' — a comma decimal separator means a semicolon list separator
+csvDelimiterFor('ar-EG') // ';' — the Arabic decimal separator ٫ counts too
+toCsv([{ name: 'قلم', price: 3.5 }], { locale: 'de-DE', bom: false }) // 'name;price\r\nقلم;3.5\r\n'
+
+toCsv([{ phone: '0551234567' }], { keepAsText: ['phone'], bom: false }) // 'phone\r\n"\t0551234567"\r\n'
+toCsv([{ x: '=SUM(A1)' }], { bom: false }) // "x\r\n'=SUM(A1)\r\n" — guarded, not executed
+toCsv([{ n: -5 }], { bom: false }) // 'n\r\n-5\r\n' — a negative number keeps its sign
+```
+
+| Function | What it does |
+| --- | --- |
+| `toCsv(rows, options?)` | Writes objects or arrays as RFC 4180 CSV with a UTF-8 BOM (default), `columns` with Arabic or English headers, the locale's delimiter, formula guarding that keeps negative numbers, `keepAsText` leading zeros, ISO 8601 dates, and empty cells for `null`/`undefined`. Round-trips through `parseArabicCsv`. |
+| `csvDelimiterFor(locale?)` | Returns `';'` where the locale's decimal separator is a comma (including the Arabic `٫`), else `','`. |
+| `downloadCsv(filename, csv)` | Saves the text through a `Blob` (`text/csv;charset=utf-8`) with a safe Arabic filename; returns `true` in a browser and is a no-op (`false`) on the server. |
+
+`useCsvExport(rows, options?)` returns a read-only computed `csv` ref and `download(filename?)`
+(default `'export.csv'`), a no-op on the server. Rows and options accept a value, ref, or getter:
+
+```ts
+import { useCsvExport } from 'vue-rtl-kit'
+
+const { csv, download } = useCsvExport(rows, {
+  columns: [
+    { key: 'name', header: 'الاسم' },
+    { key: 'phone', header: 'رقم الجوال', text: true },
+    { key: 'amount', header: 'المبلغ', numeric: true },
+  ],
+})
+// <button @click="download('العملاء.csv')">تصدير CSV</button>
+```
+
+Both `{ toCsv }` and `{ useCsvExport }` tree-shake under 3 kB gzip. See the [CSV export guide](./site/guide/csv-export.md)
+([العربية](./site/ar/guide/csv-export.md)) for the locale delimiter table, the formula guard, leading
+zeros kept as text, and a complete Arabic export button.
 
 ---
 

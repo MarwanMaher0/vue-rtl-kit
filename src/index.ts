@@ -47,6 +47,8 @@ export { usePlateInput } from './composables/usePlateInput'
 export type { UsePlateInputOptions, UsePlateInputReturn } from './composables/usePlateInput'
 export { useCsvImport } from './composables/useCsvImport'
 export type { CsvImportStatus, UseCsvImportOptions, UseCsvImportReturn } from './composables/useCsvImport'
+export { useCsvExport } from './composables/useCsvExport'
+export type { UseCsvExportReturn } from './composables/useCsvExport'
 export { useZatcaQr } from './composables/useZatcaQr'
 export type { UseZatcaQrReturn } from './composables/useZatcaQr'
 export { useArabicWords } from './composables/useArabicWords'
@@ -366,6 +368,14 @@ export type {
   ParseCsvOptions,
   ParsedCsv,
 } from './csvimport'
+
+export { csvDelimiterFor, downloadCsv, toCsv } from './csvexport'
+export type {
+  CsvExportColumn,
+  CsvExportColumnSpec,
+  CsvExportOptions,
+  CsvExportRow,
+} from './csvexport'
 
 export {
   addBusinessDays,

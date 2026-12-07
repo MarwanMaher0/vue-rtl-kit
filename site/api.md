@@ -33,6 +33,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicDatePhrase` | `(text: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<UseArabicDatePhraseOptions \| undefined>) => UseArabicDatePhraseReturn` | Read-only [date phrase](#date-phrases) result, start date, and localized preview as computed refs; SSR-safe. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | Read-only [ZATCA QR state](#zatca) (`payload`, `valid`, `problems`) for a reactive invoice object, ref, or getter. `payload` is `''` until every field can be written; SSR-safe. |
 | `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | Read a CSV `File` or `Blob` from an Arabic spreadsheet and expose read-only [import state](#csv-import) (`status`, `encoding`, `delimiter`, `headers`, `mapping`, `preview`, `rows`, `errors`) plus `load(file)` and `reset()`; SSR-safe. |
+| `useCsvExport` | `(rows: MaybeRefOrGetter<readonly CsvExportRow[] \| null \| undefined>, options?: MaybeRefOrGetter<CsvExportOptions \| undefined>) => UseCsvExportReturn` | Export reactive rows as [CSV for Arabic Excel](#csv-export): a read-only computed `csv` ref plus `download(filename?)`, a no-op on the server; SSR-safe. |
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
@@ -1213,6 +1214,45 @@ interface UseCsvImportReturn<S extends CsvSchema = CsvSchema> {
   errors: ComputedRef<CsvRowError<keyof S & string>[]>
   load: (file: Blob | null | undefined) => Promise<void>
   reset: () => void
+}
+```
+
+## CSV export {#csv-export}
+
+Import these helpers from `vue-rtl-kit`. `toCsv` and `csvDelimiterFor` are pure and Vue-free; `downloadCsv` touches the DOM only when it is called in a browser and is a no-op on the server. None adds a dependency or a network call, and the text round-trips through [`parseArabicCsv`](#csv-import): the same cells come back. See the [CSV export guide](/guide/csv-export) for the locale delimiter table, the formula guard, leading zeros kept as text, and a Vue export button.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `toCsv` | `(rows: readonly CsvExportRow[], options?: CsvExportOptions) => string` | Write rows (objects or arrays) as RFC 4180 CSV with a UTF-8 byte order mark by default so Excel reads Arabic. `columns` picks and orders keys with Arabic or English headers; `delimiter` defaults to `csvDelimiterFor(locale)` when a `locale` is given, else `','`; `eol` defaults to `'\r\n'`. Quotes a cell holding the delimiter, a quote, CR or LF; guards the formula prefixes `=`, `+`, `-`, `@`, tab and CR with a leading quote unless the value is a number, a `numeric` column, or a plain decimal string; keeps `keepAsText` keys as tab-prefixed quoted text so leading zeros survive; writes a `Date` as ISO 8601 and `null`/`undefined` as an empty cell. |
+| `csvDelimiterFor` | `(locale?: string) => string` | The field separator a locale's Excel expects: `';'` where the decimal separator is a comma (including the Arabic decimal separator `٫`, U+066B), else `','`. A malformed tag, or a runtime without the locale, falls back to `','`; no argument uses the runtime default locale. |
+| `downloadCsv` | `(filename: string, csv: string) => boolean` | Save the text through a `Blob` (`text/csv;charset=utf-8`) and a temporary anchor with a sanitized filename that keeps Arabic letters and drops path separators, illegal characters, control and bidi characters, and ensures `.csv`. Returns `true` when triggered and `false` on the server, where it is a no-op. |
+| `useCsvExport` | `(rows: MaybeRefOrGetter<readonly CsvExportRow[] \| null \| undefined>, options?: MaybeRefOrGetter<CsvExportOptions \| undefined>) => UseCsvExportReturn` | A read-only computed `csv` ref of the export text plus `download(filename?)` (default `'export.csv'`), a no-op on the server. Rows and options accept a value, ref, or getter and `csv` recomputes on change; SSR-safe with no DOM access during setup. |
+
+```ts
+type CsvExportRow = Record<string, unknown> | readonly unknown[]
+
+interface CsvExportColumn {
+  key: string | number
+  header?: string
+  numeric?: boolean
+  text?: boolean
+}
+
+type CsvExportColumnSpec = string | number | CsvExportColumn
+
+interface CsvExportOptions {
+  columns?: readonly CsvExportColumnSpec[]
+  delimiter?: string
+  bom?: boolean
+  eol?: string
+  locale?: string
+  guardFormulas?: boolean
+  keepAsText?: readonly (string | number)[]
+}
+
+interface UseCsvExportReturn {
+  csv: ComputedRef<string>
+  download: (filename?: string) => boolean
 }
 ```
 
