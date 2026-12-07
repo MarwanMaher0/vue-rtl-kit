@@ -83,6 +83,8 @@ export type {
 } from './composables/useOtpInput'
 export { usePluralize } from './composables/usePluralize'
 export type { UsePluralizeReturn } from './composables/usePluralize'
+export { useReadingTime } from './composables/useReadingTime'
+export type { UseReadingTimeReturn } from './composables/useReadingTime'
 export { useSmsCounter } from './composables/useSmsCounter'
 export type { UseSmsCounterOptions, UseSmsCounterReturn } from './composables/useSmsCounter'
 
@@ -254,6 +256,19 @@ export type { KashidaJustifyOptions } from './composables/useKashidaJustify'
 
 export { truncateText } from './truncate'
 export type { TruncateOptions } from './truncate'
+
+export {
+  countWords,
+  DEFAULT_WORDS_PER_MINUTE,
+  formatReadingTime,
+  readingTime,
+} from './readtime'
+export type {
+  CountWordsOptions,
+  ReadingTimeOptions,
+  ReadingTimeResult,
+  ReadingTimeScript,
+} from './readtime'
 
 export { slugify } from './slug'
 export type { SlugDigits, SlugMode, SlugOptions } from './slug'

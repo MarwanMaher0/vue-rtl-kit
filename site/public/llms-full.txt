@@ -295,6 +295,21 @@ Sources:
 - [اختصار النص](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/truncate-text)
 - [Truncation API](https://marwanmaher0.github.io/vue-rtl-kit/api#truncate-text)
 
+## Reading time for Arabic and mixed-script content
+
+Word counters that split on ASCII spaces miscount Arabic, Persian, Urdu, and Hebrew text (attached clitics, tashkeel, tatweel, Arabic punctuation without spaces, mixed Latin, digits, URLs) and assume an English reading speed. `countWords(text, { locale? })`, `readingTime(textOrHtml, { wordsPerMinute?, locale?, html? })`, `formatReadingTime(minutes, locale?)`, and `DEFAULT_WORDS_PER_MINUTE` in `src/readtime.ts` are pure, Vue-free, DOM-free, and SSR-safe; `useReadingTime(source, options?)` wraps them in computed Vue refs.
+
+- `countWords`: Arabic tashkeel, Hebrew niqqud, combining marks, tatweel (`ـ`, U+0640), soft hyphens, and Persian/Urdu ZWNJ (U+200C) never split or add words. Attached Arabic clitics (`وبالكتاب`, `والقمر`) count once. Arabic comma (`،`), semicolon (`؛`), question mark (`؟`), and Urdu full stop (`۔`) always separate words. Western, Arabic-Indic (`٠–٩`), and Persian (`۰–۹`) numbers (including decimal/thousands separators), URLs, and emails count as one word each. Emoji (including flags, skin tones, keycaps, and ZWJ chains) are ignored.
+- `DEFAULT_WORDS_PER_MINUTE`: `arab: 180` (Trauzettel-Klosinski & Dietz 2012 IReST 138 WPM aloud × Brysbaert 2019 silent/oral ratio 238/183), `hebr: 195` (IReST 187/228 × 238), `latn: 238` (Brysbaert 2019 meta-analysis mean for English silent non-fiction reading). Mixed-script text weights each word by script so estimates transition smoothly.
+- `readingTime`: returns `{ words, minutes, seconds, text }` (`0` for empty input; `seconds >= 1` and `minutes = Math.ceil(seconds / 60)` when `words > 0`). With `html: true`, a linear-time DOM-free scanner strips tags, HTML comments, `<script>`, `<style>`, `<code>`, and `<pre>` blocks (including nested `<code>`) and decodes named, decimal, and hex entities after tag stripping.
+- `formatReadingTime`: uses `pickForm()` with `Intl.NumberFormat` for all six CLDR Arabic plural categories (`0`, `1`, `2`, `3–10`, `11–99`, `100+`) plus English (`'< 1 min read'`, `'1 min read'`, `'5 min read'`).
+- `useReadingTime`: accepts a value, ref, or getter for `source` and `options`, returns read-only computed `{ result, words, minutes, seconds, text }`, and inherits the nearest `createRtl()` / `<RtlProvider>` locale and numbering system when `options.locale` is omitted.
+
+Sources:
+- [Reading time](https://marwanmaher0.github.io/vue-rtl-kit/guide/reading-time)
+- [وقت القراءة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/reading-time)
+- [Reading time API](https://marwanmaher0.github.io/vue-rtl-kit/api#reading-time)
+
 ## Slugs for Arabic titles: slugify and useSlug
 
 A Latin-only slug helper (`title.toLowerCase().replace(/[^a-z0-9]+/g, '-')`) drops every Arabic letter, so `مرحبا بالعالم` gives an empty slug. Keeping the letters is not enough: pasted titles carry tashkeel, tatweel, bidi controls and Arabic-Indic digits, so one title gets a different address for each way of typing it. slugify(text, options?) is a pure Vue-free export with no DOM access. It reuses stripBidiControls and transliterateDigits.

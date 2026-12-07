@@ -466,6 +466,47 @@ truncateText('الإصدار v1.2.3 متاح الآن', 12, { unit: 'word', isol
 truncateText('👨‍👩‍👧‍👦🇪🇬🎉🎉', 3) // '👨‍👩‍👧‍👦🇪🇬…'
 ```
 
+## وقت القراءة {#reading-time}
+
+عدّ الكلمات وتقدير وقت القراءة حسب نظام الكتابة للنصوص العربية والفارسية والأردية والعبرية واللاتينية. الدوال المستقلة لا تستورد Vue ولا تلمس DOM ولا تستخدم الشبكة. راجع [دليل وقت القراءة](/ar/guide/reading-time) لقواعد العدّ ومصادر السرعات وتجريد HTML وأمثلة Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `countWords` | `(text: string \| null \| undefined, options?: CountWordsOptions) => number` | عدّ الكلمات العربية والفارسية والأردية والعبرية واللاتينية. لا يقسّم التشكيل ولا النقاط العبرية ولا التطويل (`ـ`) ولا مانع الوصل الفارسي/الأردي (`U+200C`) الكلمات ولا يضيف إليها؛ وتفصل الفاصلة العربية (`،`) والفاصلة المنقوطة (`؛`) وعلامة الاستفهام (`؟`) والنقطة الأردية (`۔`) الكلمات؛ وتُحسب الأرقام الغربية والعربية الهندية (`٠–٩`) والفارسية (`۰–۹`) والروابط وعناوين البريد الإلكتروني كلمةً واحدة لكل منها؛ وتُتجاهل الرموز التعبيرية. |
+| `readingTime` | `(textOrHtml: string \| null \| undefined, options?: ReadingTimeOptions) => ReadingTimeResult` | تعيد `{ words, minutes, seconds, text }`. توزّن كل خط بسرعته الافتراضية للقراءة الصامتة (`DEFAULT_WORDS_PER_MINUTE`: `arab: 180` و`hebr: 195` و`latn: 238` كلمة/دقيقة) ما لم يُمرَّر `wordsPerMinute`. ومع `html: true` تجرّد وسوم HTML والتعليقات وكتل `<script>` و`<style>` و`<code>` و`<pre>` بأمان دون DOM وتفك ترميز الكيانات بعد إزالة الوسوم. |
+| `formatReadingTime` | `(minutes: number, locale?: string) => string` | تنسّق الدقائق الصحيحة بالعربية (فئات الجمع الست وفق CLDR عبر `pickForm`) أو بالإنجليزية (`'< 1 min read'` و`'1 min read'` و`'5 min read'`)، مع مراعاة نظام الأرقام للغات الإقليمية مثل `ar-EG`. |
+| `DEFAULT_WORDS_PER_MINUTE` | `Readonly<Record<ReadingTimeScript, number>>` | سرعات القراءة الصامتة الافتراضية حسب الخط: `{ arab: 180, hebr: 195, latn: 238 }`. |
+| `useReadingTime` | `(source: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<ReadingTimeOptions \| undefined>) => UseReadingTimeReturn` | تعيد المراجع المحسوبة للقراءة فقط `{ result, words, minutes, seconds, text }`. ترث لغة أقرب نطاق `createRtl()` أو `<RtlProvider>` ونظام أرقامه عند غياب `options.locale`. آمنة مع SSR ولا تُستورد تلقائيًا في Nuxt. |
+
+```ts
+type ReadingTimeScript = 'arab' | 'hebr' | 'latn'
+
+interface CountWordsOptions {
+  locale?: string
+}
+
+interface ReadingTimeOptions {
+  wordsPerMinute?: number
+  locale?: string
+  html?: boolean
+}
+
+interface ReadingTimeResult {
+  words: number
+  minutes: number
+  seconds: number
+  text: string
+}
+
+interface UseReadingTimeReturn {
+  result: ComputedRef<ReadingTimeResult>
+  words: ComputedRef<number>
+  minutes: ComputedRef<number>
+  seconds: ComputedRef<number>
+  text: ComputedRef<string>
+}
+```
+
 ## الأسماء اللطيفة {#slugify}
 
 أسماء لطيفة للروابط تحتفظ بالحروف العربية. `slugify` دالة نقية دون أي استيراد من Vue: تطبّق تطبيع NFKC، وتحذف التشكيل (ومنه أشكال العرض الخاصة به مثل `U+FC5E`) والتطويل (`U+0640`) ومحارف التحكم في الاتجاه والمحارف عديمة العرض (أما ZWNJ وZWJ فيفصلان بين الكلمات)، وتوحّد `آ` و`أ` و`إ` و`ٱ` في `ا` و`ى` في `ي`، وتُبقي `ة`، وتحوّل المسافات البيضاء وعلامات الترقيم العربية واللاتينية والرموز التعبيرية وحروف الكتابات الأخرى إلى فاصل واحد. لا تحتوي النتيجة إلا على الحروف والأرقام المسموح بها والفاصل بعد تنقيته، و`slugify(slugify(x))` تساوي `slugify(x)`. راجع [الأسماء اللطيفة للعناوين العربية](/ar/guide/slugify) للاطلاع على كل قاعدة وعلى جداول `ascii`.

@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 184.97 kB / ≤ 185.22 kB | 61.22 kB / ≤ 61.32 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 138.87 kB / ≤ 139.12 kB | 54.01 kB / ≤ 54.11 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 188.63 kB / ≤ 188.88 kB | 62.57 kB / ≤ 62.67 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 141.66 kB / ≤ 141.91 kB | 55.12 kB / ≤ 55.22 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -127,6 +127,8 @@ result against the size and dependency limits below:
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
+| `{ readingTime }` | 2.59 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useReadingTime }` | 2.90 kB / < 3.00 kB | components, directives, collation |
 | `{ justifyLine }` | 0.66 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useKashidaJustify }` | 1.19 kB / < 1.50 kB | components, directives, collation |
 | `{ slugify }` | 1.24 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -346,6 +348,7 @@ excluded from `ModuleOptions`.
 | `useSmsCounter(text, options?)` | `UseSmsCounterReturn` (`info`, `overLimit`, `label` computed refs) | Estimate [SMS segments](#sms-segment-counter) and show a locale-aware label and optional limit for a reactive draft. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 
 ### Components
 
@@ -1097,6 +1100,23 @@ split, but marks and ZWJ sequences may separate; word mode cuts at the last whit
 that fits (the longest whole-word prefix) and falls back to code points for over-long words.
 `maxLength` below 1 or not an integer throws `TypeError` in development and returns the ellipsis
 string in production (isolated when requested).
+
+### Reading time
+
+Word counters that split on spaces miscount Arabic, Persian, Urdu, and Hebrew articles (attached clitics, tashkeel, tatweel, Arabic punctuation without spaces, mixed Latin, digits, URLs) and time every script at an English reading speed. `countWords`, `readingTime`, and `formatReadingTime` are pure, Vue-free, DOM-free helpers; `useReadingTime` returns reactive computed `{ result, words, minutes, seconds, text }` refs that follow the nearest `createRtl()` / `<RtlProvider>` locale:
+
+```ts
+import { countWords, formatReadingTime, readingTime } from 'vue-rtl-kit'
+
+countWords('وَبِالْكِتَابِ، كــــتــــاب ١٬٢٣٤')             // 3
+countWords('راسلنا على info@example.com أو https://example.com') // 5
+readingTime('<article><p>مرحبا بالعالم</p><code>skip()</code></article>', { html: true, locale: 'ar' })
+// { words: 2, minutes: 1, seconds: 1, text: 'دقيقة واحدة للقراءة' }
+formatReadingTime(5, 'ar-EG')                                 // '٥ دقائق للقراءة'
+formatReadingTime(5, 'en')                                    // '5 min read'
+```
+
+Default silent reading speeds (`DEFAULT_WORDS_PER_MINUTE`) depend on script: `180` WPM for Arabic script (`arab`: Arabic, Persian, Urdu — IReST 138 WPM aloud scaled by Brysbaert's 238/183 silent-to-oral ratio), `195` WPM for Hebrew (`hebr` — IReST 187/228 × 238), and `238` WPM for Latin (`latn` — Brysbaert 2019 meta-analysis mean for adult silent non-fiction reading). Mixed-script paragraphs weight each word by its script; pass `wordsPerMinute` to override. With `html: true`, a linear-time scanner strips tags, comments, `<script>`, `<style>`, `<code>`, and `<pre>` blocks without a DOM and decodes HTML entities after tag stripping. See the [reading time guide](./site/guide/reading-time.md) ([العربية](./site/ar/guide/reading-time.md)) for sources, plural forms, and Vue examples.
 
 ### Slugs
 

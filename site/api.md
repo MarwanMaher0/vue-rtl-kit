@@ -466,6 +466,47 @@ truncateText('الإصدار v1.2.3 متاح الآن', 12, { unit: 'word', isol
 truncateText('👨‍👩‍👧‍👦🇪🇬🎉🎉', 3) // '👨‍👩‍👧‍👦🇪🇬…'
 ```
 
+## Reading time {#reading-time}
+
+Script-aware word counting and reading-time estimation for Arabic, Persian, Urdu, Hebrew, and Latin content. The standalone helpers do not import Vue, touch no DOM, and use no network. See [Reading time](/guide/reading-time) for word-counting rules, speed sources, HTML stripping, and Vue examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `countWords` | `(text: string \| null \| undefined, options?: CountWordsOptions) => number` | Count Arabic, Persian, Urdu, Hebrew, and Latin words. Tashkeel, Hebrew niqqud, combining marks, tatweel (`ـ`), and Persian/Urdu ZWNJ (`U+200C`) do not split or add words; Arabic comma (`،`), semicolon (`؛`), question mark (`؟`), and Urdu full stop (`۔`) separate words; Western, Arabic-Indic (`٠–٩`), and Persian (`۰–۹`) numbers, URLs, and email addresses count as one word each; emoji are ignored. |
+| `readingTime` | `(textOrHtml: string \| null \| undefined, options?: ReadingTimeOptions) => ReadingTimeResult` | Return `{ words, minutes, seconds, text }`. Weights each script at its default silent speed (`DEFAULT_WORDS_PER_MINUTE`: `arab: 180`, `hebr: 195`, `latn: 238` WPM) unless `wordsPerMinute` is set. With `html: true`, strips HTML tags, comments, `<script>`, `<style>`, `<code>`, and `<pre>` blocks safely without a DOM and decodes entities after tag stripping. |
+| `formatReadingTime` | `(minutes: number, locale?: string) => string` | Format whole minutes in Arabic (all six CLDR categories via `pickForm`) or English (`'< 1 min read'`, `'1 min read'`, `'5 min read'`), respecting regional numbering systems such as `ar-EG`. |
+| `DEFAULT_WORDS_PER_MINUTE` | `Readonly<Record<ReadingTimeScript, number>>` | Default silent reading speeds by script: `{ arab: 180, hebr: 195, latn: 238 }`. |
+| `useReadingTime` | `(source: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<ReadingTimeOptions \| undefined>) => UseReadingTimeReturn` | Return read-only computed `{ result, words, minutes, seconds, text }`. Inherits the nearest `createRtl()` / `<RtlProvider>` locale and numbering system when `options.locale` is omitted. SSR-safe; not auto-imported in Nuxt. |
+
+```ts
+type ReadingTimeScript = 'arab' | 'hebr' | 'latn'
+
+interface CountWordsOptions {
+  locale?: string
+}
+
+interface ReadingTimeOptions {
+  wordsPerMinute?: number
+  locale?: string
+  html?: boolean
+}
+
+interface ReadingTimeResult {
+  words: number
+  minutes: number
+  seconds: number
+  text: string
+}
+
+interface UseReadingTimeReturn {
+  result: ComputedRef<ReadingTimeResult>
+  words: ComputedRef<number>
+  minutes: ComputedRef<number>
+  seconds: ComputedRef<number>
+  text: ComputedRef<string>
+}
+```
+
 ## Slugs {#slugify}
 
 URL slugs that keep Arabic letters. `slugify` is pure and Vue-free: it applies NFKC, removes tashkeel (its Arabic presentation forms such as `U+FC5E` included), tatweel (`U+0640`), bidi controls and zero-width characters (ZWNJ and ZWJ separate words), folds `آ`, `أ`, `إ` and `ٱ` to `ا` and `ى` to `ي`, keeps `ة`, and turns whitespace, Arabic and Latin punctuation, emoji and other scripts into one separator. The result holds only the allowed letters and digits and the sanitised separator, and `slugify(slugify(x))` equals `slugify(x)`. See [Slugs for Arabic titles](/guide/slugify) for every rule and the `ascii` tables.
