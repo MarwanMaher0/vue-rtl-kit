@@ -43,6 +43,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Estimate [SMS segments](#sms-counter) for a reactive draft, flag an optional segment limit, and format the label for the UI locale. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
+| `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` for a readable [text diff](#text-diff) following both texts and the options; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -53,6 +54,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `BidiText` | `const BidiText: DefineComponent` | Component that isolates reorderable text runs. |
 | `RtlProvider` | `const RtlProvider: DefineComponent` | Component that provides a nested direction scope. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | Locally imported Vue [SMS segment counter](#sms-counter) with a scoped slot and a separate polite status. |
+| `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -328,6 +330,64 @@ Use these helpers on text intended for display or storage, not as a [folded sear
 | `zeroWidth` | `zero-width` | Remove U+200B–200D, U+2060 and U+FEFF, preserving U+200C for `fa` and emoji-sequence ZWJs. |
 
 See the [text cleanup guide](/guide/text-fix) for examples of inspecting a range, previewing corrections and cleaning a field automatically.
+
+## Text diffs {#text-diff}
+
+Readable plain-text diffs for CMS revisions, translation review and contract redlines. `diffText` runs a linear-space Myers diff over grapheme-safe tokens: word mode compares words, whitespace runs and punctuation runs as separate tokens, char mode compares extended grapheme clusters, and neither splits a base letter from its tashkeel or an emoji ZWJ sequence. The ignore options fold comparison keys only; a token that folds away completely (a lone tatweel or tashkeel mark) never produces a change. `equal` and `insert` segments keep the original `after` text and `delete` segments the original `before` text. No DOM, no network; SSR-safe. See [Reviewing edits to Arabic text](/guide/text-diff) for the full guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `diffText` | `(before: string \| null \| undefined, after: string \| null \| undefined, options?: TextDiffOptions) => DiffSegment[]` | Ordered `equal` / `insert` / `delete` segments with adjacent same-type segments merged. Identical inputs give one `equal` segment; two empty inputs give `[]`; non-string input is treated as `''`. Never throws. |
+| `diffStats` | `(segments: readonly DiffSegment[] \| null \| undefined) => DiffStats` | `{ inserted, deleted, unchanged }` word counts over the emitted segment text. A word is a whitespace-delimited run with at least one Unicode letter or number; punctuation, symbols and emoji alone do not count. |
+| `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` following both texts and the options; SSR-safe. |
+| `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported component rendering `<ins>` and `<del>` inside a `dir="auto"` container; every segment, including equal text in a `<span>`, is isolated with `unicode-bidi: isolate`. The visual diff is `aria-hidden`; a visually hidden alternative reads the revised text plus the inserted and deleted words in Arabic and English. Props: `as` (default `'span'`), `granularity`, and the four ignore flags. |
+
+`TextDiffOptions`:
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `granularity` | `'word' \| 'char'` | `'word'` | Compare words, whitespace runs and punctuation runs, or extended grapheme clusters. |
+| `ignoreTashkeel` | `boolean` | `false` | Added or removed tashkeel (U+064B–U+065F, U+0670, U+06D6–U+06ED) counts as equal. |
+| `ignoreTatweel` | `boolean` | `false` | Added or removed tatweel (U+0640) counts as equal. |
+| `normalizeDigits` | `boolean` | `false` | Arabic-Indic (`٠`–`٩`) and Persian (`۰`–`۹`) digits compare as their ASCII equivalents. |
+| `normalizeAlef` | `boolean` | `false` | `آ`, `أ`, `إ` and `ٱ` compare as plain `ا`. |
+
+```ts
+type TextDiffGranularity = 'word' | 'char'
+type DiffSegmentType = 'equal' | 'insert' | 'delete'
+
+interface DiffSegment {
+  type: DiffSegmentType
+  text: string
+}
+
+interface TextDiffOptions {
+  granularity?: TextDiffGranularity
+  ignoreTashkeel?: boolean
+  ignoreTatweel?: boolean
+  normalizeDigits?: boolean
+  normalizeAlef?: boolean
+}
+
+interface DiffStats {
+  inserted: number
+  deleted: number
+  unchanged: number
+}
+
+interface UseTextDiffReturn {
+  segments: ComputedRef<DiffSegment[]>
+  stats: ComputedRef<DiffStats>
+}
+```
+
+```ts
+import { diffStats, diffText } from 'vue-rtl-kit'
+
+diffText('مرحبا بالعالم', 'مرحبا يا بالعالم') // [{ type: 'equal', text: 'مرحبا ' }, { type: 'insert', text: 'يا ' }, { type: 'equal', text: 'بالعالم' }]
+diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: 'equal', text: 'مُحَمَّد' }]
+diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
+```
 
 ## Search helpers {#search-helpers}
 

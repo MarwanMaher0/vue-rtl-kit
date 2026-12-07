@@ -30,6 +30,7 @@ import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
 import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
+import { diffStats, diffText } from '../src/textdiff'
 import { useInitials } from '../src/composables/useInitials'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
@@ -679,6 +680,24 @@ describe('site guide examples', () => {
       expect(vue[0]).toContain('useCsvExport(rows, {')
       expect(vue[0]).toContain('تصدير CSV')
       expect(vue[0]).toContain('<section dir="rtl" lang="ar"')
+    }
+  })
+
+  it('matches every documented diffText and diffStats result and keeps the text-diff guides aligned', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/text-diff.md'), readSite('ar/guide/text-diff.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic)).toEqual(fencedBlocks(english))
+
+    const blocks = fencedBlocks(english, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(block, ['diffText', 'diffStats'], [diffText, diffStats]))
+    }
+    expect(blocks).toHaveLength(4)
+    expect(results).toHaveLength(22)
+    expect(results.filter(result => result.expression.startsWith('diffText(')).length).toBeGreaterThanOrEqual(19)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
     }
   })
 })

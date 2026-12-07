@@ -5,6 +5,8 @@ import {
   copyText,
   createRovingFocus,
   createTypeahead,
+  diffStats,
+  diffText,
   sanitizeOnCopy,
   formatDateRange,
   formatDuration,
@@ -21,6 +23,7 @@ import {
   scrollInlineEdges,
   scrollToInline,
   sortByLocale,
+  TextDiff,
   toLogicalPlacement,
   truncateText,
   formatPhone,
@@ -33,12 +36,15 @@ import {
   useLogicalStyles,
   useRovingFocus,
   useSmsCounter,
+  useTextDiff,
   useTypeahead,
 } from 'vue-rtl-kit'
 import type {
   CompareOptions,
   Direction,
   CopyTextOptions,
+  DiffSegment,
+  DiffStats,
   DurationInput,
   DurationStyle,
   DurationUnit,
@@ -69,6 +75,7 @@ import type {
   UseInlineScrollReturn,
   UseSmsCounterOptions,
   UseSmsCounterReturn,
+  UseTextDiffReturn,
   ValidatePhoneOptions,
 } from 'vue-rtl-kit'
 
@@ -235,6 +242,15 @@ const _checkSmsSlot = (slot: Parameters<NonNullable<InstanceType<typeof SmsCount
 useSmsCounter(draft, { maxSegments: '2' })
 // @ts-expect-error label is computed and readonly
 _counter.label.value = 'an override'
+const _diffSegments: DiffSegment[] = diffText('مرحبا بالعالم', 'مرحبا يا بالعالم', { ignoreTashkeel: true })
+const _diffStats: DiffStats = diffStats(_diffSegments)
+const _diffInserted: number = _diffStats.inserted
+const _textDiff: UseTextDiffReturn = useTextDiff(draft, () => draft.value, { granularity: 'char' })
+const _diffReadonly: DiffSegment[] = _textDiff.segments.value
+// @ts-expect-error granularity is 'word' | 'char'
+useTextDiff(draft, draft, { granularity: 'line' })
+// @ts-expect-error diff stats are a read-only computed ref
+_textDiff.stats.value = _diffStats
 </script>
 
 <template>
@@ -256,6 +272,12 @@ _counter.label.value = 'an override'
   </SmsCounter>
   <!-- @vue-expect-error SmsCounter requires text -->
   <SmsCounter />
+  <TextDiff before="مرحبا بالعالم" after="مرحبا يا بالعالم" as="p" granularity="word" ignore-tashkeel />
+  <TextDiff :before="draft" :after="draft" :normalize-digits="true" normalize-alef />
+  <!-- @vue-expect-error TextDiff requires before and after -->
+  <TextDiff after="مرحبا" />
+  <!-- @vue-expect-error granularity is 'word' | 'char' -->
+  <TextDiff before="نص" after="نص آخر" granularity="line" />
   <!-- @vue-expect-error v-auto-dir only accepts ltr or rtl as the fallback -->
   <input v-auto-dir="'auto'">
   <button v-copy.keep="'طلب ORD-42'" type="button">انسخ رقم الطلب</button>

@@ -43,6 +43,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | تقدّر [عدد أجزاء رسالة SMS](#sms-counter) لمسودّة تفاعلية، وتبيّن تجاوز حدّ اختياري، وتنسّق التسمية حسب لغة الواجهة. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
+| `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) لـ[فروق نص](#text-diff) مقروءة يتابعان النصين والخيارات؛ آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -53,6 +54,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `BidiText` | `const BidiText: DefineComponent` | مكوّن يعزل مقاطع النص القابلة لإعادة الترتيب. |
 | `RtlProvider` | `const RtlProvider: DefineComponent` | مكوّن يوفّر نطاق اتجاه متداخلًا. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | [عدّاد أجزاء رسائل SMS](#sms-counter) في Vue يُستورد محليًا وله منفذ بنطاق ومنطقة حالة منفصلة بإعلان غير مقاطع. |
+| `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -328,6 +330,64 @@ resolveDirection('ar-EG', { ar: 'rtl' }) // rtl
 | `zeroWidth` | `zero-width` | يحذف U+200B–200D وU+2060 وU+FEFF، مع إبقاء U+200C للفارسية ومحرف الوصل U+200D في سلاسل الرموز التعبيرية. |
 
 راجع [دليل تنظيف النص العربي](/ar/guide/text-fix) لأمثلة على تحديد موضع التعديل ومعاينة التصحيح وتنظيف الحقل تلقائيًا.
+
+## فروق النص {#text-diff}
+
+فروق نص عادي مقروءة لمراجعات أنظمة إدارة المحتوى وتدقيق الترجمة وتعديلات العقود. تنفّذ `diffText` خوارزمية Myers خطية المساحة فوق رموز آمنة على مستوى العناقيد: تقارن دقة الكلمات الكلمات ومقاطع المسافات ومقاطع الترقيم كرموز منفصلة، وتقارن دقة المحارف العناقيد الممتدة، ولا تقطع أي منهما حرفًا أساسيًا عن تشكيله ولا متتالية إيموجي ZWJ. خيارات التجاهل تطوي مفاتيح المقارنة فقط؛ والرمز الذي يطوى كليًا (تطويل أو علامة تشكيل وحيدة) لا يُحدث تغييرًا أبدًا. تحتفظ مقاطع `equal` و`insert` بنص `after` الأصلي ومقاطع `delete` بنص `before` الأصلي. لا DOM ولا شبكة؛ آمنة مع SSR. راجع [مراجعة التعديلات على النص العربي](/ar/guide/text-diff) للدليل الكامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `diffText` | `(before: string \| null \| undefined, after: string \| null \| undefined, options?: TextDiffOptions) => DiffSegment[]` | مقاطع `equal` / `insert` / `delete` مرتبة مع دمج المتجاور من النوع نفسه. المدخلان المتطابقان يعطيان مقطع `equal` واحدًا؛ والفارغان يعطيان `[]`؛ وتُعامل المدخلات غير النصية كـ`''`. لا تطلق خطأً أبدًا. |
+| `diffStats` | `(segments: readonly DiffSegment[] \| null \| undefined) => DiffStats` | أعداد الكلمات `{ inserted, deleted, unchanged }` على نص المقاطع المُخرَج. الكلمة مقطع محدود بالمسافات فيه حرف أو رقم يونيكودي واحد على الأقل؛ علامات الترقيم والرموز والإيموجي وحدها لا تُعد. |
+| `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) يتابعان النصين والخيارات؛ آمنة مع SSR. |
+| `TextDiff` | `<TextDiff :before="before" :after="after" />` | مكوّن يُستورد محليًا ويعرض `<ins>` و`<del>` داخل حاوية `dir="auto"`؛ وكل مقطع، بما فيه نص التسوية في `<span>`، معزول بـ`unicode-bidi: isolate`. الفروق المرئية `aria-hidden`؛ وبديل مخفي بصريًا يقرأ النص المنقّح ثم الكلمات المضافة والمحذوفة بالعربية والإنجليزية. الخصائص: `as` (افتراضيًا `'span'`) و`granularity` ورايات التجاهل الأربع. |
+
+خيارات `TextDiffOptions`:
+
+| الخيار | النوع | الافتراضي | الأثر |
+| --- | --- | --- | --- |
+| `granularity` | `'word' \| 'char'` | `'word'` | مقارنة الكلمات ومقاطع المسافات ومقاطع الترقيم، أو عناقيد المحارف الممتدة. |
+| `ignoreTashkeel` | `boolean` | `false` | يُعتبر التشكيل المضاف أو المحذوف (U+064B–U+065F وU+0670 وU+06D6–U+06ED) تسويةً. |
+| `ignoreTatweel` | `boolean` | `false` | يُعتبر التطويل المضاف أو المحذوف (U+0640) تسويةً. |
+| `normalizeDigits` | `boolean` | `false` | تُقارن الأرقام العربية الهندية (`٠`–`٩`) والفارسية (`۰`–`۹`) بمكافئاتها ASCII. |
+| `normalizeAlef` | `boolean` | `false` | تُقارن `آ` و`أ` و`إ` و`ٱ` بالألف المجردة `ا`. |
+
+```ts
+type TextDiffGranularity = 'word' | 'char'
+type DiffSegmentType = 'equal' | 'insert' | 'delete'
+
+interface DiffSegment {
+  type: DiffSegmentType
+  text: string
+}
+
+interface TextDiffOptions {
+  granularity?: TextDiffGranularity
+  ignoreTashkeel?: boolean
+  ignoreTatweel?: boolean
+  normalizeDigits?: boolean
+  normalizeAlef?: boolean
+}
+
+interface DiffStats {
+  inserted: number
+  deleted: number
+  unchanged: number
+}
+
+interface UseTextDiffReturn {
+  segments: ComputedRef<DiffSegment[]>
+  stats: ComputedRef<DiffStats>
+}
+```
+
+```ts
+import { diffStats, diffText } from 'vue-rtl-kit'
+
+diffText('مرحبا بالعالم', 'مرحبا يا بالعالم') // [{ type: 'equal', text: 'مرحبا ' }, { type: 'insert', text: 'يا ' }, { type: 'equal', text: 'بالعالم' }]
+diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: 'equal', text: 'مُحَمَّد' }]
+diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
+```
 
 ## دوال البحث {#search-helpers}
 

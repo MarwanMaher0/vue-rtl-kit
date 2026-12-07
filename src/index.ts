@@ -242,6 +242,12 @@ export { useArabicTextFix } from './composables/useArabicTextFix'
 export type { UseArabicTextFixReturn } from './composables/useArabicTextFix'
 export { arabicCleanDirective, vArabicClean } from './directives/vArabicClean'
 
+export { diffStats, diffText } from './textdiff'
+export type { DiffSegment, DiffSegmentType, DiffStats, TextDiffGranularity, TextDiffOptions } from './textdiff'
+export { useTextDiff } from './composables/useTextDiff'
+export type { UseTextDiffReturn } from './composables/useTextDiff'
+export { TextDiff } from './components/TextDiff'
+
 export { convertLayout, guessLayoutMistake } from './layout'
 export type {
   ConvertLayoutOptions,

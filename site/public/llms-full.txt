@@ -212,6 +212,38 @@ Sources:
 - [تنظيف النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-fix)
 - [Text cleanup API](https://marwanmaher0.github.io/vue-rtl-kit/api#text-fix)
 
+## Text diffs: review edits to Arabic text
+
+A generic character diff splits Arabic words between their joined letters, reports added tashkeel as a full word replacement, and renders insertions and deletions in the wrong visual order inside RTL paragraphs. diffText(before, after, options?) in src/textdiff.ts is a pure, Vue-free, DOM-free export that runs a linear-space Myers diff (middle-snake divide and conquer with common prefix/suffix trimming) over grapheme-safe tokens and returns ordered { type: 'equal' | 'insert' | 'delete', text } segments. Adjacent same-type segments are merged; concatenating equal + insert text rebuilds after exactly, and with no ignore options equal + delete rebuilds before. Equal and insert segments keep the original after spelling; delete segments keep the original before spelling. Non-string input is treated as ''; identical inputs give one equal segment; two empty inputs give []. The function never throws and is SSR-safe.
+
+- granularity: 'word' (default) compares words, whitespace runs and punctuation runs as separate tokens, so editing a trailing comma or full stop does not replace the whole word. Boundaries never fall inside an Arabic word, a grapheme or an emoji ZWJ sequence: tashkeel, tatweel, ZWJ and emoji are word characters, keycap sequences like #️⃣ stay whole, and the Arabic decimal and thousands separators (U+066B, U+066C) stay inside numbers. 'char' compares extended grapheme clusters with Intl.Segmenter (base letter plus tashkeel, ZWJ sequences and flags stay one unit), with a documented regex fallback when Intl.Segmenter is unavailable.
+- ignoreTashkeel (default false): added or removed tashkeel (U+064B–U+065F, U+0670, U+06D6–U+06ED) counts as equal.
+- ignoreTatweel (default false): added or removed tatweel (U+0640) counts as equal.
+- normalizeDigits (default false): Arabic-Indic (U+0660–U+0669) and Persian (U+06F0–U+06F9) digits compare as ASCII 0–9.
+- normalizeAlef (default false): U+0622, U+0623, U+0625 and U+0671 compare as plain alef U+0627; alef maqsura is not folded.
+- The ignore options fold comparison keys only; the emitted text is never rewritten. A token whose folded key is empty (a lone tatweel or tashkeel mark) never produces a change in either granularity; its original text rides along with the neighbouring segment so equal + insert still rebuilds after exactly. Presentation forms are not folded.
+
+diffStats(segments) returns { inserted, deleted, unchanged } word counts computed on the emitted segment text. A word is a whitespace-delimited run containing at least one Unicode letter or number; punctuation, symbols and emoji alone do not count.
+
+```ts
+import { diffStats, diffText } from 'vue-rtl-kit'
+
+diffText('مرحبا بالعالم', 'مرحبا يا بالعالم') // [{ type: 'equal', text: 'مرحبا ' }, { type: 'insert', text: 'يا ' }, { type: 'equal', text: 'بالعالم' }]
+diffText('وافق المجلس،', 'وافق المجلس.') // [{ type: 'equal', text: 'وافق المجلس' }, { type: 'delete', text: '،' }, { type: 'insert', text: '.' }]
+diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: 'equal', text: 'مُحَمَّد' }]
+diffText('محمد', 'محمود', { granularity: 'char' }) // [{ type: 'equal', text: 'محم' }, { type: 'insert', text: 'و' }, { type: 'equal', text: 'د' }]
+diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
+```
+
+useTextDiff(before, after, options?) returns read-only computed segments and stats; both texts and the options accept a value, ref or getter, and it holds only computed refs, so it is SSR-safe and usable outside setup(). TextDiff is a locally imported component (not globally registered) rendering ins and del inside a dir="auto" container; every segment - equal text in a span, insertions and deletions in ins and del - is isolated with unicode-bidi: isolate so mixed Arabic and English segments keep their logical order in RTL paragraphs. Only logical, direction-neutral CSS is used (the visually hidden alternative is sized with inline-size and block-size). The visual diff is aria-hidden and a visually hidden text alternative reads the revised text followed by the inserted and deleted words announced in Arabic and English. Props: before and after (required), as (default 'span'), granularity, ignoreTashkeel, ignoreTatweel, normalizeDigits, normalizeAlef; other attributes fall through to the container.
+
+The test suite enforces a documented 500 ms budget for 3600 Arabic words with 40 scattered word edits and for 1000 wholly replaced words (about 5 ms and 60 ms measured on Node 20). This is a plain-text diff: no rich-text or HTML diffing, and moved blocks read as a delete plus an insert.
+
+Sources:
+- [Reviewing edits to Arabic text](https://marwanmaher0.github.io/vue-rtl-kit/guide/text-diff)
+- [مراجعة تعديلات النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-diff)
+- [Text diffs API](https://marwanmaher0.github.io/vue-rtl-kit/api#text-diff)
+
 ## Client-side RTL search helpers
 
 Plain `name.includes(query)` fails on Arabic, Persian, and Hebrew text when stored strings contain hamza variants (`أحمد`), harakat (`مُحَمَّدٌ`), tatweel (`عـبـدالله`), Hebrew points (`שָׁלוֹם`), presentation ligatures (`سﻼم`), or local digits (`١٢٣`, `۱۲۳`) while users type bare letters and ASCII digits (`احمد`, `محمد`, `فاطمه`, `مصطفي`, `שלום`, `123`). Pure Vue-free exports from `vue-rtl-kit` handle folding, matching, and UTF-16 highlight offsets:

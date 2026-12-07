@@ -96,6 +96,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic text cleanup: review and fix pasted text', 'Find letter variants, lookalikes and invisible controls in pasted text. Review edits in Vue or clean on blur while preserving Persian and Urdu spelling.'],
     ar: ['مراجعة النص العربي المنسوخ وتنظيفه', 'اكتشف أشكال الحروف البديلة والمحارف المتشابهة وعلامات الاتجاه الخفية في النص المنسوخ. راجع التعديلات في Vue أو طبّقها عند مغادرة الحقل مع مراعاة الفارسية والأردية.'],
   },
+  'guide/text-diff': {
+    en: ['Text diffs: review edits to Arabic text', 'Compare Arabic revisions word by word with diffText and diffStats: ignore tashkeel, tatweel, alef variants and local digits, keep graphemes and ZWJ emoji intact, and render isolated ins and del in logical RTL order with TextDiff and useTextDiff.'],
+    ar: ['فروق النص: مراجعة التعديلات على النص العربي', 'قارن المراجعات العربية كلمة بكلمة عبر diffText وdiffStats: تجاهل التشكيل والتطويل وأشكال الألف والأرقام المحلية، وأبقِ العناقيد ومتتاليات ZWJ سليمة، واعرض ins وdel معزولة بالترتيب المنطقي في RTL عبر TextDiff وuseTextDiff.'],
+  },
   'guide/kashida': {
     en: ['Kashida justification for Arabic headings', 'Fit a single-line Arabic heading to its width with useKashidaJustify. Learn where tatweel can extend a join without breaking lam-alef or separating a diacritic.'],
     ar: ['ضبط عرض العناوين العربية بالكشيدة', 'اضبط عرض عنوان عربي من سطر واحد باستخدام useKashidaJustify، وتعرّف على مواضع التطويل التي تحافظ على اتصال الحروف واللام ألف والتشكيل.'],

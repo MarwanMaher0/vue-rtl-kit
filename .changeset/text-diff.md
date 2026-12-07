@@ -1,0 +1,5 @@
+---
+"vue-rtl-kit": minor
+---
+
+Add readable text diffs for reviewing edits to Arabic text: pure, Vue-free `diffText(before, after, options?)` and `diffStats(segments)` in `src/textdiff.ts`, the SSR-safe `useTextDiff(before, after, options?)` composable, and the locally imported `TextDiff` component. A linear-space Myers diff over grapheme-safe tokens compares words, whitespace and punctuation as separate tokens (or extended grapheme clusters with `granularity: 'char'`), so a trailing comma edit keeps the word while joined Arabic letters, tashkeel, and emoji ZWJ sequences are never split; `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, and `normalizeAlef` fold comparison keys only while the output keeps the original spelling, and a token that folds away completely (a lone tatweel or tashkeel mark) never produces a change. `TextDiff` isolates every segment in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative, using only logical CSS. Both `{ diffText }` and `{ useTextDiff }` tree-shake under 3 kB gzip.

@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 191.56 kB / ≤ 191.81 kB | 63.56 kB / ≤ 63.66 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 143.99 kB / ≤ 144.24 kB | 56.07 kB / ≤ 56.17 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 199.02 kB / ≤ 199.27 kB | 65.82 kB / ≤ 65.92 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 149.20 kB / ≤ 149.45 kB | 57.94 kB / ≤ 58.04 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -126,6 +126,8 @@ result against the size and dependency limits below:
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
+| `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useTextDiff }` | 1.75 kB / < 3.00 kB | components, directives, collation |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ readingTime }` | 2.59 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useReadingTime }` | 2.90 kB / < 3.00 kB | components, directives, collation |
@@ -349,6 +351,7 @@ excluded from `ModuleOptions`.
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
+| `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 
 ### Components
 
@@ -356,6 +359,7 @@ excluded from `ModuleOptions`.
 | --- | --- | --- |
 | `<BidiText>` | `text`, `as` (`'span'`), `dir` (`'rtl' \| 'ltr' \| 'auto'`), `strategy` (`'element' \| 'chars'`), `enabled` (`true`) | Isolates mixed-direction runs after stripping embedded bidi control characters. `strategy="element"` emits `<bdi>`; `strategy="chars"` emits `U+2066`/`U+2067` … `U+2069`. `:enabled="false"` renders raw text untouched, for A/B-ing the fix. |
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
+| `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 
 ### Directives
 
@@ -946,6 +950,25 @@ fixArabicText('می\u200Cروم', { locale: 'fa-IR' }) // 'می\u200Cروم'
 Cleanup keeps one medial tatweel between Arabic letters (combining marks do not break the pair) and removes stray tatweels at boundaries. ASCII spaces and nonbreaking spaces collapse to one ASCII space, even for a lone NBSP; use `spaces: false` to keep them. `letters` maps `ۀ` (U+06C0) to `ه` except in `fa` and `ur`. `lookalikes` corrects a single mapped Latin or Cyrillic letter at either edge of an Arabic word, or a whole run of mapped letters inside it; words like `hello` and `Python` are never partially rewritten.
 
 Issue ranges are sorted, non-overlapping `[start, end)` offsets in the original UTF-16 string. For a Vue form, `useArabicTextFix` previews the result; `apply()` writes it back. For automatic cleanup, import `vArabicClean` locally in `<script setup>` and use `v-arabic-clean` on blur or `v-arabic-clean.input` while typing. Both use the same options as the helpers. See the [rules and Vue examples](./site/guide/text-fix.md) ([العربية](./site/ar/guide/text-fix.md)).
+
+### Text diffs
+
+Use `diffText` to review edits to Arabic text — a CMS revision, a translation review, a contract redline — without splitting joined letters, drowning the review in tashkeel noise, or reordering insertions and deletions inside RTL paragraphs. It runs a linear-space Myers diff over grapheme-safe tokens and returns ordered segments:
+
+```ts
+import { diffStats, diffText } from 'vue-rtl-kit'
+
+diffText('مرحبا بالعالم', 'مرحبا يا بالعالم')
+// [{ type: 'equal', text: 'مرحبا ' }, { type: 'insert', text: 'يا ' }, { type: 'equal', text: 'بالعالم' }]
+diffText('وافق المجلس،', 'وافق المجلس.') // [{ type: 'equal', text: 'وافق المجلس' }, { type: 'delete', text: '،' }, { type: 'insert', text: '.' }]
+diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: 'equal', text: 'مُحَمَّد' }]
+diffText('محمد', 'محمود', { granularity: 'char' }) // [{ type: 'equal', text: 'محم' }, { type: 'insert', text: 'و' }, { type: 'equal', text: 'د' }]
+diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
+```
+
+Word granularity (the default) compares words, whitespace runs, and punctuation runs as separate tokens, so a trailing comma or full stop edit no longer replaces the whole word — while boundaries never fall inside an Arabic word, a grapheme, or an emoji ZWJ sequence (Arabic decimal/thousands separators stay inside numbers). `'char'` compares extended grapheme clusters, so a base letter keeps its tashkeel and an emoji ZWJ sequence or flag stays one unit. Four flags fold comparison keys only — the output keeps the original spelling (`equal` and `insert` from `after`, `delete` from `before`): `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits` (Arabic-Indic and Persian digits as ASCII), and `normalizeAlef` (`آ`/`أ`/`إ`/`ٱ` as `ا`). A token that folds away completely (a lone tatweel or tashkeel mark) never produces a change in either granularity. `diffStats` counts inserted, deleted, and unchanged words on the emitted text.
+
+For Vue, `useTextDiff(before, after, options?)` exposes computed `segments` and `stats` following values, refs, or getters. The locally imported `<TextDiff>` renders `<ins>` and `<del>` inside a `dir="auto"` container with every segment isolated (`unicode-bidi: isolate`) — equal text gets its own `<span>` — so mixed Arabic and English segments keep their logical order; a visually hidden alternative reads the revised text plus the inserted and deleted words in Arabic and English. The test suite enforces a 500 ms budget for 3600 words with 40 scattered edits (about 5 ms measured). See the [guide and Vue examples](./site/guide/text-diff.md) ([العربية](./site/ar/guide/text-diff.md)).
 
 ### Search helpers
 
