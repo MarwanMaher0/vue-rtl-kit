@@ -38,6 +38,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
+| `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
@@ -1798,6 +1799,26 @@ export interface FormatOrdinalOptions {
 ```
 
 Arabic (`ar` and `ar-*`) spells out 1–100, for example `الثاني` or `الحادية والعشرون`. In indefinite masculine forms, kasratan (`U+064D`) replaces the final `ي` in `ثانٍ` and in compounds such as `حادٍ وعشرون` and `ثانٍ وعشرون`, but not in the teens (`ثاني عشر`). Above 100, or with `style: 'numeric'`, the article marker `الـ` precedes the localized digits (`الـ ١٠١`). `gender` and `definite` affect only Arabic words. English, Persian, and Hebrew have numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` alone. For an empty or malformed locale tag, the formatter tries the base language if available, then English number formatting. The value must be a positive integer. Invalid values throw `TypeError` in development and return `''` in production. See [Formatting ordinals](/guide/format-ordinal) for examples and sources.
+
+## Arabic text to speech {#speech}
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `pickArabicVoice` | `<T extends ArabicVoiceLike>(voices: readonly T[] \| undefined, options?: PickArabicVoiceOptions) => T \| null` | Return a voice from the supplied list, or `null` for `undefined` or a list with no Arabic voice. Only `lang: string` is required; `name` and `localService` are optional. |
+| `prepareForSpeech` | `(text: string, options?: PrepareForSpeechOptions) => string[]` | Return nonempty utterance strings (`[]` if no text remains). Does not start playback. |
+| `MAX_SPEECH_CHUNK_LENGTH` | `120` | Maximum length of each prepared utterance, measured in UTF-16 code units (`chunk.length`). |
+| `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Accepts `locale`, `rate` and `pitch` (both default `1`), and an optional `voice: SpeechSynthesisVoice`. Returns read-only refs `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` and methods `speak(text: string)`, `pause()`, `resume()`, `stop()`. |
+
+**Voice selection.** `pickArabicVoice` considers only `ar` and `ar-*` voices. Only an exact match for an explicit `locale` outranks `prefer`. Tags ignore case and treat `_` as `-`. With no requested locale or no exact match, all Arabic locales rank equally. Within a tier, `prefer` (`'female'`, `'male'`, `'local'`, or `'remote'`) uses name or service metadata; remaining ties keep input order. A `voice` override in `useArabicSpeech` must be an available Arabic voice; otherwise the controller uses the ranked Arabic match, if any.
+
+**Text preparation.** `prepareForSpeech` removes emoji, tatweel and bidi controls, preserving vowel marks unless `keepTashkeel: false`. Both number modes expand standalone abbreviations (`د.`, `أ.د.`, `ص.ب.`) and use Arabic names for uppercase currency codes such as `SAR` when `Intl.DisplayNames` provides one.
+
+- `numbers: 'words'` (default) spells signed and grouped numbers with `numberToArabicWords`. It reads fractional digits, leading-zero integers and integers over 15 digits one digit at a time. Numbers touching Latin letters (e.g. `A42`) are left alone. Both `%` and `٪` become `بالمئة`. Gregorian dates (`YYYY-MM-DD` or `DD/MM/YYYY`) use a month name from `Intl.DateTimeFormat` for the formatting `locale` (default `'ar-SA'`).
+- `numbers: 'digits'` converts Arabic-Indic and Persian digits to ASCII without spelling them out; date notation and numeric separators are otherwise unchanged.
+
+Short adjacent clauses, sentences and lines share an utterance when they fit. On overflow, the split prefers punctuation or a newline, then a word boundary; a single overlong token is split to fit.
+
+**Playback state.** `supported` is `false` during SSR. Components check for both `speechSynthesis` and `SpeechSynthesisUtterance` after mount; a standalone Vue `effectScope()` or scoped store initializes immediately on the client. `voices` tracks the full `getVoices()` list. A new `speak` replaces the previous request. An empty list makes `speak` wait for `voiceschanged`, even with an explicit `voice`. The read-only boolean ref `missingArabicVoice` is `true` only when speech is supported and a nonempty list has no Arabic voice. Such a request is not played; retry after an installed Arabic voice appears. Component unmount or scope disposal removes the listener and stops this instance's speech. Native cancel, pause and resume affect the shared browser synthesizer. See the [speech guide](/guide/speech) for a read-aloud button and device limitations.
 
 ## Arabic words (tafqit) {#arabic-words}
 

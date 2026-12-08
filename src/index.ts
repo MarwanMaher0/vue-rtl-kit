@@ -451,6 +451,15 @@ export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 
+export { MAX_SPEECH_CHUNK_LENGTH, pickArabicVoice, prepareForSpeech, useArabicSpeech } from './speech'
+export type {
+  ArabicVoiceLike,
+  PickArabicVoiceOptions,
+  PrepareForSpeechOptions,
+  UseArabicSpeechOptions,
+  UseArabicSpeechReturn,
+} from './speech'
+
 export { amountToArabicWords, numberToArabicWords } from './words'
 export type {
   AmountToArabicWordsOptions,

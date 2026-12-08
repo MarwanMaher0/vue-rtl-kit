@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 205.48 kB / ≤ 205.73 kB | 68.04 kB / ≤ 68.14 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 154.26 kB / ≤ 154.51 kB | 60.01 kB / ≤ 60.11 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 210.42 kB / ≤ 210.67 kB | 70.00 kB / ≤ 70.10 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 158.21 kB / ≤ 158.46 kB | 61.78 kB / ≤ 61.88 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -176,6 +176,8 @@ result against the size and dependency limits below:
 | `{ encodeZatcaQr }` | 1.32 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
+| `{ prepareForSpeech }` | 2.27 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicSpeech }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ parseArabicNumberWords }` | 1.95 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicNumberWords }` | 2.94 kB / < 3.00 kB | components, directives, collation |
@@ -346,6 +348,7 @@ excluded from `ModuleOptions`.
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
+| `useArabicSpeech(options?)` | `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` refs + `speak`, `pause`, `resume`, `stop` | Read [Arabic text aloud](#arabic-text-to-speech) with an available Arabic device voice in a component or standalone Vue effect scope. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -2123,6 +2126,30 @@ Built-in currencies cover `SAR`, `AED`, `EGP`, `KWD` (3 minor digits, fils), `BH
 ### Parsing Arabic number words
 
 Voice input, OCR and chat text carry the reverse direction: Arabic numbers written as words. `parseArabicNumberWords(text, options?)` (pure, zero Vue imports) reads a leading MSA cardinal phrase — masculine and feminine forms, duals (`ألفان`, `مئتان`, `مليونان`), construct and case endings (`ثلاثمائة`/`ثلاثمئة`, `ألفا`, `ألفين`), `و` between groups, fractions (`نصف`, `ربع`, `ثلث`), decimals with `فاصلة`, negatives (`سالب`, `ناقص`), and mixed digits and words with Arabic-Indic digits, ignoring tashkeel, tatweel and alef/ya variants — plus Egyptian and Gulf spoken forms (`تلاتة`, `اتنين`, `ميتين`, `تلتمية`, `مليون ونص`) when `options.dialects` includes them (all by default). It returns `{ ok, value, matched, rest }` or `{ ok: false, reason }` with a stable reason code and never throws, and every integer `numberToArabicWords` spells parses back to the same number. `parseArabicAmount` reuses the Arab currency names above to return `{ ok: true, value, currency, minor, matched, rest }` for amounts such as `خمسة ريالات سعودية وخمسون هللة`, resolving a bare unit such as `ريال` or `هللة` to the first built-in currency that uses it (SAR) with no adjective or `options.currency` hint, and `useArabicNumberWords(text, options?)` exposes computed `value`, `amount` and `error` refs, SSR-safe with no DOM access on the server. See the [parsing guide](./site/guide/number-words-parse.md) ([العربية](./site/ar/guide/number-words-parse.md)) for the full grammar table.
+
+### Arabic text to speech
+
+To read a message aloud with an Arabic voice, call `useArabicSpeech` in component setup and `speak(text)` from a button:
+
+```vue
+<script setup lang="ts">
+import { useArabicSpeech } from 'vue-rtl-kit'
+
+const message = 'الموعد في 2026-04-15.'
+const { supported, missingArabicVoice, speak, stop } = useArabicSpeech({ locale: 'ar-SA' })
+</script>
+
+<template>
+  <p lang="ar" dir="rtl">{{ message }}</p>
+  <button type="button" :disabled="!supported || missingArabicVoice" @click="speak(message)">Read aloud</button>
+  <button type="button" :disabled="!supported" @click="stop()">Stop</button>
+  <p v-if="missingArabicVoice">Install an Arabic voice in your device’s speech settings, then try again.</p>
+</template>
+```
+
+`supported` reports API support after mount, not voice availability. An empty voice list may still be loading: `speak` waits for `voiceschanged`. The read-only `missingArabicVoice` ref is `true` only when speech is supported and a nonempty list has no Arabic voice. That request is not played; call `speak` again once an Arabic voice is available. In a standalone Vue `effectScope()` (such as a store), the composable initializes immediately on the client and cleans up when the scope stops. It is safe during SSR.
+
+`pickArabicVoice` returns `null` for `undefined` or a list with no Arabic voice. Only an exact match for an explicitly requested locale outranks `prefer`; otherwise all Arabic locales rank equally, with ties kept in list order. `prepareForSpeech` uses `ar-SA` by default for text formatting, not voice selection. It keeps neighboring sentences and lines together up to the exported `MAX_SPEECH_CHUNK_LENGTH` (120 UTF-16 code units), preferring punctuation or newlines, then word boundaries on overflow. See the [speech guide](./site/guide/speech.md) ([العربية](./site/ar/guide/speech.md)) for number modes, text examples and playback controls.
 
 ## CSS utilities
 

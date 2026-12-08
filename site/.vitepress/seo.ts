@@ -84,6 +84,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Parsing Arabic number words: voice, OCR and chat text', 'Parse Arabic number words back into numbers and currency amounts with parseArabicNumberWords, parseArabicAmount and useArabicNumberWords: MSA and spoken dialects, fractions, decimals, negatives and mixed digits.'],
     ar: ['تحليل كلمات الأعداد العربية: الصوت وOCR والمحادثة', 'حلّل كلمات الأعداد العربية إلى أرقام ومبالغ عبر parseArabicNumberWords وparseArabicAmount وuseArabicNumberWords: الفصحى واللهجات المنطوقة والكسور والعشريات والسالب والأرقام المختلطة.'],
   },
+  'guide/speech': {
+    en: ['Arabic text to speech in Vue with the Web Speech API', 'Add a read-aloud button with useArabicSpeech. Select an Arabic voice, prepare numbers and dates for playback, and handle devices without an Arabic voice.'],
+    ar: ['قراءة النص العربي بصوت مسموع في Vue', 'أضف زر قراءة باستخدام useArabicSpeech وواجهة Web Speech API. اختر صوتًا عربيًا وهيّئ الأعداد والتواريخ للنطق وتعامل مع الأجهزة التي لا توفّر صوتًا عربيًا.'],
+  },
   'guide/bidi-text': {
     en: ['BidiText: isolate mixed-direction plain text', 'Use BidiText for simplified plain-text bidi run isolation with bdi elements or Unicode characters; learn its props, strategies, and rich-markup limits.'],
     ar: ['عزل النص العادي مختلط الاتجاهات عبر BidiText', 'استخدم BidiText لعزل مبسط لمقاطع النص العادي بعناصر bdi أو محارف Unicode، وتعرّف على خصائصه واستراتيجياته وحدوده مع الوسوم الغنية.'],

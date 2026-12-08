@@ -38,6 +38,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
+| `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` من خانات [رموز التحقق وPIN](#otp) مرتبة من اليسار إلى اليمين حتى داخل نماذج `dir="rtl"` مع تقديم التركيز، والرجوع بـ `Backspace`، والتنقل البصري بالأسهم، واللصق عبر `extractCode`، وتسميات `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة؛ آمنة مع SSR. |
@@ -1798,6 +1799,26 @@ export interface FormatOrdinalOptions {
 ```
 
 تُكتب الأعداد من ١ إلى ١٠٠ بالحروف في العربية (`ar` وأي وسم إقليمي مثل `ar-EG`)، مثل «الثاني» أو «الحادية والعشرون». عند تنكير المذكّر يحلّ تنوين الكسر (`U+064D`) محلّ الياء الأخيرة في «ثانٍ» وفي الأعداد المعطوفة مثل «حادٍ وعشرون» و«ثانٍ وعشرون»، لكن الياء تبقى في الأعداد المركّبة من ١١ إلى ١٩ مثل «ثاني عشر». لما فوق ١٠٠، أو مع `style: 'numeric'`، تسبق علامة «الـ» الأرقام المحلية، مثل «الـ ١٠١». يؤثّر `gender` و`definite` في الصيغة العربية المكتوبة بالحروف فقط. للإنجليزية والفارسية والعبرية صيغ رقمية مثل `21st` و«۱۵ام» و«ה־15»؛ وتستخدم بقية اللغات `Intl.NumberFormat` وحده. إذا كان وسم اللغة فارغًا أو غير صالح، تحاول الدالة استخدام اللغة الأساسية إن أمكن، ثم تنسّق الأرقام وفق الإنجليزية. يجب أن تكون القيمة عددًا صحيحًا موجبًا. ترمي الدالة `TypeError` في التطوير وتعيد `''` في الإنتاج عند تمرير قيمة غير صالحة. راجع [دليل تنسيق الأعداد الترتيبية](/ar/guide/format-ordinal) للأمثلة والمصادر.
+
+## قراءة النص العربي بصوت مسموع {#speech}
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `pickArabicVoice` | `<T extends ArabicVoiceLike>(voices: readonly T[] \| undefined, options?: PickArabicVoiceOptions) => T \| null` | صوت من القائمة المعطاة، أو `null` إذا كانت القائمة `undefined` أو خلت من الأصوات العربية. الحقل `lang: string` وحده مطلوب، أما `name` و`localService` فاختياريان. |
+| `prepareForSpeech` | `(text: string, options?: PrepareForSpeechOptions) => string[]` | تُعيد مقاطع غير فارغة، أو `[]` إذا لم يبقَ نص للنطق. لا تبدأ القراءة. |
+| `MAX_SPEECH_CHUNK_LENGTH` | `120` | الحدّ الأقصى لطول مقطع النطق، بوحدات ترميز UTF-16 بحسب `chunk.length`. |
+| `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | تقبل `locale` و`rate` و`pitch` (القيمة الافتراضية لكليهما `1`) وصوتًا اختياريًا `voice: SpeechSynthesisVoice`. تُعيد المراجع `supported` و`voices` و`missingArabicVoice` و`speaking` و`paused` للقراءة فقط، والدوال `speak(text: string)` و`pause()` و`resume()` و`stop()`. |
+
+**اختيار الصوت.** تقتصر `pickArabicVoice` على الأصوات ذات الوسم `ar` أو التي يبدأ وسمها بـ`ar-`. لا يسبق الخيارَ `prefer` إلا تطابق تام مع `locale` مُحدَّد صراحةً. لا تميّز المطابقة بين الحروف الكبيرة والصغيرة وتَعُدّ `_` مكافئة لـ`-`. إذا لم تحدّد وسمًا أو لم يوجد تطابق تام، تتساوى كلّ الوسوم العربية. يرجّح `prefer` (`'female'` أو `'male'` أو `'local'` أو `'remote'`) أحد الأصوات المتساوية بناءً على الاسم أو بيانات الخدمة. إذا بقي التعادل، يُختار الأسبق في القائمة. يجب أن يكون الصوت المحدّد عبر `voice` في `useArabicSpeech` عربيًا ومتاحًا؛ وإلا اختار المتحكّم أفضل صوت عربي مطابق إن وُجد.
+
+**تهيئة النص.** تزيل `prepareForSpeech` الرموز التعبيرية والتطويل ومحارف التحكم بالاتجاه وتُبقي التشكيل ما لم تضبط `keepTashkeel: false`. في كلا وضعي الأعداد تفكّ الدالة الاختصارات المستقلة `د.` و`أ.د.` و`ص.ب.`، وتضع اسم العملة بالعربية مكان الرمز المكتوب بأحرف كبيرة مثل `SAR` إذا وفّرت `Intl.DisplayNames` اسمًا له.
+
+- يستخدم `numbers: 'words'` (الافتراضي) الدالة `numberToArabicWords` للأعداد الموقّعة أو المكتوبة بفواصل الآلاف. يُقرأ الجزء الكسري رقمًا رقمًا، وكذلك العدد الصحيح الذي يبدأ بصفر أو يتجاوز 15 خانة. لا تُكتب الأعداد الملاصقة لحرف لاتيني بالحروف (مثل `A42`). وتصبح كلٌّ من العلامتين `%` و`٪` كلمة `بالمئة`. يُقرأ التاريخ الميلادي (`YYYY-MM-DD` أو `DD/MM/YYYY`) بترتيب اليوم ثم اسم الشهر ثم السنة؛ يأتي اسم الشهر من `Intl.DateTimeFormat` بحسب `locale` المستخدم للتنسيق (`'ar-SA'` افتراضيًا).
+- يحوّل `numbers: 'digits'` الأرقام العربية الهندية والفارسية إلى أرقام ASCII دون كتابتها بالحروف، وتبقى صيغة التاريخ والفواصل العددية كما كُتبت.
+
+تبقى العبارات والجمل والأسطر القصيرة المتجاورة في مقطع واحد إذا اتّسع لها. عند تجاوز الحدّ، تفضّل الدالة الفصل عند علامة ترقيم أو نهاية سطر، ثم بين الكلمات. ولا تقسّم الكلمة نفسها إلا إذا تجاوز طولها الحدّ.
+
+**حالة القراءة.** تكون `supported` بقيمة `false` أثناء العرض على الخادم. يتحقّق المكوّن بعد التركيب من توفّر `speechSynthesis` و`SpeechSynthesisUtterance` معًا. أمّا في نطاق Vue مستقلّ (`effectScope()`)، كما في مخزن الحالة، فتتمّ التهيئة فورًا على العميل. يعكس `voices` كامل قائمة `getVoices()`. يحلّ طلب `speak` الجديد محلّ الطلب السابق. إذا كانت القائمة فارغة، ينتظر الطلب الحدث `voiceschanged` حتى عند تمرير `voice` صراحةً. لا تصبح قيمة المرجع المنطقي `missingArabicVoice` (للقراءة فقط) `true` إلا إذا كان النطق مدعومًا وكانت القائمة غير فارغة وخلت من صوت عربي. عندئذ لا يُشغَّل الطلب، ويمكن إعادة المحاولة بعد تثبيت صوت عربي وظهوره في القائمة. عند إلغاء تركيب المكوّن أو إيقاف النطاق يُزال المستمع وتتوقف قراءته. تؤثّر أوامر الإلغاء والإيقاف المؤقت والاستئناف الأصلية في محرّك النطق المشترك. راجع [دليل القراءة الصوتية](/ar/guide/speech) لمثال عملي وحدود دعم الأجهزة.
 
 ## تفقيط الأرقام والمبالغ {#arabic-words}
 

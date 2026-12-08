@@ -84,6 +84,8 @@ const CASES = [
   { spec: 'encodeZatcaQr', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useZatcaQr', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'normalizePhone, validatePhone, formatPhone', maxGzip: Math.round(2.5 * 1024), forbidVue: true, forbidCollation: true },
+  { spec: 'prepareForSpeech', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useArabicSpeech', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'numberToArabicWords', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'parseArabicNumberWords', maxGzip: 3 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useArabicNumberWords', maxGzip: 3 * 1024, forbidComponents: true, forbidCollation: true },

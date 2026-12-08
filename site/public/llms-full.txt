@@ -1480,6 +1480,21 @@ Sources:
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
 - [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
 
+## Arabic text to speech
+
+Import `pickArabicVoice`, `prepareForSpeech`, `MAX_SPEECH_CHUNK_LENGTH`, and `useArabicSpeech` from `vue-rtl-kit`.
+
+- `pickArabicVoice(voices, { locale?, prefer? }?)` returns `null` for `undefined` or a list without Arabic voices. Only `ar` and `ar-*` voices qualify. An exact match for an explicit `locale` outranks `prefer`; without such a match, all Arabic locales rank equally. Tags are case-insensitive and `_` matches `-`. `prefer` (`female`, `male`, `local`, `remote`) breaks ties using voice names or service metadata; remaining ties keep input order.
+- `prepareForSpeech(text, options?)` returns a `string[]`, not audio. It strips emoji, tatweel and bidi controls; `keepTashkeel` defaults to `true`. Currency codes (via `Intl.DisplayNames` when available) and standalone Arabic abbreviations (e.g. `د.` → `دكتور`) expand in both number modes. `numbers: 'words'` (default) spells signed, grouped and decimal numbers; fractional digits, integers with leading zeros and integers over 15 digits are read digit by digit. It leaves numbers touching Latin letters alone (e.g. `A42`); both `%` and `٪` become `بالمئة`. Gregorian dates (`YYYY-MM-DD` or `DD/MM/YYYY`) get a month name from `Intl.DateTimeFormat` for the formatting `locale` (default `ar-SA`, not a voice preference). `numbers: 'digits'` normalizes Arabic-Indic and Persian digits to ASCII without spelling them out; date notation and numeric separators are otherwise unchanged.
+- `MAX_SPEECH_CHUNK_LENGTH` is 120 UTF-16 code units (`chunk.length`). Short neighboring clauses, sentences and lines share an utterance if they fit. On overflow `prepareForSpeech` prefers punctuation or a newline, then a word boundary, splitting a single overlong token if necessary.
+- `useArabicSpeech({ locale?, rate?, pitch?, voice? }?)` returns read-only refs `supported`, `voices` (the full `getVoices()` list), `missingArabicVoice` (boolean), `speaking`, `paused`, and controls `speak(text)`, `pause()`, `resume()`, `stop()`. `supported` is false during SSR. Components detect both `speechSynthesis` and `SpeechSynthesisUtterance` after mount. In a standalone Vue `effectScope()` or scoped store the composable initializes immediately on the client. Component unmount or scope disposal removes the listener and stops the instance's speech. Native cancel/pause/resume affect the shared synthesizer.
+- `speak` replaces the previous request. An empty voice list makes it wait for `voiceschanged`, even with an explicit `voice`. `missingArabicVoice` is true only when speech is supported and a nonempty list has no Arabic voice, not while loading or unsupported. A request in that state is not played; install an Arabic voice and retry once it appears in the list. An explicit voice must be an available Arabic voice; otherwise the controller falls back to the ranked Arabic match, never a different language. Browsers may block speech outside a user gesture.
+
+Sources:
+- [Arabic text to speech](https://marwanmaher0.github.io/vue-rtl-kit/guide/speech)
+- [قراءة النص العربي بصوت مسموع](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/speech)
+- [Speech API reference](https://marwanmaher0.github.io/vue-rtl-kit/api#speech)
+
 ## Parsing Arabic number words
 
 Pure, Vue-free parsers for the reverse direction — Arabic numbers written as words in voice input, OCR and chat text — plus a reactive Vue composable:
