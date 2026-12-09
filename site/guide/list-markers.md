@@ -62,6 +62,8 @@ Each value is written with one letter, so a numeral never repeats a letter and t
 
 The returned string is in logical order, number first and punctuation after it, wrapped in a right-to-left isolate (`U+2067` … `U+2069`). In RTL display the number is therefore read first, at the right, and its punctuation follows on its left, next to the item's text. The isolate keeps the punctuation from taking the direction of the item's text or from joining a number at the start of the item, as in `2024 تقرير`.
 
+The isolate characters `U+2067` and `U+2069` are part of the returned string, so do not compare it with a plain string: `listMarker(1, 'abjad')` is not equal to `'ا-'`. Compare markers with other `listMarker` results, or remove the first and last character first. `listMarker` throws `RangeError` for a value that is not an integer and for a style or suffix outside the four of each.
+
 ```ts
 import { listMarker } from 'vue-rtl-kit'
 
@@ -128,8 +130,10 @@ import { vArabicList } from 'vue-rtl-kit'
 `createRtl()` registers the directive as `v-arabic-list` unless `registerGlobals` is `false`; otherwise register `vArabicList` with `app.directive('arabic-list', vArabicList)`. It does nothing on other elements.
 
 - **Browsers with `@counter-style`** (Chrome 91, Firefox 33, Safari 17) keep native markers. The directive adds one stylesheet per document with the rules it needs, names the rule in `list-style-type`, and reserves `2.5em` of `padding-inline-start` when the list has none, because native markers are drawn in that padding and a CSS reset such as `ol { padding: 0 }` pushes them outside the list.
-- **Older browsers** get an explicit `<span data-arabic-list-marker>` before the text of each item, built with `listMarker`. It hangs in a `2.5em` indent on the inline-start side, so it stays on the right of the text in RTL. Items added or reordered by Vue are marked again.
+- **Older browsers** get a marker drawn before the text of each item. The directive writes the `listMarker` text to a `data-arabic-list-marker` attribute on the `<li>`, and a `::before` rule in its stylesheet renders it. Nothing is added to the item's content, so `textContent`, copy and paste, and find in page see only the item's own text. The marker hangs in a `2.5em` indent on the inline-start side, so it stays on the right of the text in RTL. Items added or reordered by Vue are marked again.
 - **SSR** only names the counter style in the `style` attribute. Add `counterStyleCss('vue-rtl-kit-abjad', 'abjad')` to your global styles to get abjad markers in the server HTML before hydration; without the rule the list shows its default numbers until the directive runs.
+
+When the list is removed, the directive puts back the list's `list-style-type` and padding and the padding and indent of each item, and removes the marker attributes. The shared stylesheet stays for the next list.
 
 The directive's rule names are `vue-rtl-kit-<style>` for the hyphen and `vue-rtl-kit-<style>-paren`, `-period` or `-none` for the other suffixes. Reserve them for the directive.
 

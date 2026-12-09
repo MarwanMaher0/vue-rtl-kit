@@ -557,7 +557,7 @@ Number the clauses of an Arabic document with abjad numerals or hijai letters. `
 | `counterStyleCss` | `(name: string, style: ListMarkerStyle, suffix?: ListMarkerSuffix) => string` | A CSS `@counter-style` rule for a plain `<ol>`. Throws `RangeError` for a name that is not a CSS identifier. |
 | `ABJAD_MIN` | `1` | Smallest value an abjad numeral can write. |
 | `ABJAD_MAX` | `1999` | Largest value an abjad numeral can write. |
-| `vArabicList` | `ObjectDirective<HTMLElement, ArabicListDirectiveValue>` | `v-arabic-list` on an `<ol>`: keeps native markers through a `@counter-style` rule where the browser supports it and draws explicit markers otherwise. Registered globally as `arabic-list` by `createRtl()`. |
+| `vArabicList` | `ObjectDirective<HTMLElement, ArabicListDirectiveValue>` | `v-arabic-list` on an `<ol>`: keeps native markers through a `@counter-style` rule where the browser supports it and draws its own markers otherwise. Registered globally as `arabic-list` by `createRtl()`. |
 | `arabicListDirective` | `typeof vArabicList` | Alias of `vArabicList`. |
 
 The values are `ا` 1, `ب` 2, `ج` 3, `د` 4, `ه` 5, `و` 6, `ز` 7, `ح` 8, `ط` 9, `ي` 10, then `ك` 20, `ل` 30, `م` 40, `ن` 50, `س` 60, `ع` 70, `ف` 80, `ص` 90, then `ق` 100 up to `غ` 1000 in the order `ابجدهوزحطيكلمنسعفصقرشتثخذضظغ`.
@@ -590,7 +590,7 @@ counterStyleCss('contract-clauses', 'abjad') // '@counter-style contract-clauses
 | `'arabic-indic'` | `١` | `٢٨` | `٢٩` | `١١١` | Negative values keep a leading sign. |
 | `'latin'` | `1` | `28` | `29` | `111` | Negative values keep a leading sign. |
 
-`suffix` is the punctuation after the marker: `'-'` (default), `')'`, `'.'` or `'none'`. `listMarker` throws `RangeError` for a value that is not an integer. The returned string is in logical order, number first and punctuation after it, inside the isolate. In an RTL list the number therefore sits at the right, next to the text, and its punctuation on the number's left; the isolate also stops a digit marker from joining digits at the start of the item, as in `2024 تقرير`. The marker text itself always reads right to left, also when the list is LTR and the browser puts the marker on the left.
+`suffix` is the punctuation after the marker: `'-'` (default), `')'`, `'.'` or `'none'`. `listMarker` throws `RangeError` for a value that is not an integer and for a style or suffix outside these lists. The returned string is in logical order, number first and punctuation after it, inside the isolate. In an RTL list the number therefore sits at the right, next to the text, and its punctuation on the number's left; the isolate also stops a digit marker from joining digits at the start of the item, as in `2024 تقرير`. The marker text itself always reads right to left, also when the list is LTR and the browser puts the marker on the left. The isolate characters `U+2067` and `U+2069` are part of the string: compare markers with other `listMarker` results, or strip them before a plain comparison.
 
 `counterStyleCss` builds the rule the browser needs to draw the same markers itself:
 
@@ -630,7 +630,8 @@ const clauses = ['البند الأول', 'البند الثاني', 'البند
 ```
 
 - **With `@counter-style`** (Chrome 91, Firefox 33, Safari 17) the directive adds one `<style data-vue-rtl-kit-list-markers>` per document, sets `list-style-type` to its rule name and keeps native markers. It sets `padding-inline-start: 2.5em` when the list has no inline-start padding, because native markers are drawn in that padding and a reset such as `ol { padding: 0 }` pushes them outside the list.
-- **Without `@counter-style`** the directive sets `list-style-type: none` and prepends an inline-block `<span data-arabic-list-marker>` with the `listMarker` text to each item. The item gets a `2.5em` inline-start padding and a matching negative `text-indent`, so the marker hangs on the inline-start side, the right in RTL. Items added or reordered by Vue are marked again on update.
+- **Without `@counter-style`** the directive sets `list-style-type: none`, writes the `listMarker` text to a `data-arabic-list-marker` attribute on each `<li>` and renders it with a `::before` rule in its stylesheet. The item's content is unchanged, so `textContent`, copy and paste, and find in page exclude the marker. The item gets a `2.5em` inline-start padding and a matching negative `text-indent`, so the marker hangs on the inline-start side, the right in RTL. Items added or reordered by Vue are marked again on update.
+- **On unmount** the directive puts back the list's `list-style-type` and padding and each item's padding and indent, and removes the marker attributes. The stylesheet shared by the document's lists stays.
 - **SSR** sets `list-style-type` only. Add `counterStyleCss('vue-rtl-kit-abjad', 'abjad')` to your global styles to render abjad markers in the server HTML; without the rule the list shows its default numbers until hydration runs the directive.
 
 The rule names are `vue-rtl-kit-<style>` for the hyphen suffix and `vue-rtl-kit-<style>-paren`, `vue-rtl-kit-<style>-period` and `vue-rtl-kit-<style>-none` for the others. Reserve them for the directive.

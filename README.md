@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 215.68 kB / ≤ 215.93 kB | 71.92 kB / ≤ 72.02 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 162.31 kB / ≤ 162.56 kB | 63.53 kB / ≤ 63.63 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 217.12 kB / ≤ 217.37 kB | 72.34 kB / ≤ 72.44 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 163.35 kB / ≤ 163.60 kB | 63.83 kB / ≤ 63.93 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -151,7 +151,7 @@ result against the size and dependency limits below:
 | `{ formatPlural }` | 0.91 kB / ≤ 2.00 kB | `vue` |
 | `{ formatOrdinal }` | 1.04 kB / < 2.00 kB | `vue` |
 | `{ toAbjad }` | 0.40 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
-| `{ listMarker }` | 0.84 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
+| `{ listMarker }` | 0.92 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
 | `{ formatDisplayName }` | 0.65 kB / ≤ 2.00 kB | `vue` |
 | `{ vDigits }` | 0.99 kB / ≤ 2.00 kB | `vue` |
 | `{ vAutoDir }` | 1.27 kB / ≤ 1.50 kB | `vue` |
@@ -1147,7 +1147,7 @@ listMarker(5, 'latin', 'none') // '\u20675\u2069'
 listMarker(2000, 'abjad') // '\u2067٢٠٠٠-\u2069'
 ```
 
-`listMarker(value, style, suffix?)` takes the styles `'abjad'` (default for the directive), `'hijai'`, `'arabic-indic'` and `'latin'`, and the suffix `'-'` (default), `')'`, `'.'` or `'none'`. `hijai` uses the letters of the [alphabet index](#alphabet-index) and continues with two letters (`اا`, `اب`) after the 28th, as spreadsheet columns do. Values `abjad` cannot write, including 0 and 2000, fall back to Arabic-Indic digits. `toAbjad` throws `RangeError` outside 1–1999; `fromAbjad` ignores spaces, tashkeel, tatweel and common separators, accepts the usual alef and ya variants, and returns `null` for other characters, repeated or out-of-order letters and values above 1999.
+`listMarker(value, style, suffix?)` takes the styles `'abjad'` (default for the directive), `'hijai'`, `'arabic-indic'` and `'latin'`, and the suffix `'-'` (default), `')'`, `'.'` or `'none'`. `hijai` uses the letters of the [alphabet index](#alphabet-index) and continues with two letters (`اا`, `اب`) after the 28th, as spreadsheet columns do. Values `abjad` cannot write, including 0 and 2000, fall back to Arabic-Indic digits. `toAbjad` throws `RangeError` outside 1–1999; `listMarker` throws it for a non-integer value or an unknown style or suffix; `fromAbjad` ignores spaces, tashkeel, tatweel and common separators, accepts the usual alef and ya variants, and returns `null` for other characters, repeated or out-of-order letters and values above 1999.
 
 `counterStyleCss(name, style, suffix?)` returns a CSS `@counter-style` rule, so a plain `<ol>` can use `list-style-type` and let the browser draw native markers. The abjad rule is additive with `range: 1 1999` and `fallback: arabic-indic`; `hijai` uses the alphabetic system.
 
@@ -1186,7 +1186,7 @@ const clauses = ['البند الأول', 'البند الثاني', 'البند
 </template>
 ```
 
-Browsers with `@counter-style` (Chrome 91, Firefox 33, Safari 17) keep native markers: the directive adds one stylesheet per document, reserves `2.5em` of `padding-inline-start` when the list has none, and names the rule in `list-style-type`. Older browsers get an explicit `<span data-arabic-list-marker>` before each item's text, drawn on the same side, and items added or reordered by Vue are marked again. On the server the directive only sets `list-style-type: vue-rtl-kit-<style>`; add `counterStyleCss('vue-rtl-kit-abjad', 'abjad')` to your global styles for markers in the server HTML. See the
+Browsers with `@counter-style` (Chrome 91, Firefox 33, Safari 17) keep native markers: the directive adds one stylesheet per document, reserves `2.5em` of `padding-inline-start` when the list has none, and names the rule in `list-style-type`. Older browsers get a marker before each item's text, drawn by a `::before` rule from a `data-arabic-list-marker` attribute on the `<li>`, so the item's own text is unchanged for `textContent`, copy and paste, and find in page; items added or reordered by Vue are marked again. When the list is removed, the directive puts back the styles it changed. On the server the directive only sets `list-style-type: vue-rtl-kit-<style>`; add `counterStyleCss('vue-rtl-kit-abjad', 'abjad')` to your global styles for markers in the server HTML. See the
 [list markers guide](./site/guide/list-markers.md) ([العربية](./site/ar/guide/list-markers.md)).
 
 ### Kashida justification

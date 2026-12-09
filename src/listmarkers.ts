@@ -114,6 +114,8 @@ export interface ListMarkerOptions {
 }
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+const STYLES: readonly ListMarkerStyle[] = ['abjad', 'hijai', 'arabic-indic', 'latin']
+const SUFFIXES: readonly ListMarkerSuffix[] = ['-', ')', '.', 'none']
 
 function digits(value: number, to: string): string {
   return `${value < 0 ? '-' : ''}${Math.abs(value).toString().replace(/\d/g, digit => to[Number(digit)]!)}`
@@ -142,10 +144,13 @@ function hijai(value: number): string {
  *
  * The result is a right-to-left isolate, so the digits or letters come first
  * and the punctuation follows on their left, whatever surrounds the marker.
+ * The isolate characters (`U+2067` and `U+2069`) are part of the string.
  *
  * @param value - counter value, an integer
- * @param style - numbering style
- * @param suffix - punctuation after the marker, default `'-'`
+ * @param style - numbering style; any other value throws `RangeError`
+ * @param suffix - punctuation after the marker, default `'-'`; any other value throws `RangeError`
+ *
+ * @throws RangeError - for a value that is not an integer, or an unknown style or suffix
  *
  * @example
  * listMarker(4, 'abjad') // => '\u2067د-\u2069'
@@ -153,23 +158,26 @@ function hijai(value: number): string {
  */
 export function listMarker(value: number, style: ListMarkerStyle, suffix: ListMarkerSuffix = '-'): string {
   if (!Number.isInteger(value)) throw new RangeError('listMarker: value must be an integer')
+  if (!STYLES.includes(style)) throw new RangeError(`listMarker: unknown style ${JSON.stringify(style)}`)
+  if (!SUFFIXES.includes(suffix)) throw new RangeError(`listMarker: unknown suffix ${JSON.stringify(suffix)}`)
   const mark = suffix === 'none' ? '' : suffix
   let text: string
-  switch (style) {
-    case 'abjad':
-      text = value >= ABJAD_MIN && value <= ABJAD_MAX ? toAbjad(value) : digits(value, ARABIC_DIGITS)
-      break
-    case 'hijai':
-      text = value >= 1 ? hijai(value) : digits(value, ARABIC_DIGITS)
-      break
-    case 'latin':
-      text = String(value)
-      break
-    default:
-      text = digits(value, ARABIC_DIGITS)
+  if (style === 'abjad') {
+    // Documented fallback: the abjad numerals stop at 1999, as the CSS rule's fallback does.
+    text = value >= ABJAD_MIN && value <= ABJAD_MAX ? toAbjad(value) : digits(value, ARABIC_DIGITS)
+  }
+  else if (style === 'hijai') {
+    text = value >= 1 ? hijai(value) : digits(value, ARABIC_DIGITS)
+  }
+  else if (style === 'latin') {
+    text = String(value)
+  }
+  else {
+    text = digits(value, ARABIC_DIGITS)
   }
   // Markers read right to left wherever the list puts them: the number first,
   // at the right, and the punctuation after it, on its left.
+  // The isolate characters are part of the string: strip them before a plain comparison.
   return isolate(text + mark, 'rtl')
 }
 
@@ -187,8 +195,8 @@ const CSS_RESERVED = new Set(['none', 'inherit', 'initial', 'unset', 'revert'])
  * the requested suffix.
  *
  * @param name - counter style name, a CSS identifier
- * @param style - numbering style
- * @param suffix - punctuation after the marker, default `'-'`
+ * @param style - numbering style; any other value throws `RangeError`
+ * @param suffix - punctuation after the marker, default `'-'`; any other value throws `RangeError`
  *
  * @example
  * counterStyleCss('contract-abjad', 'abjad')
@@ -198,6 +206,8 @@ export function counterStyleCss(name: string, style: ListMarkerStyle, suffix: Li
   if (!CSS_NAME.test(name) || CSS_RESERVED.has(name)) {
     throw new RangeError('counterStyleCss: name must be a CSS identifier')
   }
+  if (!STYLES.includes(style)) throw new RangeError(`counterStyleCss: unknown style ${JSON.stringify(style)}`)
+  if (!SUFFIXES.includes(suffix)) throw new RangeError(`counterStyleCss: unknown suffix ${JSON.stringify(suffix)}`)
   // Arabic-Indic digits are weak characters; the mark keeps RTL display of the
   // suffix independent of the list item's text. Latin digits keep the browser's
   // own handling so they also work in LTR lists.

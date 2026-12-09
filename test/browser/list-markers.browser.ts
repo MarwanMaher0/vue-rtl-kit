@@ -8,7 +8,7 @@ import { attachHost, removeHosts } from './hosts'
 
 /**
  * The DevTools protocol reads this file's layout: the box of an element or
- * its `::marker`, the text of native markers and a screenshot of the glyphs.
+ * its `::marker` or `::before`, the text of native markers and a screenshot of the glyphs.
  */
 interface CdpNode {
   nodeName: string
@@ -82,10 +82,10 @@ function toBox(model: { content: number[] }): Box {
   return { left: left!, top: top!, right: right!, bottom: bottom! }
 }
 
-/** Content box of an element, or of the native marker the browser draws for it. */
-async function box(element: Element, pseudo?: 'marker'): Promise<Box> {
+/** Content box of an element, or of a pseudo-element the browser draws for it. */
+async function box(element: Element, pseudo?: 'marker' | 'before'): Promise<Box> {
   const node = await describe(element)
-  const target = pseudo === 'marker' ? node.pseudoElements?.find(candidate => candidate.pseudoType === 'marker') : node
+  const target = pseudo ? node.pseudoElements?.find(candidate => candidate.pseudoType === pseudo) : node
   expect(target).toBeDefined()
   return toBox((await session().send('DOM.getBoxModel', { backendNodeId: target!.backendNodeId })).model)
 }
@@ -232,7 +232,7 @@ it('uses a rule from counterStyleCss on a plain list, with two hijai letters aft
   }
 })
 
-it('draws explicit markers itself where @counter-style is unsupported', async () => {
+it('draws its own markers outside the item text where @counter-style is unsupported', async () => {
   // Safari 16 and older have no CSSCounterStyleRule.
   vi.stubGlobal('CSSCounterStyleRule', undefined)
   const wrapper = mount({
@@ -245,12 +245,13 @@ it('draws explicit markers itself where @counter-style is unsupported', async ()
     const range = document.createRange()
     const items = wrapper.findAll('li').map(item => item.element)
     for (const [index, item] of items.entries()) {
-      const span = item.firstElementChild!
-      expect(span.hasAttribute('data-arabic-list-marker')).toBe(true)
-      expect(span.textContent).toBe(listMarker(4 - index, 'abjad'))
-      expect(span.textContent).toBe(`${RLI}${toAbjad(4 - index)}-${PDI}`)
-      const marker = span.getBoundingClientRect()
-      range.selectNodeContents(span.nextSibling!)
+      expect(item.children).toHaveLength(0)
+      expect(item.textContent).toBe('أبث'[index])
+      expect(item.getAttribute('data-arabic-list-marker')).toBe(listMarker(4 - index, 'abjad'))
+      expect(item.getAttribute('data-arabic-list-marker')).toBe(`${RLI}${toAbjad(4 - index)}-${PDI}`)
+      // The marker is generated content: it has a box of its own and is not in the item.
+      const marker = await box(item, 'before')
+      range.selectNodeContents(item)
       const text = range.getBoundingClientRect()
       // The marker hangs in the padding at the inline start: right of the text,
       // on the same line, with the item's text pushed left to make room.
@@ -278,15 +279,15 @@ it('keeps the punctuation of a Latin digit marker on its left in RTL, apart from
   await settle()
   try {
     const item = wrapper.get('li').element
-    const span = item.firstElementChild!
-    expect(span.textContent).toBe(`${RLI}1-${PDI}`)
-    const marker = span.getBoundingClientRect()
-    const content = span.nextSibling!.textContent!
-    expect(content).toBe('2024 تقرير')
+    expect(item.getAttribute('data-arabic-list-marker')).toBe(`${RLI}1-${PDI}`)
+    // The item holds its own text only; the marker is generated content.
+    expect(item.childNodes).toHaveLength(1)
+    expect(item.textContent).toBe('2024 تقرير')
+    const marker = await box(item, 'before')
     // The digits in the text stay on the left of the marker with a gap.
     const range = document.createRange()
-    range.setStart(span.nextSibling!, 0)
-    range.setEnd(span.nextSibling!, 4)
+    range.setStart(item.firstChild!, 0)
+    range.setEnd(item.firstChild!, 4)
     expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(marker.left - 4)
     // Inside the marker: the hyphen is left of the digit, the first glyph read.
     const glyphs = await ink(marker)

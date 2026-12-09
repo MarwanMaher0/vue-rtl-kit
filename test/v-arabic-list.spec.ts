@@ -11,8 +11,16 @@ const RLI = '\u2067'
 const PDI = '\u2069'
 const SHEET = 'style[data-vue-rtl-kit-list-markers]'
 
+const ATTRIBUTE = 'data-arabic-list-marker'
+const inline = (element: HTMLElement | undefined) => ({
+  listStyleType: element?.style.listStyleType,
+  paddingInlineStart: element?.style.paddingInlineStart,
+  textIndent: element?.style.textIndent,
+})
+
+/** The marker text the directive stores on each item for its `::before` rule. */
 function markers(wrapper: ReturnType<typeof mount>) {
-  return wrapper.findAll('ol > li').map(item => item.find(MARKER).text())
+  return wrapper.findAll('ol > li').map(item => item.attributes(ATTRIBUTE) ?? '')
 }
 
 function reactiveList(options: { items: Ref<string[]>; value: Ref<ArabicListDirectiveValue>; start: string[]; reversed: boolean[] }) {
@@ -28,6 +36,7 @@ function reactiveList(options: { items: Ref<string[]>; value: Ref<ArabicListDire
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('v-arabic-list without @counter-style', () => {
@@ -38,13 +47,18 @@ describe('v-arabic-list without @counter-style', () => {
     expect(list.style.listStyleType).toBe('none')
     expect(markers(wrapper)).toEqual([listMarker(1, 'abjad'), listMarker(2, 'abjad'), listMarker(3, 'abjad')])
     expect(markers(wrapper)[0]).toBe(`${RLI}ا-${PDI}`)
-    // The marker is the first child, so in RTL it reads before the item.
+    // The marker is drawn by a `::before` rule of the directive's own sheet.
     const item = wrapper.get('li').element
-    expect(item.firstChild).toBe(wrapper.get('li').find(MARKER).element)
     expect(item.style.paddingInlineStart).toBe('2.5em')
     expect(item.style.textIndent).toBe('-2.5em')
-    expect(wrapper.get('li').text()).toBe(`${RLI}ا-${PDI}أول`)
-    expect(document.querySelector(SHEET)).toBeNull()
+    expect(document.querySelector(SHEET)!.textContent).toContain('::before {')
+    expect(document.querySelector(SHEET)!.textContent).toContain(`content: attr(${ATTRIBUTE})`)
+    // It is not part of the item: no element is added and the text, as copied
+    // or found in the page, is only the item's own.
+    expect(item.children).toHaveLength(0)
+    expect(item.textContent).toBe('أول')
+    expect(wrapper.get('li').text()).toBe('أول')
+    expect(wrapper.find('span').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -75,7 +89,8 @@ describe('v-arabic-list without @counter-style', () => {
     const wrapper = mount(reactiveList({ items, value, start, reversed }), { global })
     expect(markers(wrapper)).toEqual(['ه', 'و', 'ز'].map(letter => `${RLI}${letter}-${PDI}`))
     expect(wrapper.get('ol').findAll('li').length).toBe(3)
-    expect(wrapper.get('b').element.previousElementSibling).toBe(wrapper.get('li').find(MARKER).element)
+    expect(wrapper.get('b').element.previousElementSibling).toBeNull()
+    expect(wrapper.get('li').element.textContent).toBe('أ')
 
     // Items are keyed and reordered; each keeps one marker carrying its own value.
     items.value = ['ج', 'أ', 'ب', 'د']
@@ -84,6 +99,7 @@ describe('v-arabic-list without @counter-style', () => {
     expect(markers(wrapper)).toEqual([listMarker(5, 'latin'), listMarker(6, 'latin'), listMarker(7, 'latin'), listMarker(8, 'latin')])
     expect(wrapper.get('ol').element.style.listStyleType).toBe('none')
     expect(wrapper.findAll('b').map(bold => bold.text())).toEqual(['ج', 'أ', 'ب', 'د'])
+    expect(wrapper.findAll('ol > li').map(item => item.element.textContent)).toEqual(['ج', 'أ', 'ب', 'د'])
 
     start[0] = '6'
     reversed.push(true)
@@ -96,9 +112,48 @@ describe('v-arabic-list without @counter-style', () => {
 
   it('ignores elements that are not lists', () => {
     const wrapper = mount({ template: '<ul v-arabic-list><li>a</li></ul><div v-arabic-list><ol><li>b</li></ol></div>' }, { global })
-    expect(wrapper.find(MARKER).exists()).toBe(false)
+    expect(wrapper.findAll(MARKER).length).toBe(0)
     expect(wrapper.get('ul').element.getAttribute('style')).toBeNull()
     wrapper.unmount()
+  })
+
+  it('leaves nothing behind when the list is unmounted', async () => {
+    const shown = ref(true)
+    const wrapper = mount({
+      setup: () => () => shown.value
+        ? withDirectives(h('ol', { dir: 'rtl', style: 'list-style-type: lower-alpha; padding-inline-start: 1em' }, [
+            h('li', { style: 'padding-inline-start: 4px' }, 'أ'),
+            h('li', 'ب'),
+          ]), [[vArabicList]])
+        : null,
+    }, { global })
+    const list = wrapper.get('ol').element
+    const [firstItem, secondItem] = wrapper.findAll('li').map(item => item.element)
+    expect(inline(list)).toEqual({ listStyleType: 'none', paddingInlineStart: '1em', textIndent: '' })
+    expect(inline(firstItem)).toEqual({ listStyleType: '', paddingInlineStart: '2.5em', textIndent: '-2.5em' })
+    expect(markers(wrapper)).toHaveLength(2)
+
+    // The stylesheet stays for the next list; the list and its items do not keep anything.
+    shown.value = false
+    await nextTick()
+    expect(wrapper.find('ol').exists()).toBe(false)
+    expect(inline(list)).toEqual({ listStyleType: 'lower-alpha', paddingInlineStart: '1em', textIndent: '' })
+    expect(inline(firstItem)).toEqual({ listStyleType: '', paddingInlineStart: '4px', textIndent: '' })
+    expect(inline(secondItem)).toEqual({ listStyleType: '', paddingInlineStart: '', textIndent: '' })
+    expect(list.querySelectorAll(MARKER)).toHaveLength(0)
+    expect(firstItem!.textContent).toBe('أ')
+
+    // A list that is removed before `updated` ran, and a list without the directive, are left alone.
+    const plain = mount({ template: '<ol style="list-style-type: lower-roman"><li>a</li></ol>' }, { global })
+    plain.unmount()
+    expect((plain.get('ol').element as HTMLElement).getAttribute('style')).toBe('list-style-type: lower-roman;')
+    const removeMarker = ref(false)
+    const child = mount({
+      setup: () => () => withDirectives(h('ol', null, removeMarker.value ? [] : [h('li', 'a')]), [[vArabicList]]),
+    }, { global })
+    removeMarker.value = true
+    await nextTick()
+    child.unmount()
   })
 })
 
@@ -106,24 +161,39 @@ describe('v-arabic-list with @counter-style', () => {
   // A browser with @counter-style has CSSCounterStyleRule; stub it to pick that path.
   it('names an injected counter style instead of writing markers', () => {
     vi.stubGlobal('CSSCounterStyleRule', class {})
+    // jsdom computes no padding; report a reset list so the directive reserves room for its markers.
+    const getComputedStyle = window.getComputedStyle.bind(window)
+    const computed = vi.spyOn(window, 'getComputedStyle').mockImplementation(element =>
+      Object.assign(Object.create(getComputedStyle(element)), { paddingInlineStart: (element as HTMLElement).style.paddingInlineStart || '0px' }))
     const wrapper = mount({ template: '<div dir="rtl"><ol v-arabic-list><li>أول</li></ol><ol v-arabic-list="{ style: \'hijai\', suffix: \')\' }" style="padding-inline-start: 3em"><li>أول</li></ol><ol v-arabic-list="\'latin\'"><li>أول</li></ol></div>' }, { global })
     const [first, second, third] = wrapper.findAll('ol').map(list => list.element)
     expect(first!.style.listStyleType).toBe('vue-rtl-kit-abjad')
     expect(second!.style.listStyleType).toBe('vue-rtl-kit-hijai-paren')
-    // jsdom computes no padding; the browser test covers the space reserved for markers.
+    expect(first!.style.paddingInlineStart).toBe('2.5em')
+    // The second list had its own padding, which the directive did not touch.
     expect(second!.style.paddingInlineStart).toBe('3em')
     expect(third!.style.listStyleType).toBe('vue-rtl-kit-latin')
     expect(wrapper.find(MARKER).exists()).toBe(false)
 
     const sheet = document.querySelector(SHEET)!
-    const rules = sheet.textContent!.split('\n@counter-style ').map(rule => rule.slice(rule.indexOf('{')).replace(/\s+/g, ' '))
-    expect(sheet.textContent!.match(/^@counter-style/gm)).toHaveLength(3)
+    // The sheet is shared by the document; earlier lists may have written the fallback rule.
+    const rules = [...sheet.textContent!.matchAll(/^@counter-style [^{]+(\{[^}]*\})/gm)].map(match => match[1]!.replace(/\s+/g, ' '))
+    expect(rules).toHaveLength(3)
     expect(rules[0]).toContain('{ system: additive; additive-symbols: 1000 "غ"')
     expect(rules[0]).toContain('suffix: "- ";')
     expect(rules[1]).toContain('{ system: alphabetic;')
     expect(rules[1]).toContain('suffix: ") ";')
     expect(rules[2]).toContain('{ system: extends decimal;')
+    expect(wrapper.findAll(MARKER).length).toBe(0)
+    // The first and third lists have no padding, so the directive reserved room for their markers.
+    expect(first!.style.paddingInlineStart).toBe('2.5em')
+    expect(third!.style.paddingInlineStart).toBe('2.5em')
     wrapper.unmount()
+    // Unmounting puts back the counter style and the padding it changed.
+    expect(first!.getAttribute('style')).toBeNull()
+    expect(second!.getAttribute('style')).toBe('padding-inline-start: 3em;')
+    expect(third!.getAttribute('style')).toBeNull()
+    computed.mockRestore()
   })
 
   it('shares one stylesheet between lists and writes each rule once', async () => {

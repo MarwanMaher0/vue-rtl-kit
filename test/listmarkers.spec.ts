@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 import { transform } from 'esbuild'
-import type { ListMarkerStyle } from '../src'
+import type { ListMarkerStyle, ListMarkerSuffix } from '../src'
 import * as kit from '../src'
 import { ABJAD_MAX, ABJAD_MIN, counterStyleCss, fromAbjad, listMarker, toAbjad } from '../src'
 
@@ -159,6 +159,19 @@ describe('listMarker', () => {
     expect(() => listMarker(1.5, 'abjad')).toThrow(RangeError)
     expect(() => listMarker(Number.NaN, 'latin')).toThrow('listMarker')
   })
+
+  it('rejects a style or a suffix it does not know instead of guessing', () => {
+    for (const style of ['roman', 'ABJAD', 'arabic', '']) {
+      expect(() => listMarker(1, style as ListMarkerStyle)).toThrow('listMarker: unknown style')
+      expect(() => counterStyleCss('x', style as ListMarkerStyle)).toThrow('counterStyleCss: unknown style')
+    }
+    for (const suffix of [':', '(', '', 'none ', null]) {
+      expect(() => listMarker(1, 'abjad', suffix as ListMarkerSuffix)).toThrow('listMarker: unknown suffix')
+      expect(() => counterStyleCss('x', 'abjad', suffix as ListMarkerSuffix)).toThrow('counterStyleCss: unknown suffix')
+    }
+    // A missing suffix is the documented default, not an unknown one.
+    expect(listMarker(1, 'abjad', undefined)).toBe(listMarker(1, 'abjad'))
+  })
 })
 
 /** Read a generated rule back the way a browser would and render a counter value with it. */
@@ -278,6 +291,21 @@ describe('counterStyleCss', () => {
   it('accepts the custom identifiers CSS allows', () => {
     expect(counterStyleCss('-private_list', 'abjad')).toContain('@counter-style -private_list')
     expect(counterStyleCss('A1_b', 'hijai')).toContain('@counter-style A1_b')
+  })
+})
+
+describe('documented behaviour', () => {
+  const read = (path: string) => readFile(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+  const DOCUMENTS = ['../site/guide/list-markers.md', '../site/ar/guide/list-markers.md', '../site/api.md', '../site/ar/api.md', '../README.md', '../site/public/llms-full.txt']
+
+  it.each(DOCUMENTS)('keeps the digit fallback for values abjad cannot write because %s states it', async (path) => {
+    const lines = (await read(path)).split('\n')
+    expect(lines.some(line => /abjad/i.test(line) && /Arabic-Indic digits|الأرقام العربية الهندية/.test(line))).toBe(true)
+  })
+
+  it.each(['../site/guide/list-markers.md', '../site/ar/guide/list-markers.md'])('%s warns that the isolate characters are part of the marker', async (path) => {
+    const lines = (await read(path)).split('\n')
+    expect(lines.some(line => line.includes('U+2067') && line.includes('U+2069') && /plain string|نص عادي/.test(line))).toBe(true)
   })
 })
 
