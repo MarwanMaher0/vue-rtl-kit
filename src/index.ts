@@ -10,6 +10,7 @@
  */
 
 import type { BidiText, RtlProvider } from './components'
+import type { vArabicList } from './directives/vArabicList'
 import type { vAutoDir } from './directives/vAutoDir'
 import type { vCopy } from './directives/vCopy'
 import type { vDigits } from './directives/vDigits'
@@ -247,6 +248,22 @@ export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
 export { useArabicTextFix } from './composables/useArabicTextFix'
 export type { UseArabicTextFixReturn } from './composables/useArabicTextFix'
 export { arabicCleanDirective, vArabicClean } from './directives/vArabicClean'
+export { arabicListDirective, vArabicList } from './directives/vArabicList'
+export type { ArabicListDirectiveValue } from './directives/vArabicList'
+export {
+  ABJAD_MAX,
+  ABJAD_MIN,
+  counterStyleCss,
+  fromAbjad,
+  listMarker,
+  toAbjad,
+} from './listmarkers'
+export type {
+  ListMarkerOptions,
+  ListMarkerStyle,
+  ListMarkerSuffix,
+  ToAbjadOptions,
+} from './listmarkers'
 
 export { diffStats, diffText } from './textdiff'
 export type { DiffSegment, DiffSegmentType, DiffStats, TextDiffGranularity, TextDiffOptions } from './textdiff'
@@ -529,6 +546,8 @@ declare module 'vue' {
     vDigits: typeof vDigits
     /** `v-auto-dir`, registered alongside `v-rtl`. */
     vAutoDir: typeof vAutoDir
+    /** `v-arabic-list`, registered alongside `v-rtl`. */
+    vArabicList: typeof vArabicList
     /** `v-roving`, registered alongside `v-rtl`. */
     vRoving: typeof vRoving
   }

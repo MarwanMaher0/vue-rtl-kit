@@ -57,6 +57,8 @@ const CASES = [
   { spec: 'usePluralize', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
   { spec: 'formatPlural', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatOrdinal', maxGzip: MAX_GZIP - 1, forbidVue: true },
+  { spec: 'toAbjad', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'listMarker', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDisplayName', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vDigits', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'vAutoDir', maxGzip: 1.5 * 1024 - 1, forbidVue: true },

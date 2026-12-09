@@ -14,6 +14,7 @@ Everything here is native platform behaviour, with no polyfills. Layout uses CSS
 | Inline scroll (negative RTL `scrollLeft`, `ResizeObserver`) | 85 | 69 | 15.4 |
 | `Intl` numbering systems (`-u-nu-`) | 24 | 29 | 10 |
 | `Intl.DurationFormat` (`formatDuration`; falls back without it) | 129 | 136 | 16.4 |
+| `@counter-style` (`v-arabic-list` draws explicit markers without it) | 91 | 33 | 17 |
 
 The inline scroll helpers (`getScrollInline`, `scrollToInline`, `scrollByInline`, `scrollInlineEdges`, and `useInlineScroll`) assume the CSSOM View negative-`scrollLeft` RTL model (Chrome 85+, Firefox, Safari 15.4+) and horizontal writing modes (`writing-mode: horizontal-tb`) only. `useInlineScroll` uses `ResizeObserver` when available (Chrome 64+, Firefox 69+, Safari 13.1+) and degrades safely when it is absent.
 

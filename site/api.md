@@ -80,6 +80,8 @@ On the server, `getSSRProps` uses `detectDirection` on the initial text when Vue
 | `copyDirective` | `typeof vCopy` | Alias of `vCopy`. |
 | `vRoving` | `v-roving` or `v-roving="options"` | Attach direction-aware roving tabindex navigation to a container. Registered globally by `createRtl()` as `roving`. See [Roving focus](#roving-focus). |
 | `rovingDirective` | `typeof vRoving` | Alias of `vRoving`. |
+| `vArabicList` | `v-arabic-list`, `v-arabic-list="'hijai'"`, or `v-arabic-list="{ style, suffix }"` | Number an `<ol>` with abjad numerals, hijai letters, Arabic-Indic or Latin digits. Registered globally by `createRtl()` as `arabic-list`. See [List markers](#list-markers). |
+| `arabicListDirective` | `typeof vArabicList` | Alias of `vArabicList`. |
 
 The `DefineComponent` values expose the props documented under [BidiText](/guide/bidi-text#props) and [RtlProvider](/guide/rtl-provider#props).
 
@@ -541,6 +543,117 @@ export interface UseAlphabetIndexReturn<T> {
   letters: ComputedRef<AlphabetJumpLetter[]>
   scrollTo: (letter: string) => void
 }
+```
+
+## List markers {#list-markers}
+
+Number the clauses of an Arabic document with abjad numerals or hijai letters. `toAbjad`, `fromAbjad`, `listMarker` and `counterStyleCss` are Vue-free and need neither the DOM nor the network. `vArabicList` is the Vue directive. Import all of them explicitly, including in Nuxt. See [Arabic list markers](/guide/list-markers) for a complete example and the browser behaviour of each mode.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `toAbjad` | `(value: number, options?: ToAbjadOptions) => string` | Writes an integer from 1 to 1999 with the standard abjad values, largest value first, so no letter repeats. Throws `RangeError` for anything else. |
+| `fromAbjad` | `(text: string) => number \| null` | Reads a numeral written by `toAbjad`. Ignores whitespace, tashkeel, tatweel and the separators `.`, `,`, `،`, `٬` and `·`, and accepts the alef variants `أ`, `إ`, `آ`, `ٱ` and the ya `ى`. Returns `null` for empty text, other characters, repeated or out-of-order letters and values above 1999. |
+| `listMarker` | `(value: number, style: ListMarkerStyle, suffix?: ListMarkerSuffix) => string` | The text of one marker followed by its punctuation, wrapped in a right-to-left isolate (`U+2067` … `U+2069`) so it displays correctly in RTL. |
+| `counterStyleCss` | `(name: string, style: ListMarkerStyle, suffix?: ListMarkerSuffix) => string` | A CSS `@counter-style` rule for a plain `<ol>`. Throws `RangeError` for a name that is not a CSS identifier. |
+| `ABJAD_MIN` | `1` | Smallest value an abjad numeral can write. |
+| `ABJAD_MAX` | `1999` | Largest value an abjad numeral can write. |
+| `vArabicList` | `ObjectDirective<HTMLElement, ArabicListDirectiveValue>` | `v-arabic-list` on an `<ol>`: keeps native markers through a `@counter-style` rule where the browser supports it and draws explicit markers otherwise. Registered globally as `arabic-list` by `createRtl()`. |
+| `arabicListDirective` | `typeof vArabicList` | Alias of `vArabicList`. |
+
+The values are `ا` 1, `ب` 2, `ج` 3, `د` 4, `ه` 5, `و` 6, `ز` 7, `ح` 8, `ط` 9, `ي` 10, then `ك` 20, `ل` 30, `م` 40, `ن` 50, `س` 60, `ع` 70, `ف` 80, `ص` 90, then `ق` 100 up to `غ` 1000 in the order `ابجدهوزحطيكلمنسعفصقرشتثخذضظغ`.
+
+```ts
+import { counterStyleCss, fromAbjad, listMarker, toAbjad } from 'vue-rtl-kit'
+
+toAbjad(1) // 'ا'
+toAbjad(111) // 'قيا'
+toAbjad(1446) // 'غتمو'
+toAbjad(1999) // 'غظصط'
+toAbjad(1446, { separator: ' ' }) // 'غ ت م و'
+fromAbjad('سو') // 66
+fromAbjad('غ. ت. م. و') // 1446
+fromAbjad('اب') // null
+fromAbjad('') // null
+listMarker(1, 'abjad') // '\u2067ا-\u2069'
+listMarker(3, 'hijai', ')') // '\u2067ت)\u2069'
+listMarker(29, 'hijai') // '\u2067اا-\u2069'
+listMarker(5, 'arabic-indic') // '\u2067٥-\u2069'
+listMarker(5, 'latin', 'none') // '\u20675\u2069'
+listMarker(2000, 'abjad') // '\u2067٢٠٠٠-\u2069'
+counterStyleCss('contract-clauses', 'abjad') // '@counter-style contract-clauses {\n  system: additive; ...'
+```
+
+| `style` | 1 | 28 | 29 | 111 | Outside its range |
+| --- | --- | --- | --- | --- | --- |
+| `'abjad'` | `ا` | `كح` | `كط` | `قيا` | Values below 1 or above 1999 use Arabic-Indic digits. |
+| `'hijai'` | `ا` | `ي` | `اا` | `تو` | The letters of `alphabetLetters('hijai')`; after the 28th it continues with two letters (`اا`, `اب`), as spreadsheet columns do. Values below 1 use Arabic-Indic digits. |
+| `'arabic-indic'` | `١` | `٢٨` | `٢٩` | `١١١` | Negative values keep a leading sign. |
+| `'latin'` | `1` | `28` | `29` | `111` | Negative values keep a leading sign. |
+
+`suffix` is the punctuation after the marker: `'-'` (default), `')'`, `'.'` or `'none'`. `listMarker` throws `RangeError` for a value that is not an integer. The returned string is in logical order, number first and punctuation after it, inside the isolate. In an RTL list the number therefore sits at the right, next to the text, and its punctuation on the number's left; the isolate also stops a digit marker from joining digits at the start of the item, as in `2024 تقرير`. The marker text itself always reads right to left, also when the list is LTR and the browser puts the marker on the left.
+
+`counterStyleCss` builds the rule the browser needs to draw the same markers itself:
+
+```ts
+import { counterStyleCss } from 'vue-rtl-kit'
+
+const style = document.createElement('style')
+style.textContent = counterStyleCss('contract-clauses', 'abjad')
+document.head.appendChild(style)
+// <ol dir="rtl" style="list-style-type: contract-clauses">
+```
+
+- `'abjad'` uses `system: additive` with one symbol per value and `range: 1 1999`; other values use its `fallback: arabic-indic`.
+- `'hijai'` uses `system: alphabetic` with the 28 letters of `alphabetLetters('hijai')`, which continues with two letters after the 28th.
+- `'arabic-indic'` and `'latin'` extend the browser's `arabic-indic` and `decimal` presets; the Arabic-Indic rule prefixes the suffix with an right-to-left mark (`\00200F`) so the punctuation keeps its side whatever the item's text.
+
+The suffix always ends with a space, as the browser's own styles do. The name must be a CSS identifier: letters, digits, `-` and `_`, not starting with a digit and not one of `none`, `inherit`, `initial`, `unset` or `revert`.
+
+`vArabicList` accepts a style name, `{ style, suffix }` options, or nothing for abjad with a hyphen. It does nothing on elements other than `<ol>`. It honours the `start` attribute, and `reversed` with no `start` counts down from the number of items.
+
+```vue
+<script setup>
+import { vArabicList } from 'vue-rtl-kit'
+
+const clauses = ['البند الأول', 'البند الثاني', 'البند الثالث']
+</script>
+
+<template>
+  <ol v-arabic-list dir="rtl">
+    <li v-for="clause in clauses" :key="clause">{{ clause }}</li>
+  </ol>
+
+  <ol v-arabic-list="{ style: 'hijai', suffix: ')' }" dir="rtl" reversed :start="clauses.length">
+    <li v-for="clause in clauses" :key="clause">{{ clause }}</li>
+  </ol>
+</template>
+```
+
+- **With `@counter-style`** (Chrome 91, Firefox 33, Safari 17) the directive adds one `<style data-vue-rtl-kit-list-markers>` per document, sets `list-style-type` to its rule name and keeps native markers. It sets `padding-inline-start: 2.5em` when the list has no inline-start padding, because native markers are drawn in that padding and a reset such as `ol { padding: 0 }` pushes them outside the list.
+- **Without `@counter-style`** the directive sets `list-style-type: none` and prepends an inline-block `<span data-arabic-list-marker>` with the `listMarker` text to each item. The item gets a `2.5em` inline-start padding and a matching negative `text-indent`, so the marker hangs on the inline-start side, the right in RTL. Items added or reordered by Vue are marked again on update.
+- **SSR** sets `list-style-type` only. Add `counterStyleCss('vue-rtl-kit-abjad', 'abjad')` to your global styles to render abjad markers in the server HTML; without the rule the list shows its default numbers until hydration runs the directive.
+
+The rule names are `vue-rtl-kit-<style>` for the hyphen suffix and `vue-rtl-kit-<style>-paren`, `vue-rtl-kit-<style>-period` and `vue-rtl-kit-<style>-none` for the others. Reserve them for the directive.
+
+```ts
+export type ListMarkerStyle = 'abjad' | 'hijai' | 'arabic-indic' | 'latin'
+
+export type ListMarkerSuffix = '-' | ')' | '.' | 'none'
+
+export interface ToAbjadOptions {
+  /** Text placed between the letters, such as a space. Default: ''. */
+  separator?: string
+}
+
+export interface ListMarkerOptions {
+  /** Numbering style. Default: 'abjad'. */
+  style?: ListMarkerStyle
+  /** Punctuation after the marker. Default: '-'. */
+  suffix?: ListMarkerSuffix
+}
+
+/** A style name, { style, suffix } options, or nothing for abjad with a hyphen. */
+export type ArabicListDirectiveValue = ListMarkerStyle | ListMarkerOptions | undefined
 ```
 
 ## Kashida justification {#kashida}
@@ -2312,6 +2425,7 @@ type RtlDirectiveValue =
   | { dir?: DirectionOrAuto, isolate?: boolean }
 
 type DigitsDirectiveValue = { to?: 'latn' | 'arab' | 'arabext'; decimal?: boolean } | undefined
+type ArabicListDirectiveValue = ListMarkerStyle | ListMarkerOptions | undefined
 ```
 
 `v-digits` defaults to `to: 'latn'` and `decimal: false`. With `decimal: true`, `١٬٢٣٤٫٥` becomes `'1234.5'` with the default target. Other text, including leading zeros, is preserved; use `v-model.number` only if you want Vue to coerce the result.

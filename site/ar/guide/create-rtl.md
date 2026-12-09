@@ -81,7 +81,7 @@ const rtl = createRtl({
 
 ## أنواع العناصر العامة
 
-تضيف تعريفات الأنواع في الحزمة `BidiText` و`RtlProvider` إلى `GlobalComponents` في Vue، و`vRtl` و`vDigits` و`vCopy` إلى `GlobalDirectives`. بمجرد أن يستورد أي ملف في المشروع `vue-rtl-kit` — ويكفي استيراد `createRtl` في `main.ts` — يتحقق `vue-tsc` وأدوات لغة Vue من العناصر العامة المسجّلة في كل القوالب، دون استيراد في كل ملف:
+تضيف تعريفات الأنواع في الحزمة `BidiText` و`RtlProvider` إلى `GlobalComponents` في Vue، و`vRtl` و`vDigits` و`vAutoDir` و`vCopy` و`vRoving` و`vArabicList` إلى `GlobalDirectives`. بمجرد أن يستورد أي ملف في المشروع `vue-rtl-kit` — ويكفي استيراد `createRtl` في `main.ts` — يتحقق `vue-tsc` وأدوات لغة Vue من العناصر العامة المسجّلة في كل القوالب، دون استيراد في كل ملف:
 
 ```vue
 <template>

@@ -5,6 +5,7 @@ import type { App, EffectScope } from 'vue'
 import { effectScope, watch } from 'vue'
 import { BidiText, RtlProvider } from './components'
 import { createDirectionState } from './context'
+import { vArabicList } from './directives/vArabicList'
 import { vAutoDir } from './directives/vAutoDir'
 import { vCopy } from './directives/vCopy'
 import { vDigits } from './directives/vDigits'
@@ -200,6 +201,7 @@ export function createRtl(options: RtlOptions = {}): RtlInstance {
       if (!app.directive('auto-dir')) app.directive('auto-dir', vAutoDir)
       if (!app.directive('copy')) app.directive('copy', vCopy)
       if (!app.directive('roving')) app.directive('roving', vRoving)
+      if (!app.directive('arabic-list')) app.directive('arabic-list', vArabicList)
     },
   }
 

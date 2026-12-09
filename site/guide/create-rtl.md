@@ -81,7 +81,7 @@ An unpinned `RtlProvider` with `locale="fr"` inside an RTL parent likewise uses 
 
 ## Typed globals
 
-The package's type declarations add `BidiText` and `RtlProvider` to Vue's `GlobalComponents` and `vRtl`, `vDigits`, and `vCopy` to `GlobalDirectives`. Once any file in the project imports `vue-rtl-kit` — the `createRtl` import in `main.ts` is enough — `vue-tsc` and the Vue language tools check the registered globals in every template, with no per-file import:
+The package's type declarations add `BidiText` and `RtlProvider` to Vue's `GlobalComponents` and `vRtl`, `vDigits`, `vAutoDir`, `vCopy`, `vRoving`, and `vArabicList` to `GlobalDirectives`. Once any file in the project imports `vue-rtl-kit` — the `createRtl` import in `main.ts` is enough — `vue-tsc` and the Vue language tools check the registered globals in every template, with no per-file import:
 
 ```vue
 <template>
