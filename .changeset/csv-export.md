@@ -1,5 +1,0 @@
----
-"vue-rtl-kit": minor
----
-
-Add CSV export for admin tables that Arabic users open in Excel: pure, Vue-free `toCsv(rows, options?)` (object or array rows as RFC 4180 CSV with a UTF-8 byte order mark by default so Excel reads Arabic; `columns` with Arabic or English headers; the locale's comma or semicolon delimiter; formula-injection guarding of `=`, `+`, `-`, `@`, tab and CR that keeps negative numbers; `keepAsText` leading zeros for phone numbers, national IDs and IBANs; ISO 8601 dates; empty cells for `null`/`undefined`; a round trip through `parseArabicCsv`), `csvDelimiterFor(locale?)` (semicolon where the decimal separator is a comma, including the Arabic `٫`), and `downloadCsv(filename, csv)` (a `text/csv;charset=utf-8` Blob download with a safe Arabic filename, a no-op on the server) in `src/csvexport.ts`, plus the SSR-safe `useCsvExport(rows, options?)` composable in `src/composables/useCsvExport.ts` returning a read-only computed `csv` ref and `download(filename?)`. Both `{ toCsv }` and `{ useCsvExport }` tree-shake under 3 kB gzip.
