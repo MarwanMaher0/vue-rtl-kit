@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -58,6 +59,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `SmsCounter` | `<SmsCounter :text="message" />` | Locally imported Vue [SMS segment counter](#sms-counter) with a scoped slot and a separate polite status. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
+| `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -131,6 +133,63 @@ export interface RovingFocusController {
 ```
 
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist. `ArrowLeft` and `ArrowRight` route through `logicalArrow` using the container's live computed direction (re-read on every key press unless `direction` is pinned). `ArrowUp` and `ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home` and `End` jump to the first/last eligible item, and `Tab`, `Ctrl`/`Alt`/`Meta` combos, IME composition keys, and inputs nested inside items are ignored. A bubbling `roving-change` `CustomEvent<RovingChangeDetail>` is dispatched whenever the active item changes.
+
+## Pagination {#pagination}
+
+Import `paginationRange`, `pageLabel`, `usePagination`, and `PaginationNav` from `vue-rtl-kit`. All work during SSR. See the [pagination guide](/guide/pagination) for component and custom-markup examples.
+
+### Range and label helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `paginationRange` | `(options: PaginationRangeOptions) => PaginationItem[]` | Return page numbers and ellipses in ascending logical order. Never reverse the result for RTL. |
+| `pageLabel` | `(n: number, options?: PageLabelOptions) => string` | Format a page or navigation action in English or Arabic. |
+
+`PaginationRangeOptions` has `page: number`, `pageCount: number`, `siblings?: number` (default `1`; pages around the current page), and `boundaries?: number` (default `1`; pages at each end). Finite values are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. Non-finite values fall back to `1` for page, siblings, and boundaries and to `0` for page count. Count, siblings, and boundaries cannot be negative. The selected page is clamped to `1..pageCount`, or `0` when the count is zero.
+
+`PaginationItem` is a discriminated union: `{ type: 'page', page: number, key: string }` or `{ type: 'ellipsis', key: string }`. Page keys follow the page number; ellipsis keys follow their logical side. A one-page gap is shown as a page, not an ellipsis. With normalized options the range always has `min(pageCount, 2 * boundaries + 2 * siblings + 3)` items, including any ellipses. A count of zero gives an empty array.
+
+`PageLabelOptions` has `locale?: string` (default `'en'`), `kind?: PaginationLabelKind` (default `'page'`), and `total?: number`. `PaginationLabelKind` accepts `'page'`, `'of'`, `'prev'`, `'next'`, `'first'`, and `'last'`. Use `'of'` with `total` for `Page 3 of 10` (Arabic: `الصفحة ٣ من ١٠`); without `total` it falls back to `Page 3` or `الصفحة ٣`. Action labels (for example, `Previous page`) ignore `n` and `total`. Arabic locales default to Arabic-Indic digits, other locales to Western digits. Explicit Unicode numbering systems in the locale tag override the default: `ar-MA-u-nu-latn` uses Western digits and `en-u-nu-arab` uses Arabic-Indic digits.
+
+### `usePagination`
+
+`UsePaginationOptions` takes `page` and `pageCount` as `MaybeRefOrGetter<number>`, `siblings` and `boundaries` as optional `MaybeRefOrGetter<number | undefined>`, and optional `locale` and `dir` as `MaybeRefOrGetter<string | undefined>` and `MaybeRefOrGetter<Direction | undefined>` respectively. Use a writable ref or computed setter for `page`, or supply `onPageChange?: (page: number) => void` to handle change requests instead of writing to the input. With a read-only ref or getter, reflect the requested value back through `page`. A plain page number without a callback acts as internal initial state. Only a navigation request that changes the normalized page writes or calls back; a page count change clamps the displayed page without changing the model.
+
+Locale resolution is explicit `locale` → nearest `<RtlProvider>` or `createRtl()` locale → `'en'`. Direction resolution is explicit `dir` → nearest scope direction → [`directionOfLocale`](/guide/text-helpers) for the resolved locale.
+
+| `UsePaginationReturn` member | Type | Description |
+| --- | --- | --- |
+| `items` | `ComputedRef<PaginationItem[]>` | Logical page and ellipsis items. |
+| `page` | `WritableComputedRef<number>` | Normalized current page; assigning to it is equivalent to calling `goTo`. |
+| `canPrev`, `canNext` | `ComputedRef<boolean>` | Whether navigation in that direction is possible. Both are false when empty. |
+| `locale`, `dir` | `ComputedRef<string>`, `ComputedRef<Direction>` | Resolved locale and direction. |
+| `prev`, `next`, `first`, `last` | `() => void` | Navigate to the adjacent or endpoint page without wrapping. |
+| `goTo` | `(page: number) => void` | Request a page, clamped to the available range. |
+| `onKeydown` | `(event: PaginationKeyEvent) => void` | Bind to the container's `keydown`. Handles Left/Right (mirrored in RTL) and Home/End. `PaginationKeyEvent` accepts a `KeyboardEvent` or a compatible object with `key` and `preventDefault()`. |
+| `ariaLabel` | `(item: PaginationItem \| PaginationLabelKind) => string \| undefined` | Label a page item or action (`ariaLabel('prev')`). For `'page'` and `'of'`, label the current page; `'of'` includes the normalized total. Returns `undefined` for an ellipsis. |
+| `navRef` | `Ref<HTMLElement \| null>` | Bind to the navigation container. Give every page button `:data-page="item.page"` so focus can find it. |
+| `tabIndex` | `(item: PaginationItem) => 0 \| -1` | Returns `0` only for the current page. Bind to `tabindex` on page buttons. |
+
+In the browser, focus follows the new current page after Vue renders if focus was already inside the container. If focus is elsewhere, navigation leaves it alone.
+
+### `PaginationNav`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `page` | `number` | `1` |
+| `pageCount` | `number` | Required |
+| `siblings`, `boundaries` | `number` | `1` each |
+| `locale` | `string` | Scope locale, then `'en'` |
+| `dir` | `Direction` | Scope direction, then locale inference |
+
+The component emits `update:page` with the new page number. If `page` is bound, use `v-model:page` (or handle the event yourself) to feed it back; if omitted, the component manages its own page starting at `1`. `createRtl()` registers the component globally unless `registerGlobals` is `false`; it is also available as a local import. An `aria-label` attribute overrides the default name of the root `<nav>` (`Pagination` or `ترقيم الصفحات`). The current page button is the only tab stop and has `aria-current="page"`; previous and next buttons are disabled at their respective ends. Ellipses are non-interactive and hidden from assistive technology.
+
+| Slot | Slot props | Replaces |
+| --- | --- | --- |
+| `#item` | `PaginationItemSlotProps`: `{ item: PaginationItem, label: string \| undefined, text: string, current: boolean }` | Content of a page button or ellipsis. `text` is a localized page number or `…`; `label` is undefined for an ellipsis. |
+| `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
+
+Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
 
 ## Typeahead {#typeahead}
 

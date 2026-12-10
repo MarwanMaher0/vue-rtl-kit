@@ -40,7 +40,7 @@ const rtl = createRtl({
 createApp(App).use(rtl).mount('#app')
 ```
 
-By default, installation registers BidiText, RtlProvider, v-rtl, v-digits, v-auto-dir, and v-copy globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
+By default, installation registers BidiText, RtlProvider, PaginationNav, v-rtl, v-digits, v-auto-dir, and v-copy globally, exposes $rtl for Options API components, and synchronizes the browser document's dir and lang attributes. The CSS import is optional in plain Vue. Retain the store reference for application setup, router guards, or other code outside components.
 
 ```vue
 <script setup lang="ts">
@@ -1018,6 +1018,22 @@ Sources:
 - [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
 - [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
 
+## RTL pagination: paginationRange, pageLabel, usePagination, and PaginationNav
+
+`paginationRange({ page, pageCount, siblings?, boundaries? })` is Vue-free. It returns a logically ascending array of `{ type: 'page', page, key }` and `{ type: 'ellipsis', key }` items. Use the keys as supplied: page keys follow the page number, and ellipsis keys follow their logical side. Finite inputs are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. `pageCount`, `siblings`, and `boundaries` are clamped to zero or more, and non-finite inputs fall back to `page: 1`, `pageCount: 0`, `siblings: 1`, `boundaries: 1`. With zero pages, the normalized page is `0` and the returned range is empty. Otherwise `page` is clamped to `1..pageCount`. The range length is `min(pageCount, 2 * boundaries + 2 * siblings + 3)` with normalized options.
+
+`pageLabel(n, options?)` is also Vue-free. `locale` defaults to `'en'` and `kind` defaults to `'page'`. For `{ kind: 'of', total: 10 }`, page `3` is `Page 3 of 10` in English and `الصفحة ٣ من ١٠` in Arabic. Without `total`, `'of'` gives the plain page label. The other label kinds are `'page'`, `'prev'`, `'next'`, `'first'`, and `'last'`. Arabic locales use Arabic-Indic digits even if their usual locale default is different; `ar-MA-u-nu-latn` opts into Western digits, and `en-u-nu-arab` uses Arabic-Indic digits with English text.
+
+`usePagination({ page, pageCount, siblings?, boundaries?, locale?, dir?, onPageChange? })` accepts values, refs, and getters for the page, count, range settings, locale, and direction. A writable page ref or computed setter can back a `v-model`; for a read-only source, use `onPageChange(page)` to commit the requested value. It returns `items`, `page`, `canPrev`, `canNext`, `locale`, and `dir` as computed refs, as well as `prev`, `next`, `first`, `last`, `goTo`, `onKeydown`, `ariaLabel`, `navRef`, and `tabIndex(item)`. `ariaLabel(item)` labels a numbered page or returns `undefined` for an ellipsis. It also accepts a label kind; `ariaLabel('of')` labels the current page and normalized total. Bind `navRef` and `@keydown="onKeydown"` to the container; use `:data-page="item.page"`, `:tabindex="tabIndex(item)"`, and `aria-current="page"` when current on page buttons. If focus is within the container when the page changes, it follows the selected page after rendering; otherwise it stays where it is.
+
+Import `PaginationNav` locally or use `createRtl()`'s global registration (unless disabled through `registerGlobals`). Use `<PaginationNav v-model:page="page" :page-count="20" locale="ar-EG" />` for a controlled page model, or omit `page` to manage selection internally starting at `1`. `pageCount` is required; `siblings`, `boundaries`, `locale`, and `dir` are optional. The root navigation landmark accepts an `aria-label` override. `#item` takes `{ item, label, text, current }`; `#prev` and `#next` take `{ label, disabled, dir }`. Slots supply content, not replacement buttons. Only the current page is a tab stop. Left advances in RTL, Right advances in LTR, and Home/End go to the first/last page. Locale resolves from the explicit option, then an injected `RtlProvider` or `createRtl()` scope, then English. Direction resolves from explicit `dir`, then the scope, then `directionOfLocale` for the resolved locale. SSR does not require a DOM.
+
+Sources:
+- [RTL pagination](https://marwanmaher0.github.io/vue-rtl-kit/guide/pagination)
+- [التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/pagination)
+- [Pagination API](https://marwanmaher0.github.io/vue-rtl-kit/api#pagination)
+- [مرجع التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#pagination)
+
 ## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
 
 Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.
@@ -1839,7 +1855,7 @@ Build-time controls:
 - css: true by default, injecting vue-rtl-kit/styles.css.
 - cookie: false by default; a cookie name or { name, maxAge, sameSite } enables persisting the visitor's locale/direction so SSR restores it for returning users. Unknown cookie values are ignored. The browser-only persist and persistKey options of createRtl are excluded from ModuleOptions; in Nuxt, persistence goes through this cookie option so the saved direction is already in the server-rendered HTML.
 
-Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, v-rtl, v-digits, v-auto-dir, and v-copy unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
+Important limitations: the runtime plugin is always installed. registerGlobals is forwarded to runtime config; set it to false to disable runtime global registration. components: false disables only Nuxt's build-time component registration; the runtime plugin still globally registers BidiText, RtlProvider, PaginationNav, v-rtl, v-digits, v-auto-dir, and v-copy unless registerGlobals is also false. autoImports: false requires explicit composable imports. css: false requires an explicit stylesheet import if you still want the utilities.
 
 Sources:
 - [Nuxt module](https://marwanmaher0.github.io/vue-rtl-kit/guide/nuxt-module)

@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -58,6 +59,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `SmsCounter` | `<SmsCounter :text="message" />` | [عدّاد أجزاء رسائل SMS](#sms-counter) في Vue يُستورد محليًا وله منفذ بنطاق ومنطقة حالة منفصلة بإعلان غير مقاطع. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
+| `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -131,6 +133,63 @@ export interface RovingFocusController {
 ```
 
 تُختار العناصر افتراضيًا عبر `[data-roving]`، وإذا لم توجد فعبر `[role="tab"], [role="menuitem"], [role="radio"]`. يمرّ مفتاحا `ArrowLeft` و`ArrowRight` عبر `logicalArrow` وفق اتجاه الحاوي المحسوب لحظة الضغط ما لم يُحدَّد `direction` صراحةً. ويتحرك `ArrowUp` و`ArrowDown` حين تكون `orientation` هي `'vertical'` أو `'both'`، بينما يقفز `Home` و`End` إلى أول وآخر عنصر متاح، وتُتجاهل مفاتيح `Tab` واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME وحقول الإدخال داخل العناصر. ويُطلق الحدث الصاعد `roving-change` من نوع `CustomEvent<RovingChangeDetail>` كلما تغيّر العنصر النشط.
+
+## التنقّل بين الصفحات {#pagination}
+
+استورد `paginationRange` و`pageLabel` و`usePagination` و`PaginationNav` من `vue-rtl-kit`. كلها تعمل عند العرض على الخادم. راجع [دليل التنقّل بين الصفحات](/ar/guide/pagination) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال النطاق والتسمية
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `paginationRange` | `(options: PaginationRangeOptions) => PaginationItem[]` | تعيد أرقام الصفحات وعلامات الحذف بالترتيب المنطقي التصاعدي. لا تعكس النتيجة في RTL. |
+| `pageLabel` | `(n: number, options?: PageLabelOptions) => string` | تنسّق تسمية صفحة أو إجراء تنقّل بالإنجليزية أو العربية. |
+
+يتضمن `PaginationRangeOptions` الخيارين `page: number` و`pageCount: number`، والخيارين الاختياريين `siblings?: number` (افتراضيًا `1`؛ الصفحات المحيطة بالحالية) و`boundaries?: number` (افتراضيًا `1`؛ الصفحات عند كل طرف). تُقتطع الأجزاء الكسرية من القيم المنتهية وتُحَدّ عند `Number.MAX_SAFE_INTEGER`. تستبدل القيم غير المنتهية بـ`1` للصفحة والجوار والأطراف، وبـ`0` لعدد الصفحات. لا يقلّ عدد الصفحات أو الجوار أو الأطراف عن الصفر. تُحصر الصفحة الحالية بين `1` و`pageCount`، أو تصبح `0` إذا كان العدد صفرًا.
+
+النوع `PaginationItem` اتحاد يميّز بين `{ type: 'page', page: number, key: string }` و`{ type: 'ellipsis', key: string }`. يثبت مفتاح الصفحة برقمها، ومفتاح علامة الحذف بطرفها المنطقي. إذا كانت الفجوة صفحة واحدة فقط، تظهر الصفحة بدل علامة الحذف. بعد تطبيع الخيارات، يكون طول النطاق دائمًا `min(pageCount, 2 * boundaries + 2 * siblings + 3)`، بما في ذلك علامات الحذف. إذا كان العدد صفرًا فالناتج مصفوفة فارغة.
+
+يتضمن `PageLabelOptions` الحقول `locale?: string` (افتراضيًا `'en'`) و`kind?: PaginationLabelKind` (افتراضيًا `'page'`) و`total?: number`. يقبل `PaginationLabelKind` القيم `'page'` و`'of'` و`'prev'` و`'next'` و`'first'` و`'last'`. استخدم `'of'` مع `total` لعرض `الصفحة ٣ من ١٠` أو `Page 3 of 10`؛ وعند غياب `total` تظهر `الصفحة ٣` أو `Page 3`. تتجاهل تسميات الإجراءات (مثل `الصفحة السابقة`) القيمتين `n` و`total`. تستخدم اللغات العربية الأرقام العربية الهندية افتراضيًا، وتستخدم غيرها الأرقام الغربية. يمكن تجاوز الافتراضي بإضافة نظام الأرقام إلى وسم اللغة: يستخدم `ar-MA-u-nu-latn` الأرقام الغربية، ويستخدم `en-u-nu-arab` الأرقام العربية الهندية.
+
+### `usePagination`
+
+يتلقى `UsePaginationOptions` الحقلين `page` و`pageCount` من نوع `MaybeRefOrGetter<number>`، والحقلين الاختياريين `siblings` و`boundaries` من نوع `MaybeRefOrGetter<number | undefined>`، والحقلين الاختياريين `locale` و`dir` من نوع `MaybeRefOrGetter<string | undefined>` و`MaybeRefOrGetter<Direction | undefined>` على الترتيب. مرّر مرجعًا قابلًا للكتابة أو مرجعًا محسوبًا بدالة ضبط إلى `page`، أو مرّر `onPageChange?: (page: number) => void` لمعالجة طلبات التغيير بدل الكتابة إلى المصدر. إذا كان المصدر للقراءة فقط، أعد تمرير القيمة المطلوبة إلى `page` بعد اعتمادها. يعمل رقم الصفحة العادي دون رد نداء كحالة ابتدائية داخلية. لا تحدث الكتابة ولا يُستدعى رد النداء إلا عند طلب تنقّل يغيّر الصفحة المطبّعة. إذا تغيّر عدد الصفحات، تُحصر الصفحة المعروضة دون تعديل النموذج.
+
+تُختار اللغة بالترتيب: `locale` الصريحة، ثم لغة أقرب `<RtlProvider>` أو `createRtl()`، ثم `'en'`. ويُختار الاتجاه بالترتيب: `dir` الصريح، ثم اتجاه أقرب نطاق، ثم ما تستنتجه [`directionOfLocale`](/ar/guide/text-helpers) من اللغة المختارة.
+
+| العضو في `UsePaginationReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `items` | `ComputedRef<PaginationItem[]>` | عناصر الصفحات وعلامات الحذف بالترتيب المنطقي. |
+| `page` | `WritableComputedRef<number>` | الصفحة الحالية المطبّعة؛ إسناد قيمة إليه يكافئ استدعاء `goTo`. |
+| `canPrev` و`canNext` | `ComputedRef<boolean>` | إمكان التنقّل في كل اتجاه. كلاهما `false` عند انعدام الصفحات. |
+| `locale` و`dir` | `ComputedRef<string>` و`ComputedRef<Direction>` | اللغة والاتجاه بعد تحديدهما. |
+| `prev` و`next` و`first` و`last` | `() => void` | التنقّل إلى صفحة مجاورة أو إلى أحد الطرفين دون التفاف. |
+| `goTo` | `(page: number) => void` | طلب صفحة مع حصرها في النطاق المتاح. |
+| `onKeydown` | `(event: PaginationKeyEvent) => void` | اربطها بحدث `keydown` على الحاوي. تعالج السهمين الأيسر والأيمن (معكوسين في RTL) وHome وEnd. يقبل `PaginationKeyEvent` حدث `KeyboardEvent` أو كائنًا متوافقًا فيه `key` و`preventDefault()`. |
+| `ariaLabel` | `(item: PaginationItem \| PaginationLabelKind) => string \| undefined` | تسمية عنصر صفحة أو إجراء مثل `ariaLabel('prev')`. تعطي `'page'` و`'of'` تسمية الصفحة الحالية، وتشمل `'of'` الإجمالي المطبّع. تعيد `undefined` لعلامة الحذف. |
+| `navRef` | `Ref<HTMLElement \| null>` | اربطه بحاوي التنقّل. مرّر `:data-page="item.page"` إلى كل زر صفحة لتتمكّن الدالة من توجيه التركيز إليه. |
+| `tabIndex` | `(item: PaginationItem) => 0 \| -1` | يعيد `0` للصفحة الحالية فقط. اربطه بـ`tabindex` على أزرار الصفحات. |
+
+في المتصفّح يتبع التركيز الصفحة الحالية الجديدة بعد أن يعرضها Vue إذا كان داخل الحاوي أصلًا. أمّا إذا كان خارجه، فيظل في موضعه.
+
+### `PaginationNav`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `page` | `number` | `1` |
+| `pageCount` | `number` | مطلوبة |
+| `siblings` و`boundaries` | `number` | `1` لكل منهما |
+| `locale` | `string` | لغة النطاق، ثم `'en'` |
+| `dir` | `Direction` | اتجاه النطاق، ثم الاتجاه المستنتج من اللغة |
+
+يطلق المكوّن الحدث `update:page` برقم الصفحة الجديدة. إذا مرّرت `page`، فاستخدم `v-model:page` (أو عالج الحدث بنفسك) لإعادة القيمة إليه. وإذا لم تمرّرها، يدير المكوّن اختياره داخليًا بدءًا من الصفحة `1`. تسجّل `createRtl()` المكوّن عمومًا ما لم يكن `registerGlobals` يساوي `false`، ويمكن أيضًا استيراده محليًا. يمكن استبدال اسم عنصر `<nav>` الجذري الافتراضي (`ترقيم الصفحات` أو `Pagination`) بالسمة `aria-label`. زر الصفحة الحالية هو الوحيد في ترتيب Tab ويحمل `aria-current="page"`. يُعطّل زرّا السابق والتالي عند الطرف المقابل لكل منهما. علامات الحذف غير تفاعلية ومخفية عن التقنيات المساعدة.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#item` | `PaginationItemSlotProps`: `{ item: PaginationItem, label: string \| undefined, text: string, current: boolean }` | محتوى زر الصفحة أو علامة الحذف. قيمة `text` هي رقم الصفحة الموطّن أو `…`، وتكون `label` غير معرّفة لعلامة الحذف. |
+| `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
+
+تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
 
 ## البحث بالكتابة {#typeahead}
 

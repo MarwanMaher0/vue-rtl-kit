@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import type { BidiText, RtlProvider } from './components'
+import type { BidiText, PaginationNav, RtlProvider } from './components'
 import type { vArabicList } from './directives/vArabicList'
 import type { vAutoDir } from './directives/vAutoDir'
 import type { vCopy } from './directives/vCopy'
@@ -95,7 +95,18 @@ export { useShortcut } from './composables/useShortcut'
 export type { UseShortcutOptions } from './composables/useShortcut'
 export { ShortcutHint } from './components/ShortcutHint'
 
-export { BidiText, RtlProvider } from './components'
+export { paginationRange, pageLabel, usePagination } from './pagination'
+export type {
+  PageLabelOptions,
+  PaginationItem,
+  PaginationKeyEvent,
+  PaginationLabelKind,
+  PaginationRangeOptions,
+  UsePaginationOptions,
+  UsePaginationReturn,
+} from './pagination'
+export { BidiText, PaginationNav, RtlProvider } from './components'
+export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './components/PaginationNav'
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 
@@ -551,6 +562,8 @@ declare module 'vue' {
   interface GlobalComponents {
     /** Registered by `createRtl()` unless `registerGlobals` is `false`. */
     BidiText: typeof BidiText
+    /** Registered by `createRtl()` unless `registerGlobals` is `false`. */
+    PaginationNav: typeof PaginationNav
     /** Registered by `createRtl()` unless `registerGlobals` is `false`. */
     RtlProvider: typeof RtlProvider
   }

@@ -23,6 +23,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-rtl): Element direction, optional isolation, SSR, and cleanup.
 - [Copying text](https://marwanmaher0.github.io/vue-rtl-kit/guide/clipboard): Choose which bidi controls to preserve on copy buttons and native copy selections.
 - [Roving focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/roving-focus): Direction-aware roving tabindex focus management for toolbars, tab lists, menus, and radio groups via createRovingFocus, useRovingFocus, and v-roving.
+- [RTL pagination](https://marwanmaher0.github.io/vue-rtl-kit/guide/pagination): Stable page ranges, Arabic and English labels, and mirrored keyboard navigation with paginationRange, pageLabel, usePagination, and PaginationNav.
 - [Typeahead in menus and lists](https://marwanmaher0.github.io/vue-rtl-kit/guide/typeahead): Arabic-aware prefix typeahead for listboxes, menus, and trees via createTypeahead and useTypeahead, folding tashkeel, alef forms, ta marbuta, alef maqsura, and digit systems.
 - [Keyboard shortcuts](https://marwanmaher0.github.io/vue-rtl-kit/guide/shortcuts): Parse, match, format, and bind shortcuts that work across keyboard layouts, with platform-specific hints, Arabic key names, and RTL arrow display via parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint.
 - [v-digits](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-digits): Normalize digits as users type or paste into Vue form fields.
@@ -84,6 +85,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-rtl): اتجاه العنصر والعزل.
 - [النسخ إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard): اختيار محارف الاتجاه التي تبقى عند نسخ قيمة بزر أو نسخ نص محدّد من الصفحة.
 - [التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus): إدارة التركيز المتنقل المتكيّف مع الاتجاه لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.
+- [التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/pagination): نطاقات صفحات ثابتة الطول وتسميات بالعربية والإنجليزية وتنقّل بالأسهم حسب الاتجاه عبر paginationRange وpageLabel وusePagination وPaginationNav.
 - [البحث بالكتابة في القوائم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/typeahead): بحث بالبداية واعٍ بالعربية لقوائم الاختيار والقوائم والأشجار عبر createTypeahead وuseTypeahead، مع طيّ التشكيل وأشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام.
 - [اختصارات لوحة المفاتيح](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/shortcuts): تحليل الاختصارات ومطابقتها عبر تخطيطات مختلفة وربطها في Vue وعرض تلميحات عربية ملائمة للمنصّة والاتجاه، باستخدام parseShortcut وmatchShortcut وformatShortcut وuseShortcut وShortcutHint.
 - [v-digits](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-digits): توحيد شكل الأرقام عند الكتابة أو اللصق في حقول الإدخال.

@@ -3,7 +3,7 @@
  */
 import type { App, EffectScope } from 'vue'
 import { effectScope, watch } from 'vue'
-import { BidiText, RtlProvider } from './components'
+import { BidiText, PaginationNav, RtlProvider } from './components'
 import { createDirectionState } from './context'
 import { vArabicList } from './directives/vArabicList'
 import { vAutoDir } from './directives/vAutoDir'
@@ -196,6 +196,7 @@ export function createRtl(options: RtlOptions = {}): RtlInstance {
       if (!resolved.registerGlobals) return
       if (!app.component('RtlProvider')) app.component('RtlProvider', RtlProvider)
       if (!app.component('BidiText')) app.component('BidiText', BidiText)
+      if (!app.component('PaginationNav')) app.component('PaginationNav', PaginationNav)
       if (!app.directive('rtl')) app.directive('rtl', vRtl)
       if (!app.directive('digits')) app.directive('digits', vDigits)
       if (!app.directive('auto-dir')) app.directive('auto-dir', vAutoDir)
