@@ -180,6 +180,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Hijri dates: Umm al-Qura conversion and dual Gregorian dates', 'Convert Gregorian dates to Umm al-Qura, civil, or tabular Hijri dates with toHijri, fromHijri, hijriMonthLength, formatHijri, and the reactive useHijriDate composable.'],
     ar: ['التواريخ الهجرية: تحويل أم القرى والتاريخان المتجاوران', 'حوّل التواريخ الميلادية إلى الهجرية بتقويم أم القرى أو المدني أو الفلكي عبر toHijri وfromHijri وhijriMonthLength وformatHijri، واعرض التاريخين مع useHijriDate.'],
   },
+  'guide/calendar-grid': {
+    en: ['Calendar grid: Hijri and Gregorian date picker months in RTL', 'Build a date picker month grid for Umm al-Qura or Gregorian months with buildMonthGrid, move focus with arrow keys that swap in RTL using moveFocus, and render an accessible grid table with a roving tabindex using the useCalendarGrid composable.'],
+    ar: ['شبكة التقويم: أشهر منتقي التاريخ الهجري والميلادي في RTL', 'ابنِ شبكة شهر لمنتقي التاريخ بتقويم أم القرى أو الميلادي عبر buildMonthGrid، وحرّك التركيز بأسهم تتبادل في RTL عبر moveFocus، واعرض جدول شبكة ميسّرًا مع tabindex متنقل عبر الدالة التركيبية useCalendarGrid.'],
+  },
   'guide/date-phrases': {
     en: ['Arabic date phrases: relative days, times, and Hijri months', 'Parse dates and colloquial times like الساعة ٩ ونص الصبح in Standard, Egyptian, and Gulf Arabic, and show a live Vue preview.'],
     ar: ['عبارات التاريخ بالعربية: الأيام النسبية والأوقات والأشهر الهجرية', 'استخرج التواريخ والأوقات مثل الساعة ٩ ونص الصبح بالفصحى واللهجتين المصرية والخليجية، واعرض معاينة تفاعلية في Vue.'],

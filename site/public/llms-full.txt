@@ -1589,6 +1589,79 @@ Sources:
 - [التواريخ الهجرية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/hijri)
 - [Hijri API](https://marwanmaher0.github.io/vue-rtl-kit/api#hijri)
 
+## Calendar grid: buildMonthGrid, moveFocus, and useCalendarGrid
+
+A date picker month grid for Arabic products. Import `buildMonthGrid`, `moveFocus`, and `useCalendarGrid` from `vue-rtl-kit`. The module contains no calendar data: Hijri dates and month lengths come from `toHijri`, `fromHijri`, and `hijriMonthLength`, and the first day of the week and the weekend come from `getFirstDayOfWeek` and `getWeekend`. `buildMonthGrid` and `moveFocus` import nothing from Vue and touch no DOM.
+
+- `buildMonthGrid({ year, month, calendar, hijriCalendar?, firstDayOfWeek?, country?, weekend?, fixedWeeks?, today? }): CalendarCell[][]` returns the weeks of one month, each of seven cells `{ date, inMonth, isToday, isWeekend, gregorian: { y, m, d }, hijri: { y, m, d } | null }`. `calendar` is `'gregory'` or `'hijri'`; `month` is `1` to `12` in both. `date` is the day at local midnight. `hijri` is `null` when the chosen Hijri calendar cannot represent the day (Umm al-Qura covers 1300 to 1600 AH).
+- The first column is `firstDayOfWeek` (`0` Sunday to `6` Saturday) or the country's: Sunday for `SA` and `US`, Saturday for `EG`, Monday for `AE`, `MA` and when no country is given. `country` takes a code (`'SA'`) or a locale tag (`'ar-EG'`). `isWeekend` follows `weekend` or the country's weekend: Friday and Saturday for `SA` and `EG`, Saturday and Sunday for `AE`, `MA` and `US`.
+- A month takes four, five, or six weeks; `fixedWeeks: true` always returns six. Leading and trailing days of the neighbouring months have `inMonth: false`.
+- `buildMonthGrid` throws `RangeError` for a month outside `1` to `12`, a non-integer year, a `firstDayOfWeek` outside `0` to `6`, an unknown calendar, or a Hijri month outside the chosen Hijri calendar's range.
+- `moveFocus(date, key, { dir, calendar, hijriCalendar?, firstDayOfWeek?, country?, min?, max? })` returns the day a key moves to as a new `Date` at local midnight, clamped to `min` and `max`. `ArrowLeft` is the previous day in LTR and the next day in RTL; `ArrowRight` is the reverse. `ArrowUp` and `ArrowDown` move a week. `Home` and `End` go to the first and last day of the week. `PageUp` and `PageDown` move a month of `calendar`; `Shift+PageUp` and `Shift+PageDown` move a year. Month and year moves keep the day of the month and clamp it to the length of the target month.
+- `key` is one of those names or a `KeyboardEvent`, whose `shiftKey` selects the year moves. `moveFocus` returns `null` for any other key, for Shift with a key other than PageUp and PageDown, and while Ctrl, Alt, or Meta is held. It throws `RangeError` when `date` is not a date. Where a Hijri month or year move would leave the calendar's range, the move is made in Gregorian months.
+- `useCalendarGrid({ calendar, modelValue, locale?, country?, min?, max?, hijriCalendar?, firstDayOfWeek?, weekend?, dir?, numberingSystem?, fixedWeeks?, today?, onSelect? })` returns `{ weeks, title, weekdayNames, focused, selected, gridAttrs, select(date), onKeydown(event), nextMonth(), prevMonth() }`. Every option except `onSelect` accepts a value, ref, or getter. The grid shows the month of `focused`, which starts on the selected day or today.
+- Each cell of `weeks` adds `key` (`'YYYY-MM-DD'`), `label` (the full localized date), `isFocused`, `isSelected`, `isDisabled`, and `attrs` to the `buildMonthGrid` cell. `attrs` holds `tabindex` (`0` on the focused day, `-1` on every other day: a roving tabindex, so the grid is one tab stop), `data-date`, `aria-label`, `aria-selected`, `aria-current="date"` on today, and `aria-disabled="true"` outside `min` and `max`. `gridAttrs` holds `role="grid"`, `dir`, `lang`, and `aria-label` (the title) for the `<table>`.
+- `onKeydown` runs `moveFocus`, shows another month when the day leaves the visible one, and focuses the new cell, found by `data-date`; Enter and Space select the focused day. ArrowLeft and ArrowRight follow the `dir` option, then the nearest `<RtlProvider>` or `createRtl()` direction, then the direction of the `locale` option (`'ar-SA'`, `'fa'` and `'he'` are right-to-left, `'en'` is left-to-right; read from `Intl.Locale` text info and the locale's script, with no DOM), and only without all three the direction the table is rendered in, read with `getComputedStyle` when the key is pressed. `gridAttrs.dir` carries the same direction, so server HTML has `dir="rtl"` for an Arabic grid, and is `undefined` only when no `dir`, scope, or `locale` is given. `nextMonth()`, `prevMonth()`, and `select()` keep DOM focus on the focused day when its cell had it, and leave focus alone when it is elsewhere, such as on a "next month" button. `select(date)` writes a `Date` at local midnight to a writable `modelValue`, calls `onSelect`, and returns `false` for a day outside `min` and `max`.
+- The locale defaults to the nearest `<RtlProvider>` or `createRtl()` locale, then `'en'`; `country` defaults to the region of the locale; digits follow `numberingSystem`, then the one configured in `createRtl()`. `isToday` follows the device clock, read at setup and on every key press and selection. The composable sets no timers or listeners and reads no DOM until a key is pressed, a day is selected, or the month is changed, so it is SSR-safe; pass `today` when the server and the visitor may be on different days.
+- A `'YYYY-MM-DD'` string is read as that local calendar day. Days are counted as calendar days, so a month keeps one cell per day in zones where daylight saving time removes midnight (Cairo, Beirut).
+
+```ts
+import { buildMonthGrid, moveFocus } from 'vue-rtl-kit'
+
+// Ramadan 1446 starts on Saturday 1 March 2025 and has 29 days.
+const weeks = buildMonthGrid({ year: 1446, month: 9, calendar: 'hijri', country: 'SA' })
+weeks.length // 5
+weeks[0][6].hijri // { y: 1446, m: 9, d: 1 }
+weeks[0][6].gregorian // { y: 2025, m: 3, d: 1 }
+weeks[0][0].inMonth // false
+
+const from = new Date(2025, 2, 12) // 12 Ramadan 1446
+moveFocus(from, 'ArrowLeft', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Mar 13 2025'
+moveFocus(from, 'ArrowLeft', { dir: 'ltr', calendar: 'hijri' }).toDateString() // 'Tue Mar 11 2025'
+moveFocus(from, 'PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Apr 10 2025'
+moveFocus(from, 'Shift+PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Sun Mar 01 2026'
+moveFocus(new Date(2025, 0, 31), 'PageDown', { dir: 'ltr', calendar: 'gregory' }).toDateString() // 'Fri Feb 28 2025'
+moveFocus(from, 'Enter', { dir: 'rtl', calendar: 'hijri' }) // null
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useCalendarGrid } from 'vue-rtl-kit'
+
+const date = ref<Date | null>(null)
+const { weeks, title, weekdayNames, gridAttrs, select, onKeydown } = useCalendarGrid({
+  calendar: 'hijri',
+  locale: 'ar-SA',
+  modelValue: date,
+})
+</script>
+
+<template>
+  <table v-bind="gridAttrs" @keydown="onKeydown">
+    <caption>{{ title }}</caption>
+    <thead>
+      <tr>
+        <th v-for="name in weekdayNames" :key="name.day" scope="col" :abbr="name.long">{{ name.narrow }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="(week, index) in weeks" :key="index">
+        <td v-for="cell in week" :key="cell.key" v-bind="cell.attrs" @click="select(cell.date)">
+          {{ cell.hijri ? cell.hijri.d : cell.gregorian.d }}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+```
+
+Sources:
+- [Calendar grid](https://marwanmaher0.github.io/vue-rtl-kit/guide/calendar-grid)
+- [شبكة التقويم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/calendar-grid)
+- [Calendar grid API](https://marwanmaher0.github.io/vue-rtl-kit/api#calendar-grid)
+- [مرجع شبكة التقويم](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#calendar-grid)
+
 ## Arabic date phrases
 
 Import `parseArabicDatePhrase` and `useArabicDatePhrase` from `vue-rtl-kit`. The standalone parser does not depend on Vue. It finds the leftmost supported word-bounded phrase and takes the longest match at that position, including a clock time or day period following a day where supported. On success it returns `{ ok: true, date: Date, end: Date | null, precision: 'day' | 'time' | 'range', matched: string, rest: string }`; otherwise it returns `{ ok: false }`. `matched` is the original substring. `rest` trims the original text on each side and joins the sides with a single space if both remain. Ranges are half-open (`date` inclusive, `end` exclusive); otherwise `end` is `null`.
@@ -1808,6 +1881,7 @@ Core types:
 - PluralCategory is Intl.LDMLPluralRule; FormatCountOptions extends NumberFormatOptions with optional type ('cardinal' | 'ordinal'); UsePluralizeReturn is callable as formatCount and exposes formatCount, pickForm, a computed form helper and numberingSystem.
 - ArabicWordsGender is 'masculine' | 'feminine'; ArabicCurrencyCode is 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD' | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'; NumberToArabicWordsOptions contains optional gender, negativePrefix (default 'سالب'), and hundredAlef (default false); AmountToArabicWordsOptions requires currency and accepts optional only (default true), negativePrefix, and hundredAlef; ArabicWordsInput is number | bigint | string | null | undefined; UseArabicWordsOptions is NumberToArabicWordsOptions | AmountToArabicWordsOptions.
 - WorkweekCountry is 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'; Weekday is 0 | 1 | 2 | 3 | 4 | 5 | 6 (Sunday = 0); DateInput is Date | number | string; HolidayRange is { start: string, end: string }; HolidayInput is string | HolidayRange; WeekendOptions, WeekendCheckOptions, BusinessDayOptions, and BusinessDaysBetweenOptions configure country, weekend, holidays, timeZone, and inclusive; UseBusinessDaysOptions accepts refs/getters for country, weekend, holidays, and timeZone; UseBusinessDaysReturn exposes computed weekend and firstDayOfWeek plus bound helpers.
+- CalendarGridCalendar is 'gregory' | 'hijri'; CalendarDateInput is Date | number | string; CalendarDateParts is { y, m, d }; CalendarCell is { date, inMonth, isToday, isWeekend, gregorian, hijri: CalendarDateParts | null }; CalendarGridKey is 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End' | 'PageUp' | 'PageDown' | 'Shift+PageUp' | 'Shift+PageDown'; MoveFocusOptions requires dir and calendar; CalendarGridCell extends CalendarCell with key, label, isFocused, isSelected, isDisabled, and attrs (CalendarCellAttrs); CalendarGridAttrs is { role: 'grid', dir, lang, 'aria-label' }; CalendarWeekdayName is { day, long, short, narrow }.
 - RtlDirectiveValue accepts DirectionOrAuto, boolean, undefined, null, or { dir?, isolate? }.
 
 The reference includes signatures for every export and complete type shapes:
@@ -1837,6 +1911,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لإنشاء نص رمز QR في الفاتورة الضريبية المبسطة السعودية وفق المرحلة الأولى من «فاتورة» لدى هيئة الزكاة والضريبة والجمارك استخدم الدوال النقية `encodeZatcaQr` و`decodeZatcaQr` و`validateVatNumber` و`checkVatConsistency` والدالة التركيبية `useZatcaQr`. تكتب `encodeZatcaQr` الوسوم الخمسة (اسم البائع، والرقم الضريبي، والطابع الزمني بتوقيت UTC، والإجمالي شاملًا الضريبة، وإجمالي الضريبة) بصيغة TLV ثم بترميز Base64، وتحسب طول كل قيمة بعدد بايتات UTF-8 لا بعدد المحارف، فالاسم `مؤسسة الرياض للتجارة` طوله 38 بايتًا لا 20. تُكتب المبالغ بخانتين عشريتين وأرقام ASCII، وتُقرأ السلسلة الزمنية الخالية من المنطقة الزمنية بتوقيت السعودية. تعيد `decodeZatcaQr` القيم الخمس مع قائمة بالمشكلات ولا ترمي استثناء أبدًا، وتتحقق `validateVatNumber` من أن الرقم الضريبي 15 رقمًا أولها وآخرها `3` وتقبل الأرقام العربية الهندية والمسافات، وتطابق `checkVatConsistency` الضريبة مع الإجمالي بنسبة 15% افتراضيًا وبهامش هللة واحدة. لا ترسم المكتبة صورة الرمز ولا تضيف أي مكتبة QR: مرّر النص كما هو إلى أي مكوّن QR.
 لتفقيط الأعداد الصحيحة والمبالغ المالية بالعربية الفصحى استخدم `numberToArabicWords` و`amountToArabicWords` (نقيتان بلا استيراد من Vue) والدالة التركيبية التفاعلية `useArabicWords`. تدعم الدالتان النطاق `±999_999_999_999_999` بما في ذلك `bigint`، وتطبّقان قواعد التذكير والتأنيث والمثنى والجمع والمفرد المنصوب وخيار `hundredAlef` (`مئة` مقابل `مائة`) وبادئة السالب، وتقرّب `amountToArabicWords` الكسور العشرية بدقة دون أخطاء الفاصلة العائمة لعشر عملات مدمجة (`SAR` و`AED` و`EGP` و`KWD` و`BHD` و`OMR` و`QAR` و`JOD` و`USD` و`EUR`) مع خيار `only` (`فقط ... لا غير`). ترمي المدخلات غير الصالحة أو خارج النطاق استثناء `RangeError`، بينما تعيد `useArabicWords` سلسلة فارغة `''` أثناء تحرير الحقول.
 لحساب العطلات الأسبوعية وأيام العمل في الدول العربية (`SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA`) استخدم `getWeekend` و`getFirstDayOfWeek` و`isWeekend` و`isBusinessDay` و`addBusinessDays` و`businessDaysBetween` و`nextBusinessDay` و`previousBusinessDay` والدالة التركيبية `useBusinessDays`. تعيد `getWeekend` القيمة `[5, 6]` للجمعة والسبت أو `[6, 0]` للسبت والأحد (منها الإمارات منذ 2022 والمغرب والقيمة الاحتياطية) مع دعم التخصيص عبر `options.weekend`، وتفضّل `getFirstDayOfWeek` بيانات `Intl.Locale` (`weekInfo`) مع جدول CLDR احتياطي، وتنفّذ دوال الحساب عملياتها داخل `options.timeZone` بأمان عبر تغييرات التوقيت الصيفي ومنتصف الليل مع تمرير الإجازات المعتمدة عبر `options.holidays` دون جدول هجري ثابت لتفادي فروق تحرّي الهلال والقرارات الرسمية.
+لبناء شبكة شهر في منتقي التاريخ استخدم `buildMonthGrid` و`moveFocus` والدالة التركيبية `useCalendarGrid`. تعيد `buildMonthGrid` أسابيع الشهر الهجري (أم القرى افتراضيًا) أو الميلادي، في كل أسبوع سبع خلايا تحمل التاريخين معًا، وتبدأ من أول أيام الأسبوع في البلد: الأحد في السعودية، والسبت في مصر، والإثنين في الإمارات والمغرب؛ ويعيد `fixedWeeks` ستة أسابيع دائمًا. تعيد `moveFocus` اليوم الذي ينقل إليه المفتاح: يتبادل السهمان الأيسر والأيمن في RTL، وينقل `PageUp` و`PageDown` شهرًا ومع `Shift` سنة مع ضبط اليوم على طول الشهر المقصود، وتُحترم حدود `min` و`max`. وتعيد `useCalendarGrid` القيم `weeks` و`title` و`weekdayNames` و`focused` و`selected` و`gridAttrs` و`select` و`onKeydown` و`nextMonth` و`prevMonth` لجدول بالدور `role="grid"` تحمل فيه خلية واحدة فقط `tabindex="0"`، وهي آمنة مع SSR. يتبع السهمان الأيسر والأيمن الخيار `dir`، ثم أقرب `<RtlProvider>` أو `createRtl()`، ثم اتجاه الخيار `locale` (فاللغة `ar-SA` من اليمين إلى اليسار على الخادم أيضًا وتحمل `gridAttrs` السمة `dir="rtl"`)، وعند غياب الثلاثة فقط الاتجاه الذي يُعرض به الجدول. لا تحتوي الوحدة على أي بيانات تقويم: تأتي أطوال الأشهر الهجرية من `hijriMonthLength` وبداية الأسبوع من `getFirstDayOfWeek`.
 
 لحساب أجزاء رسائل SMS، استخدم `smsInfo` مع النص الذي ستُرسله كما هو. تحسب الدالة وحدات GSM-7 أو UTF-16 وتحافظ على أزواج الإفلات والأزواج البديلة داخل الجزء نفسه، وتسرد في `forcing` موضع كل ظهور لمحرف يستلزم Unicode. تقترح `suggestGsm7` بدائل لعلامات ترقيم ومسافات معروفة دون نقل الحروف العربية إلى اللاتينية أو حذف الرموز التعبيرية؛ أعد الحساب للتحقّق من النتيجة. يعرض `SmsCounter` عدّادًا بالعربية أو الإنجليزية مع إعلان غير مقاطع عند تغيّر عدد الأجزاء فقط، وتعيد `useSmsCounter` الحالة المحسوبة لواجهتك الخاصة. هذا تقدير لرسائل SMS القياسية، لا لحجم بيانات الإشعارات الفورية، وقد تختلف قواعد مزوّدي الخدمة.
 

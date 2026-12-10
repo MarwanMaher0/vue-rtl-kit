@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 217.12 kB / ≤ 217.37 kB | 72.34 kB / ≤ 72.44 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 163.35 kB / ≤ 163.60 kB | 63.83 kB / ≤ 63.93 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 225.57 kB / ≤ 225.82 kB | 75.16 kB / ≤ 75.26 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 169.79 kB / ≤ 170.04 kB | 66.29 kB / ≤ 66.39 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -188,6 +188,8 @@ result against the size and dependency limits below:
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 | `{ toHijri }` | 0.64 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useHijriDate }` | 1.33 kB / < 1.50 kB | components, directives, collation |
+| `{ buildMonthGrid }` | 2.29 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useCalendarGrid }` | 3.58 kB / < 4.00 kB | components, directives, collation |
 | `{ computePrayerTimes }` | 1.21 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ usePrayerTimes }` | 1.60 kB / < 2.00 kB | components, directives, collation |
 | `{ normalizeNumericInput }` | 0.61 kB / < 1.50 kB | `vue`, components, directives, collation |
@@ -345,6 +347,7 @@ excluded from `ModuleOptions`.
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
+| `useCalendarGrid(options)` | `UseCalendarGridReturn` (`weeks`, `title`, `weekdayNames`, `focused`, `selected`, `gridAttrs` refs + `select`, `onKeydown`, `nextMonth`, `prevMonth`) | State for a [Hijri or Gregorian date picker month](#calendar-grid) rendered as a `<table role="grid">`: cells with both dates, a roving tabindex, RTL-aware arrow keys, `min`/`max`, and ready-to-bind ARIA attributes. Follows the nearest `<RtlProvider>` / `createRtl()` locale and direction, and without one takes the direction of its `locale`; sets no timers or listeners, so it is SSR-safe. |
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useArabicTextFix(source, options?)` | `issues`, `fixed`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic text cleanup](#arabic-text-cleanup) for a writable text ref before applying edits. Options accept an object, ref, or getter; SSR-safe. |
@@ -1880,6 +1883,95 @@ accepts `'latn'` or `'arab'` digits. The composable returns `null` parts and `''
 throwing for invalid or out-of-range dates, has no DOM access, and renders identically on the
 server. Both `{ toHijri }` and `{ useHijriDate }` tree-shake under 1.5 kB gzip. See the
 [Hijri dates guide](./site/guide/hijri.md) ([العربية](./site/ar/guide/hijri.md)).
+
+### Calendar grid
+
+A date picker for an Arabic product needs a month that may be Hijri, a week that starts on the right
+day for the country, and arrow keys that go the right way in RTL: the next day is to the left.
+`buildMonthGrid` lays out one Gregorian or Hijri month as weeks of seven cells that carry both
+dates, `moveFocus` returns the day a key moves to, and `useCalendarGrid` holds the focused day, the
+selection and the ARIA attributes of a `<table role="grid">`. The module contains no calendar data:
+month lengths and conversions come from the [Hijri helpers](#hijri-dates), and the first day of the
+week and the weekend from the [workweek helpers](#workweek-and-business-days).
+
+```ts
+import { buildMonthGrid, moveFocus } from 'vue-rtl-kit'
+
+// Ramadan 1446 starts on Saturday 1 March 2025 and has 29 days.
+const weeks = buildMonthGrid({ year: 1446, month: 9, calendar: 'hijri', country: 'SA' })
+weeks.length // 5
+weeks[0][6].hijri // { y: 1446, m: 9, d: 1 }
+weeks[0][6].gregorian // { y: 2025, m: 3, d: 1 }
+weeks[0][0].inMonth // false
+
+const from = new Date(2025, 2, 12) // 12 Ramadan 1446
+moveFocus(from, 'ArrowLeft', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Mar 13 2025'
+moveFocus(from, 'ArrowLeft', { dir: 'ltr', calendar: 'hijri' }).toDateString() // 'Tue Mar 11 2025'
+moveFocus(from, 'PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Apr 10 2025'
+moveFocus(from, 'Shift+PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Sun Mar 01 2026'
+moveFocus(new Date(2025, 0, 31), 'PageDown', { dir: 'ltr', calendar: 'gregory' }).toDateString() // 'Fri Feb 28 2025'
+moveFocus(from, 'Enter', { dir: 'rtl', calendar: 'hijri' }) // null
+```
+
+`buildMonthGrid({ year, month, calendar, hijriCalendar?, firstDayOfWeek?, country?, weekend?, fixedWeeks?, today? })`
+takes `month` as `1` to `12` in both calendars. Each cell is
+`{ date, inMonth, isToday, isWeekend, gregorian: { y, m, d }, hijri: { y, m, d } | null }`; `hijri`
+is `null` where the Hijri calendar cannot represent the day. The first column is the country's
+first day of the week (Sunday for `SA` and `US`, Saturday for `EG`, Monday for `AE` and `MA`) unless
+`firstDayOfWeek` says otherwise, and `fixedWeeks` always returns six weeks.
+
+`moveFocus(date, key, { dir, calendar, min?, max? })` handles `ArrowLeft`, `ArrowRight`, `ArrowUp`,
+`ArrowDown`, `Home`, `End`, `PageUp`, `PageDown`, and `Shift+PageUp` / `Shift+PageDown` for a year,
+given as a name or a `KeyboardEvent`. Left and Right are swapped in RTL, Home and End go to the start
+and end of the week, month and year moves clamp the day to the length of the target month, and the
+result never passes `min` or `max`. It returns `null` for a key it does not handle.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useCalendarGrid } from 'vue-rtl-kit'
+
+const date = ref<Date | null>(null)
+const { weeks, title, weekdayNames, gridAttrs, select, onKeydown } = useCalendarGrid({
+  calendar: 'hijri',
+  locale: 'ar-SA',
+  modelValue: date,
+})
+</script>
+
+<template>
+  <table v-bind="gridAttrs" @keydown="onKeydown">
+    <caption>{{ title }}</caption>
+    <thead>
+      <tr>
+        <th v-for="name in weekdayNames" :key="name.day" scope="col" :abbr="name.long">{{ name.narrow }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="(week, index) in weeks" :key="index">
+        <td v-for="cell in week" :key="cell.key" v-bind="cell.attrs" @click="select(cell.date)">
+          {{ cell.hijri ? cell.hijri.d : cell.gregorian.d }}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+```
+
+`useCalendarGrid({ calendar, modelValue, locale?, country?, min?, max? })` returns reactive `weeks`,
+`title`, `weekdayNames`, `focused`, `selected` and `gridAttrs`, plus `select(date)`,
+`onKeydown(event)`, `nextMonth()` and `prevMonth()`. Exactly one cell has `tabindex="0"` (roving
+tabindex), so the grid is a single tab stop; `cell.attrs` also carries `aria-label`, `aria-selected`,
+`aria-current` and `aria-disabled`, and `gridAttrs` carries `role="grid"` and the title as
+`aria-label`. `onKeydown` moves focus to the new day's cell, changing month when needed, and selects
+on Enter or Space. Left and Right follow the `dir` option, then the nearest `<RtlProvider>` or
+`createRtl()` direction, then the direction of the `locale` option, so a grid with `locale: 'ar-SA'`
+is right-to-left on the server and in a unit test and `gridAttrs` carries `dir="rtl"`. Only a grid
+given none of the three follows the direction the table is rendered in. `nextMonth()`, `prevMonth()`
+and `select()` keep DOM focus on the focused day when its cell had it. The composable sets no timers
+or listeners and reads no DOM until a key is pressed, a day is selected or the month is changed, so
+it is SSR-safe. Both `{ buildMonthGrid }` and `{ useCalendarGrid }` tree-shake under 4 kB gzip. See the
+[calendar grid guide](./site/guide/calendar-grid.md) ([العربية](./site/ar/guide/calendar-grid.md)).
 
 ### Arabic date phrases
 

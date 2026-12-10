@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
 import { compile, createSSRApp, h, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { getInitial, groupByInitial } from '../src/alphaindex'
+import { buildMonthGrid, moveFocus, useCalendarGrid } from '../src/calendargrid'
+import { fromHijri } from '../src/hijri'
 import { initialsColor, getInitials } from '../src/initials'
 import {
   detectDirection,
@@ -417,7 +419,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -699,5 +701,85 @@ describe('site guide examples', () => {
     for (const { expression, actual, expected } of results) {
       expect({ expression, value: actual }).toEqual({ expression, value: expected })
     }
+  })
+
+  it('matches every documented calendar grid result, table row and the date picker template', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/calendar-grid.md'), readSite('ar/guide/calendar-grid.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic)).toEqual(fencedBlocks(english))
+
+    const blocks = fencedBlocks(english, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(block, ['buildMonthGrid', 'moveFocus', 'fromHijri'], [buildMonthGrid, moveFocus, fromHijri]))
+    }
+    expect(blocks).toHaveLength(9)
+    expect(results).toHaveLength(53)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+
+    // The country table is the workweek module's, and the grid follows it.
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const countries = tables(section(english, 'Week start and weekend'))[0]!
+    expect(countries.map(row => row[0])).toEqual(['`SA`', '`AE`', '`EG`', '`MA`', '`US`'])
+    for (const [code, first, weekend] of countries) {
+      const country = code!.replace(/`/g, '')
+      expect({ country, first }).toEqual({ country, first: dayNames[getFirstDayOfWeek(country)] })
+      expect({ country, weekend: weekend!.split(', ').sort() }).toEqual({ country, weekend: getWeekend(country).map(day => dayNames[day]).sort() })
+      const grid = buildMonthGrid({ year: 2025, month: 3, calendar: 'gregory', country }).flat()
+      expect(dayNames[grid[0]!.date.getDay()]).toBe(first)
+      expect([...new Set(grid.filter(cell => cell.isWeekend).map(cell => dayNames[cell.date.getDay()]))].sort()).toEqual(weekend!.split(', ').sort())
+    }
+
+    // The key table lists every key, and only Left and Right differ between the directions.
+    const keys = tables(section(english, 'Moving focus with the keyboard'))[0]!
+    expect(keys.map(row => row[0])).toEqual([
+      'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown',
+    ].map(key => `\`${key}\``))
+    const from = new Date(2025, 2, 12)
+    for (const [name, ltr, rtl] of keys) {
+      const key = name!.replace(/`/g, '')
+      const move = (dir: 'ltr' | 'rtl'): number => moveFocus(from, key, { dir, calendar: 'gregory', country: 'SA' })!.getTime()
+      expect({ key, same: ltr === rtl }).toEqual({ key, same: move('ltr') === move('rtl') })
+      expect({ key, same: ltr === rtl }).toEqual({ key, same: !/^Arrow(Left|Right)$/.test(key) })
+    }
+    expect(moveFocus(from, 'ArrowLeft', { dir: 'rtl', calendar: 'gregory' })).toEqual(moveFocus(from, 'ArrowRight', { dir: 'ltr', calendar: 'gregory' }))
+
+    // The date picker template renders against the composable it documents, on the server.
+    const sfc = fencedBlocks(english, 'vue')
+    expect(sfc).toHaveLength(1)
+    expect(sfc[0]).toContain("useCalendarGrid({\n  calendar: 'hijri',\n  locale: 'ar-SA',\n  modelValue: date,\n})")
+    const template = /<template>\n([\s\S]*)<\/template>/.exec(sfc[0]!)![1]!
+    let grid!: ReturnType<typeof useCalendarGrid>
+    const app = createSSRApp({
+      setup() {
+        grid = useCalendarGrid({ calendar: 'hijri', locale: 'ar-SA', today: '2025-03-10', modelValue: ref<Date | null>(null) })
+        return grid
+      },
+      render: compile(template),
+    })
+    const html = await renderToString(app)
+    expect(html).toContain('<table role="grid" dir="rtl" lang="ar-SA" aria-label="رمضان ١٤٤٦ هـ">')
+    expect(html).toContain('<p aria-live="polite">رمضان ١٤٤٦ هـ</p>')
+    expect([...html.matchAll(/<th scope="col" abbr="[^"]+">([^<]+)<\/th>/g)].map(match => match[1]).join(' ')).toBe('ح ن ث ر خ ج س')
+    expect(html.match(/<td /g)).toHaveLength(35)
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(html).toMatch(/<td tabindex="0" data-date="2025-03-10" aria-label="الاثنين، ١٠ رمضان ١٤٤٦ هـ" aria-selected="false" aria-current="date" class="today">\s*10\s*<\/td>/)
+    // The prose quotes the same strings.
+    for (const quoted of ['رمضان ١٤٤٦ هـ', 'ح ن ث ر خ ج س', 'الاثنين، ١٠ رمضان ١٤٤٦ هـ']) {
+      expect(english).toContain(`\`${quoted}\``)
+      expect(arabic).toContain(`\`${quoted}\``)
+    }
+
+    // Every attribute in the accessibility table is one the composable returns.
+    const attributes = tables(section(english, 'Accessibility'))[0]!
+    const cell = grid.weeks.value[0]![0]!
+    for (const [names, element] of attributes) {
+      const owner: object = element === '`<table>`' ? grid.gridAttrs.value : cell.attrs
+      for (const name of names!.replace(/`/g, '').split(', ')) expect(Object.keys(owner), `${name} on ${element}`).toContain(name)
+    }
+    expect(attributes.flatMap(row => row[1] === '`<td>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(cell.attrs).sort())
+    expect(attributes.flatMap(row => row[1] === '`<table>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(grid.gridAttrs.value).sort())
   })
 })

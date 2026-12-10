@@ -1809,6 +1809,187 @@ hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
 ```
 
+## شبكة التقويم {#calendar-grid}
+
+ترتّب `buildMonthGrid` شهرًا ميلاديًا أو هجريًا واحدًا في أسابيع من سبع خلايا تحمل التاريخين معًا، وتعيد `moveFocus` اليوم الذي ينقل إليه المفتاح في شبكة LTR أو RTL، وتحفظ `useCalendarGrid` اليوم الذي عليه التركيز واليوم المحدّد وسمات ARIA لجدول `<table role="grid">`. لا تحتوي الوحدة على أي بيانات تقويم: تأتي التواريخ الهجرية وأطوال الأشهر من [`toHijri` و`fromHijri` و`hijriMonthLength`](#hijri)، ويأتي أول أيام الأسبوع والعطلة الأسبوعية من [`getFirstDayOfWeek` و`getWeekend`](#workweek). ولا تستورد `buildMonthGrid` و`moveFocus` شيئًا من Vue. راجع [دليل شبكة التقويم](/ar/guide/calendar-grid) للاطلاع على جدول منتقي تاريخ كامل.
+
+| العنصر المُصدَّر | التوقيع | الوصف |
+| --- | --- | --- |
+| `buildMonthGrid` | `(options: MonthGridOptions) => CalendarCell[][]` | تعيد أسابيع شهر واحد، في كل أسبوع سبع خلايا تبدأ من أول أيام الأسبوع في البلد. قيمة `month` من `1` إلى `12` في التقويمين. يأخذ الشهر من أربعة أسابيع إلى ستة، ويعيد `fixedWeeks` ستة دائمًا. أيام الشهرين المجاورين في أول الشبكة وآخرها تحمل `inMonth: false`. ترمي `RangeError` لشهر خارج `1` إلى `12`، ولسنة ليست عددًا صحيحًا، ولقيمة `firstDayOfWeek` خارج `0` إلى `6`، ولتقويم غير معروف، ولشهر هجري لا يستطيع التقويم الهجري المختار تمثيله. |
+| `moveFocus` | `(date: CalendarDateInput, key: CalendarGridKey \| string \| CalendarKeyEventLike, options: MoveFocusOptions) => Date \| null` | تعيد اليوم الذي ينقل إليه المفتاح عند منتصف الليل بالتوقيت المحلي، مضبوطًا على `min` و`max`. نوع النتيجة `Date` إذا كان `key` من النوع `CalendarGridKey`. ينقل السهمان الأيسر والأيمن يومًا ويتبادلان في `dir: 'rtl'`؛ وينقل السهمان الأعلى والأسفل أسبوعًا؛ ويذهب `Home` و`End` إلى أول أيام الأسبوع وآخرها؛ وينقل `PageUp` و`PageDown` شهرًا من التقويم `calendar`، ومع `Shift` سنة، مع ضبط اليوم على طول الشهر المقصود. تعيد `null` لأي مفتاح آخر، ولمفتاح `Shift` مع مفتاح غير `PageUp` و`PageDown`، وعند الضغط على `Ctrl` أو `Alt` أو `Meta`. ترمي `RangeError` إذا لم تكن قيمة `date` تاريخًا. |
+| `useCalendarGrid` | `(options: UseCalendarGridOptions) => UseCalendarGridReturn` | حالة تفاعلية لشبكة شهر في منتقي التاريخ: `weeks` و`title` و`weekdayNames` و`focused` و`selected` و`gridAttrs` و`select(date)` و`onKeydown(event)` و`nextMonth()` و`prevMonth()`. تحمل خلية واحدة فقط `tabindex="0"` (نمط `tabindex` المتنقل). تتبع لغة واتجاه ونظام أرقام أقرب `<RtlProvider>` أو `createRtl()`، وعند غيابهما تأخذ اتجاه `locale`؛ ولا تضبط مؤقّتات ولا مستمعين ولا تقرأ DOM إلا عند الضغط على مفتاح أو تحديد يوم أو تغيير الشهر، فهي آمنة مع SSR. |
+
+```ts
+export type CalendarGridCalendar = 'gregory' | 'hijri'
+export type CalendarDateInput = Date | number | string // 'YYYY-MM-DD' is read as that local day
+export type CalendarGridCountry = WorkweekCountry | (string & {}) // 'SA' or 'ar-SA'
+
+export interface CalendarDateParts {
+  y: number
+  m: number // 1 to 12
+  d: number
+}
+
+export interface CalendarCell {
+  date: Date // Local midnight
+  inMonth: boolean
+  isToday: boolean
+  isWeekend: boolean
+  gregorian: CalendarDateParts
+  hijri: CalendarDateParts | null // null when the Hijri calendar cannot represent the day
+}
+
+export interface MonthGridOptions {
+  year: number
+  month: number // 1 to 12 in `calendar`
+  calendar: CalendarGridCalendar
+  hijriCalendar?: HijriCalendar // Default: 'islamic-umalqura'
+  firstDayOfWeek?: Weekday // Overrides the country's
+  country?: CalendarGridCountry | null
+  weekend?: readonly Weekday[] // Overrides the country's
+  fixedWeeks?: boolean // Always six weeks
+  today?: CalendarDateInput // Default: the current local day
+}
+
+export type CalendarGridKey =
+  | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
+  | 'Home' | 'End' | 'PageUp' | 'PageDown'
+  | 'Shift+PageUp' | 'Shift+PageDown'
+
+export interface CalendarKeyEventLike {
+  key: string
+  shiftKey?: boolean
+  ctrlKey?: boolean
+  altKey?: boolean
+  metaKey?: boolean
+}
+
+export interface MoveFocusOptions {
+  dir: Direction
+  calendar: CalendarGridCalendar
+  hijriCalendar?: HijriCalendar
+  firstDayOfWeek?: Weekday // For Home and End
+  country?: CalendarGridCountry | null
+  min?: CalendarDateInput | null
+  max?: CalendarDateInput | null
+}
+
+export interface UseCalendarGridOptions {
+  calendar: MaybeRefOrGetter<CalendarGridCalendar>
+  modelValue: Ref<Date | null> | Ref<Date | null | undefined> | MaybeRefOrGetter<CalendarDateInput | null | undefined>
+  hijriCalendar?: MaybeRefOrGetter<HijriCalendar | undefined>
+  locale?: MaybeRefOrGetter<string | undefined> // Default: the direction scope's locale, then 'en'
+  country?: MaybeRefOrGetter<CalendarGridCountry | null | undefined> // Default: the region of the locale
+  firstDayOfWeek?: MaybeRefOrGetter<Weekday | undefined>
+  weekend?: MaybeRefOrGetter<readonly Weekday[] | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined> // Default: the direction scope, then the locale's direction, then the rendered direction
+  numberingSystem?: MaybeRefOrGetter<NumberingSystem | undefined>
+  fixedWeeks?: MaybeRefOrGetter<boolean | undefined>
+  min?: MaybeRefOrGetter<CalendarDateInput | null | undefined>
+  max?: MaybeRefOrGetter<CalendarDateInput | null | undefined>
+  today?: MaybeRefOrGetter<CalendarDateInput | undefined> // Default: the device clock
+  onSelect?: (date: Date) => void
+}
+
+export interface CalendarWeekdayName {
+  day: Weekday
+  long: string // 'السبت'
+  short: string
+  narrow: string // 'س'
+}
+
+export interface CalendarGridAttrs {
+  role: 'grid'
+  dir: Direction | undefined // Set when an option, a scope or the locale gives a direction
+  lang: string
+  'aria-label': string // The title
+}
+
+export interface CalendarCellAttrs {
+  tabindex: 0 | -1
+  'data-date': string // 'YYYY-MM-DD', Gregorian
+  'aria-label': string // The full date in the grid's calendar and locale
+  'aria-selected': 'true' | 'false' | undefined
+  'aria-current': 'date' | undefined
+  'aria-disabled': 'true' | undefined
+}
+
+export interface CalendarGridCell extends CalendarCell {
+  key: string // 'YYYY-MM-DD'
+  label: string
+  isFocused: boolean
+  isSelected: boolean
+  isDisabled: boolean // Outside min and max
+  attrs: CalendarCellAttrs
+}
+
+export interface UseCalendarGridReturn {
+  weeks: ComputedRef<CalendarGridCell[][]>
+  title: ComputedRef<string>
+  weekdayNames: ComputedRef<CalendarWeekdayName[]>
+  focused: WritableComputedRef<Date>
+  selected: ComputedRef<Date | null>
+  gridAttrs: ComputedRef<CalendarGridAttrs>
+  select: (date: CalendarDateInput) => boolean
+  onKeydown: (event: KeyboardEvent) => void
+  nextMonth: () => void
+  prevMonth: () => void
+}
+```
+
+```ts
+import { buildMonthGrid, moveFocus } from 'vue-rtl-kit'
+
+// Ramadan 1446 starts on Saturday 1 March 2025 and has 29 days.
+const weeks = buildMonthGrid({ year: 1446, month: 9, calendar: 'hijri', country: 'SA' })
+weeks.length // 5
+weeks[0][6].hijri // { y: 1446, m: 9, d: 1 }
+weeks[0][6].gregorian // { y: 2025, m: 3, d: 1 }
+weeks[0][0].inMonth // false
+
+const from = new Date(2025, 2, 12) // 12 Ramadan 1446
+moveFocus(from, 'ArrowLeft', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Mar 13 2025'
+moveFocus(from, 'ArrowLeft', { dir: 'ltr', calendar: 'hijri' }).toDateString() // 'Tue Mar 11 2025'
+moveFocus(from, 'PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Thu Apr 10 2025'
+moveFocus(from, 'Shift+PageDown', { dir: 'rtl', calendar: 'hijri' }).toDateString() // 'Sun Mar 01 2026'
+moveFocus(new Date(2025, 0, 31), 'PageDown', { dir: 'ltr', calendar: 'gregory' }).toDateString() // 'Fri Feb 28 2025'
+moveFocus(from, 'Enter', { dir: 'rtl', calendar: 'hijri' }) // null
+```
+
+اربط `gridAttrs` و`onKeydown` بالعنصر `<table>` و`cell.attrs` بكل عنصر `<td>`. تكتب `select()` كائن `Date` عند منتصف الليل بالتوقيت المحلي في `modelValue` القابل للكتابة وتستدعي `onSelect`؛ ويحدّد `Enter` والمسافة اليوم الذي عليه التركيز. يتبع السهمان الأيسر والأيمن الخيار `dir`، ثم أقرب نطاق اتجاه، ثم اتجاه الخيار `locale` (اللغة `'ar-SA'` من اليمين إلى اليسار، من دون DOM يُقاس)، وعند غياب الثلاثة فقط الاتجاه الذي يُعرض به الجدول. وتحمل `gridAttrs.dir` الاتجاه نفسه، فيحمل HTML الصادر عن الخادم السمة `dir="rtl"` للشبكة العربية. وتُبقي `nextMonth()` و`prevMonth()` و`select()` تركيز DOM على اليوم الذي عليه التركيز إذا كانت خليته تحمله. وإذا كانت حركة الشهر أو السنة الهجرية ستخرج عن نطاق التقويم نُفِّذت بالأشهر الميلادية.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useCalendarGrid } from 'vue-rtl-kit'
+
+const date = ref<Date | null>(null)
+const { weeks, title, weekdayNames, gridAttrs, select, onKeydown } = useCalendarGrid({
+  calendar: 'hijri',
+  locale: 'ar-SA',
+  modelValue: date,
+})
+</script>
+
+<template>
+  <table v-bind="gridAttrs" @keydown="onKeydown">
+    <caption>{{ title }}</caption>
+    <thead>
+      <tr>
+        <th v-for="name in weekdayNames" :key="name.day" scope="col" :abbr="name.long">{{ name.narrow }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="(week, index) in weeks" :key="index">
+        <td v-for="cell in week" :key="cell.key" v-bind="cell.attrs" @click="select(cell.date)">
+          {{ cell.hijri ? cell.hijri.d : cell.gregorian.d }}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+```
+
 ## عبارات التاريخ بالعربية {#date-phrases}
 
 تستخرج `parseArabicDatePhrase(text: string, options?: ArabicDatePhraseOptions): ArabicDatePhraseResult` تاريخًا أو وقتًا أو نطاقًا مدعومًا من نص عربي، دون الاعتماد على Vue. تختار أول تطابق في ترتيب النص عند حدود الكلمات، وتفضّل أطول عبارة عندما تتطابق عدة عبارات بدءًا من الموضع نفسه. ويمكن أن يتبع اليومَ وقتٌ ضمن العبارة نفسها. راجع [دليل عبارات التاريخ بالعربية](/ar/guide/date-phrases) للصيغ المدعومة، ومنها `بكرا` بمعنى `غدا` في اللهجة الخليجية، وأوقات مثل `الساعة ٩ إلا ربع صباحًا`، ونطاقات مثل `الليلة`.

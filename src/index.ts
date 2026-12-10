@@ -215,6 +215,24 @@ export type {
   HijriParts,
   HijriStyle,
 } from './hijri'
+export { buildMonthGrid, moveFocus, useCalendarGrid } from './calendargrid'
+export type {
+  CalendarCell,
+  CalendarCellAttrs,
+  CalendarDateInput,
+  CalendarDateParts,
+  CalendarGridAttrs,
+  CalendarGridCalendar,
+  CalendarGridCell,
+  CalendarGridCountry,
+  CalendarGridKey,
+  CalendarKeyEventLike,
+  CalendarWeekdayName,
+  MonthGridOptions,
+  MoveFocusOptions,
+  UseCalendarGridOptions,
+  UseCalendarGridReturn,
+} from './calendargrid'
 export { formatWhileTyping, normalizeNumericInput } from './numberinput'
 export type {
   FormatWhileTypingOptions,
