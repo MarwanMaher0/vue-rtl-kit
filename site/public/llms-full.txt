@@ -1098,6 +1098,68 @@ Sources:
 - [البحث بالكتابة في القوائم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/typeahead)
 - [Typeahead API](https://marwanmaher0.github.io/vue-rtl-kit/api#typeahead)
 
+## Swipe gestures: classifySwipe, edgeSwipe, and useSwipe
+
+A swipe is a physical gesture; its meaning is logical. `classifySwipe(points, { dir, threshold?, velocity?, maxAngle? })` is pure, Vue-free and DOM-free: it reads the first and last usable `{ x, y, t }` sample of a gesture and returns `null` or `{ axis, physical, logical, distance, velocity }`. `distance` is the travel along the dominant axis in px and `velocity` is that distance over the elapsed milliseconds in px/ms; both are positive. Middle samples are ignored, and `null`, `undefined`, a non-array, non-finite samples, and fewer than two usable samples all return `null` without throwing.
+
+Defaults (also exported as `DEFAULT_SWIPE_THRESHOLD`, `DEFAULT_SWIPE_VELOCITY`, `DEFAULT_SWIPE_MAX_ANGLE`, and `DEFAULT_SWIPE_EDGE_SIZE`):
+- `threshold`: `24` px of travel along the dominant axis.
+- `velocity`: `0.3` px/ms minimum, so a slow drag is not a swipe.
+- `maxAngle`: `30` degrees from the dominant axis. Because the dominant axis is the one with the larger delta, the angle from it never exceeds `45` degrees: a `maxAngle` of `45` or more accepts every move, and only a narrower value rejects diagonals.
+- `size` (edge swipes): `24` px from the logical edge.
+
+Logical mapping:
+- A left swipe is `next` in LTR and `prev` in RTL; a right swipe is `prev` in LTR and `next` in RTL.
+- Vertical gestures keep their physical name: `up` and `down`.
+
+`edgeSwipe(points, { dir, edge, size?, width?, threshold?, velocity?, maxAngle? })` classifies a drawer gesture. The logical `start` edge is the left edge in LTR and the right edge in RTL; the logical `end` edge is the opposite one. A gesture qualifies when its first sample lies within `size` px of the requested edge, it is a horizontal swipe by the same rules, and it travels away from that edge. It returns `{ axis: 'x', edge, physical, logical, distance, velocity }`, where `logical` is the logical edge the drawer belongs to. Pass `width` when the samples are not viewport coordinates; without it the viewport width (`document.documentElement.clientWidth`, else `window.innerWidth`) locates the inline-end edge. The samples are never used to guess a width - a pull from the end edge starts at the largest `x` in `points`, so guessing would let a pull from the middle of the screen pass the edge check - and with no width to read, on the server for instance, `edgeSwipe` returns `null`.
+
+`useSwipe(target, options?)` returns readonly `swiping`, `direction`, `logical`, `deltaX`, `deltaY`, and `lastSwipe` refs.
+
+Options (`UseSwipeOptions`):
+- `dir`: value, ref, or getter; defaults to the direction scope `useDirection()` resolves - the nearest `<RtlProvider>`, then the app-level store from `createRtl()` - and to `ltr` outside one.
+- `axis`: `'x'` (default), `'y'`, or `'both'`; swipes along the other axis are not reported.
+- `threshold`, `velocity`, `maxAngle`: the same defaults as `classifySwipe`.
+- `onSwipe`: called with the classified swipe when a gesture completes.
+- `preventScroll`: default `true`; calls `preventDefault()` on moves along `axis`, decided per move from the movement of that event alone (current point minus previous point).
+- `mouse`: default `false`; mouse pointers are ignored unless enabled.
+
+Behavior:
+- Pointer Events are used when available, and the starting pointer is captured with `setPointerCapture`; otherwise the composable falls back to `touchstart` / `touchmove` / `touchend` / `touchcancel`.
+- `preventDefault()` is never called for a move along the other axis, and the decision is per move rather than cumulative: a vertical move that follows horizontal progress is left to the browser on `axis: 'x'`, and the mirror on `axis: 'y'`. `axis: 'both'` prevents every move.
+- `touch-action` is set on the target while mounted (`pan-y` for `axis: 'x'`, `pan-x` for `axis: 'y'`, `none` for `axis: 'both'`) and the previous inline value is restored on unmount together with every listener.
+- `pointercancel` / `touchcancel` drop the gesture without reporting it, and a second pointer or finger cancels the gesture until every pointer is released.
+- `direction` and `logical` keep the last recognised swipe: a tap, a cancelled or multi-touch gesture, or a swipe along the other axis never clears them.
+- SSR-safe: no listener is attached on the server.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useSwipe } from 'vue-rtl-kit'
+
+const track = ref<HTMLElement | null>(null)
+const page = ref(0)
+
+useSwipe(track, {
+  axis: 'x',
+  onSwipe: ({ logical }) => {
+    page.value += logical === 'next' ? 1 : -1
+  },
+})
+</script>
+
+<template>
+  <div ref="track" class="carousel">
+    <p>الصفحة {{ page + 1 }}</p>
+  </div>
+</template>
+```
+
+Sources:
+- [Swipe gestures](https://marwanmaher0.github.io/vue-rtl-kit/guide/swipe)
+- [إيماءات السحب](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/swipe)
+- [Swipe API](https://marwanmaher0.github.io/vue-rtl-kit/api#swipe)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.
@@ -1883,6 +1945,7 @@ Core types:
 - ScrollInlineOptions contains optional behavior; ScrollInlineEdges contains atStart and atEnd; UseInlineScrollOptions contains optional tolerance; UseInlineScrollReturn exposes readonly offset, max, atStart, atEnd plus scrollTo, scrollBy, scrollToStart, and scrollToEnd.
 - SearchOptions contains optional taMarbuta, alefMaqsura, and digits booleans (all defaulting to true); SearchMatch contains start and end UTF-16 offsets in the original string.
 - TypeaheadOptions contains optional selector, label, timeout, skipDisabled, wrap, and onMatch; TypeaheadMatchDetail contains index, element, and query; TypeaheadController exposes destroy, refresh, and reset.
+- SwipePoint is { x: number; y: number; t: number }; ClassifySwipeOptions requires dir and accepts optional threshold (default 24 px), velocity (default 0.3 px/ms), and maxAngle (default 30 degrees); SwipeResult is { axis: 'x' | 'y'; physical: 'left' | 'right' | 'up' | 'down'; logical: 'next' | 'prev' | 'start' | 'end' | 'up' | 'down'; distance: number; velocity: number }; EdgeSwipeOptions extends ClassifySwipeOptions with edge ('start' | 'end'), optional size (default 24 px), and optional width; EdgeSwipeResult is { axis: 'x'; edge; physical: 'left' | 'right'; logical: 'start' | 'end'; distance; velocity }; UseSwipeOptions accepts optional dir, axis ('x' | 'y' | 'both'), threshold, velocity, maxAngle, onSwipe, preventScroll, and mouse; UseSwipeReturn exposes readonly swiping, direction, logical, deltaX, deltaY, and lastSwipe.
 - DigitsDirectiveValue is { to?: 'latn' | 'arab' | 'arabext'; decimal?: boolean } | undefined; import this type for a reactive directive binding.
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
 - SlugMode is 'unicode' | 'ascii'; SlugDigits is 'latin' | 'native'; SlugOptions contains optional mode, separator (default '-'), maxLength (default 80), lowercase (default true), digits, and fallback (default '') for slugify; UseSlugReturn contains slug (ComputedRef<string>), setManual(value), reset(), and isManual (ComputedRef<boolean>).

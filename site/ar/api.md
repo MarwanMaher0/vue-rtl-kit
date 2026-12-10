@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useSwipe` | `(target: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: UseSwipeOptions) => UseSwipeReturn` | [حالة سحب](#swipe) تفاعلية (`swiping` و`direction` و`logical` و`deltaX` و`deltaY` و`lastSwipe`) تُجمع من أحداث المؤشر مع التقاط المؤشر أو من أحداث اللمس كبديل؛ تتجاهل الفأرة ما لم تُفعَّل، ولا تحجب التمرير على المحور الآخر، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
@@ -224,6 +225,78 @@ export interface TypeaheadController {
 ```
 
 تُختار العناصر افتراضيًا عبر `[data-typeahead]`، وإذا لم توجد فعبر `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]`. يأتي العنوان من `aria-label` ثم `textContent`. يبدأ البحث بعد العنصر المركّز حاليًا ويلتف افتراضيًا، وتكرار الحرف نفسه يتنقّل بين العناصر التي تبدأ به. ويُصفَّر المخزن بعد `timeout` بالمللي ثانية (افتراضيًا `500`). ويتجاوز `skipDisabled` (افتراضيًا `true`) عناصر `disabled` و`aria-disabled="true"` و`hidden` و`aria-hidden="true"` و`display: none` و`visibility: hidden`. تنقل المحارف المطبوعة التركيز وتستدعي `preventDefault()` فقط عندما ينتقل التركيز فعليًا؛ وتُتجاهل المسافة مع مخزن فارغ والأحداث الملغاة (`defaultPrevented`) واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME (`isComposing` و`keyCode === 229`) والكتابة داخل حقول الإدخال والنص والاختيار والمحتوى القابل للتحرير المتداخلة. وتضبط المطابقة `tabindex="0"` على العنصر و`-1` على البقية، وتُطلق الحدث الصاعد `typeahead-match` من نوع `CustomEvent<TypeaheadMatchDetail>`.
+
+## إيماءات السحب {#swipe}
+
+تصنيف إيماءات نقي بلا Vue مع دالة تركيبية لـ Vue. تقرأ `classifySwipe` أول وآخر عيّنة صالحة من عيّنات المؤشر وتشترط مسافة لا تقل عن `threshold` بكسل على المحور الغالب، وزاوية لا تتجاوز `maxAngle` درجة عن ذلك المحور، وسرعة لا تقل عن `velocity` بكسل/مللي ثانية؛ وتعيد `null` أو `{ axis, physical, logical, distance, velocity }`. السحبة إلى اليسار هي `next` في LTR و`prev` في RTL، والإيماءات العمودية تُبقي `up` و`down`. وتشترط `edgeSwipe` إضافةً إلى ذلك أن تقع العيّنة الأولى ضمن `size` بكسل من حافة منطقية وأن تتحرك الإيماءة بعيدًا عنها؛ وتحدّد حافة نهاية السطر من `width`، وافتراضيًا من عرض منفذ العرض (`document.documentElement.clientWidth` ثم `window.innerWidth`)، وتعيد `null` عند غياب أي عرض يمكن قراءته — على الخادم مثلًا — بدل تخمينه من العيّنات. أما `useSwipe` فتجمع العيّنات من أحداث المؤشر (مع التقاط المؤشر) أو من أحداث اللمس، وتتجاهل الفأرة ما لم تُضبط `mouse: true`، وتتخذ قرار `preventDefault()` لكل حركة على حدة من حركة ذلك الحدث وحدها — فلا تُحجب حركة عمودية بعد تقدّم أفقي مع `axis: 'x'` ولا العكس مع `'y'` — وتضبط `touch-action` أثناء التركيب وتستعيد القيمة السابقة بعده، وتقرأ الاتجاه من أقرب `<RtlProvider>` أو `createRtl()` عند عدم تحديد `dir`، وتُبقي `direction` و`logical` على آخر سحبة متعرَّف عليها (فالنقر أو الإيماءة الملغاة أو متعددة اللمس أو السحبة على المحور الآخر لا يمسحها)، وهي آمنة مع SSR. راجع [دليل السحب](/ar/guide/swipe) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `classifySwipe` | `(points: readonly SwipePoint[] \| null \| undefined, options: ClassifySwipeOptions) => SwipeResult \| null` | تصنيف إيماءة من عيّنات `{ x, y, t }` دون أن ترمي أي خطأ. |
+| `edgeSwipe` | `(points: readonly SwipePoint[] \| null \| undefined, options: EdgeSwipeOptions) => EdgeSwipeResult \| null` | تصنيف إيماءة درج تبدأ عند الحافة المنطقية `start` أو `end`. |
+| `useSwipe` | `(target: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: UseSwipeOptions) => UseSwipeReturn` | حالة سحب تفاعلية لسطح مع تنظيف تلقائي عند إلغاء التركيب؛ آمنة مع SSR. |
+| `DEFAULT_SWIPE_THRESHOLD` | `number` | `24` بكسل من الحركة على المحور الغالب. |
+| `DEFAULT_SWIPE_VELOCITY` | `number` | `0.3` بكسل/مللي ثانية كحد أدنى للسرعة. |
+| `DEFAULT_SWIPE_MAX_ANGLE` | `number` | `30` درجة عن المحور الغالب. |
+| `DEFAULT_SWIPE_EDGE_SIZE` | `number` | `24` بكسل من الحافة المنطقية. |
+
+```ts
+export interface SwipePoint {
+  x: number
+  y: number
+  t: number
+}
+
+export interface ClassifySwipeOptions {
+  dir: Direction
+  threshold?: number
+  velocity?: number
+  maxAngle?: number
+}
+
+export interface SwipeResult {
+  axis: 'x' | 'y'
+  physical: 'left' | 'right' | 'up' | 'down'
+  logical: 'next' | 'prev' | 'start' | 'end' | 'up' | 'down'
+  distance: number
+  velocity: number
+}
+
+export interface EdgeSwipeOptions extends ClassifySwipeOptions {
+  edge: 'start' | 'end'
+  size?: number
+  width?: number
+}
+
+export interface EdgeSwipeResult {
+  axis: 'x'
+  edge: 'start' | 'end'
+  physical: 'left' | 'right'
+  logical: 'start' | 'end'
+  distance: number
+  velocity: number
+}
+
+export interface UseSwipeOptions {
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  axis?: 'x' | 'y' | 'both'
+  threshold?: number
+  velocity?: number
+  maxAngle?: number
+  onSwipe?: (swipe: SwipeResult) => void
+  preventScroll?: boolean
+  mouse?: boolean
+}
+
+export interface UseSwipeReturn {
+  readonly swiping: Readonly<Ref<boolean>>
+  readonly direction: Readonly<Ref<SwipePhysical | null>>
+  readonly logical: Readonly<Ref<SwipeLogical | null>>
+  readonly deltaX: Readonly<Ref<number>>
+  readonly deltaY: Readonly<Ref<number>>
+  readonly lastSwipe: Readonly<Ref<SwipeResult | null>>
+}
+```
 
 ## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
 

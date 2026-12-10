@@ -228,6 +228,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
   },
+  'guide/swipe': {
+    en: ['Swipe gestures in RTL carousels, tabs, and drawers', 'Classify swipes with classifySwipe and edgeSwipe and bind them in Vue with useSwipe: a left swipe is next in LTR and prev in RTL, drawers open from the logical edge, and vertical scrolling is never blocked.'],
+    ar: ['إيماءات السحب في أشرطة العرض والتبويبات والأدراج', 'صنّف السحبات عبر classifySwipe وedgeSwipe واربطها في Vue عبر useSwipe: السحبة إلى اليسار هي التالي في LTR والسابق في RTL، والأدراج تُفتح من الحافة المنطقية، والتمرير العمودي لا يُحجب أبدًا.'],
+  },
   'guide/shortcuts': {
     en: ['Keyboard shortcuts for Arabic layouts and RTL hints', 'Match keys across keyboard layouts with parseShortcut and matchShortcut, bind shortcuts in Vue with useShortcut, and display Arabic names and platform-specific labels with ShortcutHint.'],
     ar: ['اختصارات لوحة المفاتيح للتخطيطات العربية وواجهات RTL', 'طابق ضغطات المفاتيح عبر تخطيطات مختلفة باستخدام parseShortcut وmatchShortcut، واربط الاختصارات في Vue عبر useShortcut، واعرض أسماء المفاتيح بالعربية وفق المنصّة عبر ShortcutHint.'],

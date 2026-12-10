@@ -538,6 +538,28 @@ export type {
   PrayerTimes,
 } from './prayer'
 
+export {
+  classifySwipe,
+  edgeSwipe,
+  useSwipe,
+  DEFAULT_SWIPE_EDGE_SIZE,
+  DEFAULT_SWIPE_MAX_ANGLE,
+  DEFAULT_SWIPE_THRESHOLD,
+  DEFAULT_SWIPE_VELOCITY,
+} from './swipe'
+export type {
+  ClassifySwipeOptions,
+  EdgeSwipeOptions,
+  EdgeSwipeResult,
+  SwipeAxis,
+  SwipeLogical,
+  SwipePhysical,
+  SwipePoint,
+  SwipeResult,
+  UseSwipeOptions,
+  UseSwipeReturn,
+} from './swipe'
+
 export { isClient, isServer } from './env'
 
 export type {

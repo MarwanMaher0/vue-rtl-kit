@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useSwipe` | `(target: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: UseSwipeOptions) => UseSwipeReturn` | Reactive [swipe state](#swipe) (`swiping`, `direction`, `logical`, `deltaX`, `deltaY`, `lastSwipe`) collected from Pointer Events with pointer capture or a touch-event fallback; ignores the mouse unless enabled, never blocks scrolling along the other axis, and is SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
@@ -224,6 +225,78 @@ export interface TypeaheadController {
 ```
 
 Items default to `[data-typeahead]`, falling back to `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]` when no `[data-typeahead]` items exist. The label defaults to `aria-label`, then `textContent`. Search starts after the currently focused item and wraps by default; repeating one character cycles through the items that start with it. The buffer resets after `timeout` milliseconds (default `500`). `skipDisabled` (default `true`) skips `disabled`, `aria-disabled="true"`, `hidden`, `aria-hidden="true"`, `display: none`, and `visibility: hidden` items. Printable keys move focus and call `preventDefault()` only when a match moves it; spaces with an empty buffer, already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), and keys typed inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets `tabindex="0"` on the item and `-1` on the rest, and dispatches a bubbling `typeahead-match` `CustomEvent<TypeaheadMatchDetail>`.
+
+## Swipe gestures {#swipe}
+
+Pure, Vue-free gesture classification plus a Vue composable. `classifySwipe` reads the first and last usable pointer sample and requires at least `threshold` px of travel along the dominant axis, an angle within `maxAngle` degrees of that axis, and a speed of at least `velocity` px/ms; it returns `null` or `{ axis, physical, logical, distance, velocity }`. A left swipe is `next` in LTR and `prev` in RTL, and vertical gestures keep `up` / `down`. `edgeSwipe` additionally requires the first sample to lie within `size` px of a logical edge and the gesture to travel away from it; it locates the inline-end edge from `width`, defaulting to the viewport width (`document.documentElement.clientWidth`, else `window.innerWidth`), and returns `null` when no width can be read — on the server, for instance — rather than guessing one from the samples. `useSwipe` collects the samples from Pointer Events (with pointer capture) or touch events, ignores the mouse unless `mouse: true`, decides `preventDefault()` per move from the movement of that event alone — so a vertical move after horizontal progress is never blocked on `axis: 'x'`, and the mirror for `'y'` — sets `touch-action` while mounted and restores the previous value afterwards, reads the direction from the nearest `<RtlProvider>` / `createRtl()` scope when `dir` is not given, keeps `direction` and `logical` at the last recognised swipe (a tap, a cancelled or multi-touch gesture, or an off-axis swipe never clears them), and is SSR-safe. See the [swipe guide](/guide/swipe) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `classifySwipe` | `(points: readonly SwipePoint[] \| null \| undefined, options: ClassifySwipeOptions) => SwipeResult \| null` | Classify a gesture from `{ x, y, t }` samples; never throws. |
+| `edgeSwipe` | `(points: readonly SwipePoint[] \| null \| undefined, options: EdgeSwipeOptions) => EdgeSwipeResult \| null` | Classify a drawer gesture that starts at the logical `start` or `end` edge. |
+| `useSwipe` | `(target: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: UseSwipeOptions) => UseSwipeReturn` | Reactive swipe state for a surface, with automatic unmount cleanup; SSR-safe. |
+| `DEFAULT_SWIPE_THRESHOLD` | `number` | `24` px of travel along the dominant axis. |
+| `DEFAULT_SWIPE_VELOCITY` | `number` | `0.3` px/ms minimum speed. |
+| `DEFAULT_SWIPE_MAX_ANGLE` | `number` | `30` degrees from the dominant axis. |
+| `DEFAULT_SWIPE_EDGE_SIZE` | `number` | `24` px from a logical edge. |
+
+```ts
+export interface SwipePoint {
+  x: number
+  y: number
+  t: number
+}
+
+export interface ClassifySwipeOptions {
+  dir: Direction
+  threshold?: number
+  velocity?: number
+  maxAngle?: number
+}
+
+export interface SwipeResult {
+  axis: 'x' | 'y'
+  physical: 'left' | 'right' | 'up' | 'down'
+  logical: 'next' | 'prev' | 'start' | 'end' | 'up' | 'down'
+  distance: number
+  velocity: number
+}
+
+export interface EdgeSwipeOptions extends ClassifySwipeOptions {
+  edge: 'start' | 'end'
+  size?: number
+  width?: number
+}
+
+export interface EdgeSwipeResult {
+  axis: 'x'
+  edge: 'start' | 'end'
+  physical: 'left' | 'right'
+  logical: 'start' | 'end'
+  distance: number
+  velocity: number
+}
+
+export interface UseSwipeOptions {
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  axis?: 'x' | 'y' | 'both'
+  threshold?: number
+  velocity?: number
+  maxAngle?: number
+  onSwipe?: (swipe: SwipeResult) => void
+  preventScroll?: boolean
+  mouse?: boolean
+}
+
+export interface UseSwipeReturn {
+  readonly swiping: Readonly<Ref<boolean>>
+  readonly direction: Readonly<Ref<SwipePhysical | null>>
+  readonly logical: Readonly<Ref<SwipeLogical | null>>
+  readonly deltaX: Readonly<Ref<number>>
+  readonly deltaY: Readonly<Ref<number>>
+  readonly lastSwipe: Readonly<Ref<SwipeResult | null>>
+}
+```
 
 ## Keyboard shortcuts {#keyboard-shortcuts}
 

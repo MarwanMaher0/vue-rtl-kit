@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ classifySwipe }`, `{ useSwipe }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -204,6 +204,8 @@ result against the size and dependency limits below:
 | `{ useCsvImport }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 | `{ toCsv }` | 0.85 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useCsvExport }` | 1.21 kB / < 3.00 kB | components, directives, collation |
+| `{ classifySwipe }` | 0.59 kB / ≤ 2.00 kB | `vue` |
+| `{ useSwipe }` | 1.88 kB / ≤ 2.00 kB | — |
 
 ## Quickstart — Vue
 
@@ -338,6 +340,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useSwipe(target, options?)` | `UseSwipeReturn` | Readonly `swiping`, `direction`, `logical`, `deltaX`, `deltaY`, `lastSwipe` refs for [swipe gestures](#swipe-gestures) collected from Pointer Events with pointer capture or a touch-event fallback. Ignores the mouse unless enabled, decides `preventDefault()` per move so it never blocks a move along the other axis, keeps `direction` and `logical` at the last recognised swipe, restores `touch-action` on unmount, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
 | `useAlphabetIndex(items, options?)` | `UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` (jump labels with enabled states), plus `scrollTo(letter)`. Accepts an array, ref, or getter; SSR-safe. |
@@ -678,6 +681,48 @@ scrollInlineEdges(el, 1)                  // { atStart, atEnd }
 No overflow returns `0` and `{ atStart: true, atEnd: true }`. Passing `null`, running on the
 server, or passing `NaN`/`Infinity` returns `0` or acts as a no-op and never throws. For reactive
 Vue components, use `useInlineScroll(target)`.
+
+### Swipe gestures
+
+A swipe is physical — the finger moves left, right, up, or down. What it means is logical: "next",
+"previous", or the edge a drawer belongs to. A carousel that reads the physical direction treats a
+left swipe as "next" in Arabic too, opens drawers from the wrong edge, and hijacks vertical
+scrolling. These helpers return both readings.
+
+```ts
+import { classifySwipe, edgeSwipe, useSwipe } from 'vue-rtl-kit'
+
+classifySwipe([{ x: 200, y: 10, t: 0 }, { x: 120, y: 14, t: 100 }], { dir: 'ltr' })
+// { axis: 'x', physical: 'left', logical: 'next', distance: 80, velocity: 0.8 }
+classifySwipe([{ x: 200, y: 10, t: 0 }, { x: 120, y: 14, t: 100 }], { dir: 'rtl' })
+// { axis: 'x', physical: 'left', logical: 'prev', distance: 80, velocity: 0.8 }
+edgeSwipe([{ x: 8, y: 40, t: 0 }, { x: 158, y: 44, t: 100 }], { dir: 'ltr', edge: 'start', width: 400 })
+// { axis: 'x', edge: 'start', physical: 'right', logical: 'start', distance: 150, velocity: 1.5 }
+```
+
+| Function | Description |
+| --- | --- |
+| `classifySwipe(points, { dir, threshold?, velocity?, maxAngle? })` | Classify `{ x, y, t }` samples into `{ axis, physical, logical, distance, velocity }`, or `null`. Pure, Vue-free, never throws. |
+| `edgeSwipe(points, { dir, edge, size?, width?, … })` | Classify a drawer gesture that starts within `size` px of the logical `start` / `end` edge and travels away from it. `width` locates the inline-end edge and defaults to the viewport width; with no width to read — on the server — it returns `null` rather than guessing from the samples. |
+
+Defaults: `threshold` is `24` px of travel along the dominant axis, `velocity` is `0.3` px/ms
+(a slower drag is not a swipe), `maxAngle` is `30` degrees from that axis (a wider diagonal is
+rejected as ambiguous; because the dominant axis is the larger delta, the angle from it never
+exceeds `45` degrees), and `size` is `24` px from the logical edge. The logical `start` edge is the
+left edge in LTR and the right edge in RTL. A left swipe is `next` in LTR and `prev` in RTL;
+vertical gestures stay `up` / `down`. Without an explicit `width`, `edgeSwipe` locates the inline-end edge from the viewport width (`document.documentElement.clientWidth`, else `window.innerWidth`) and never from the samples, so a pull that starts in the middle of the screen is rejected; with no width to read — on the server — it returns `null`.
+
+`useSwipe(target, options?)` collects the samples for you and returns readonly `swiping`,
+`direction`, `logical`, `deltaX`, `deltaY`, and `lastSwipe` refs. It uses Pointer Events with
+pointer capture, falls back to touch events, ignores the mouse unless `mouse: true`, drops
+cancelled and multi-touch gestures, sets `touch-action` (`pan-y` for `axis: 'x'`, `pan-x` for
+`axis: 'y'`, `none` for `axis: 'both'`) while mounted and restores it afterwards, decides
+`preventDefault()` per move, from the movement of that event alone, so a vertical move after
+horizontal progress is never blocked on `axis: 'x'` (and the mirror for `'y'`) and page scrolling
+keeps working, keeps `direction` and `logical` at the last recognised swipe, reads the direction
+from the nearest `<RtlProvider>` / `createRtl()` scope — the scope `useDirection()` resolves — when
+`dir` is not given, and is SSR-safe. See the
+[swipe guide](./site/guide/swipe.md) ([العربية](./site/ar/guide/swipe.md)).
 
 ### Formatting
 
