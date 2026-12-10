@@ -39,6 +39,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | A [slug](#slugify) that follows a title until `setManual(value)` and follows it again after `reset()`; SSR-safe. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
+| `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -1440,6 +1441,37 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | bigint | Scaled with bigint arithmetic, so the exact value survives above `Number.MAX_SAFE_INTEGER`; only the scaled value is converted to a number. |
 | Invalid input | A byte count that is not a finite `number` or a `bigint`, an unknown `standard` or `unitDisplay`, a `maximumFractionDigits` that is not an integer between 0 and 20, or a `locale` that is not a string: `TypeError` in development, `''` in production. A malformed locale tag falls back to its language subtag, then to `'en'`. |
 
+## File names {#filenames}
+
+Pure, Vue-free helpers for the names of uploaded and downloaded files, plus an SSR-safe composable. They stop right-to-left override spoofing, keep Arabic and other letters, avoid Windows reserved names, and cut by UTF-8 bytes. The bidi constants and stripping come from the [bidi helpers](#bidirectional-text). See [Safe file names](/guide/filenames) for the full guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `inspectFilename` | `(name: string) => FilenameInfo` | Report `base`, `ext` (the real extension without its dot, after trailing dots and spaces are dropped), `hasBidiOverride`, `hasControlChars`, `reservedOnWindows`, `byteLength` (UTF-8) and `spoofRisk`. Never throws and never changes the name. |
+| `sanitizeFilename` | `(name: string, options?: SanitizeFilenameOptions) => string` | Remove bidi, control and invisible format characters, fold whitespace, normalize to NFC, replace path separators (`/`, `\`) and the characters Windows or macOS forbid with `replacement` (default `'_'`), trim leading dots and spaces and trailing dots and spaces, use `fallback` (default `'file'`) when nothing is left, cut to `maxBytes` (default `255`) UTF-8 bytes keeping the extension, and put `replacement` in front of a reserved device name. `keepArabic: false` writes Arabic-Indic digits as ASCII and replaces other Arabic-script runs. Never returns `''`. |
+| `displayFilename` | `(name: string) => string` | Text to render: bidi and control characters removed, the base in FSI ... PDI and the whole name in LRI ... PDI, so the real extension is always shown last, on the right edge, in RTL and LTR lists. `''` for an empty or dot-only name; a name without an extension is just `FSI base PDI`. |
+| `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Read-only computed `name`, `safeName`, `display`, `risk` (`spoofRisk`) and `info` for a `File`, an object with a string `name`, a string, `null` or `undefined`. `safeName` and `display` are `''` and `risk` is `false` without a file. No DOM access and no use of the `File` global. |
+
+```ts
+import { displayFilename, inspectFilename, sanitizeFilename } from 'vue-rtl-kit'
+
+inspectFilename('invoice_\u202Efdp.exe').spoofRisk // true
+sanitizeFilename('invoice_\u202Efdp.exe') // 'invoice_fdp.exe'
+sanitizeFilename('تقرير: الربع الأول؟.pdf') // 'تقرير_ الربع الأول؟.pdf'
+sanitizeFilename('CON.txt') // '_CON.txt'
+displayFilename('invoice_\u202Efdp.exe') // '\u2066\u2068invoice_fdp\u2069.exe\u2069'
+```
+
+### File name behavior
+
+| Case | Result |
+| --- | --- |
+| Spoof risk | `true` for any bidi control (`U+202A`–`U+202E`, `U+2066`–`U+2069`, LRM, RLM, ALM), a base that mixes left-to-right and right-to-left letters, a right-to-left extension next to left-to-right letters, or an extension that mixes Latin with another script. An Arabic base with a Latin extension is not a risk. |
+| Reserved names | `CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `COM¹`–`COM³`, `LPT0`–`LPT9`, `LPT¹`–`LPT³`, `CONIN$` and `CONOUT$`, in any case, alone or before any extension, with or without spaces before the first dot. |
+| Byte limit | Cuts only between whole units: a code point with its combining marks, emoji modifiers and tags, a ZWJ emoji sequence, or a flag. The base is shortened and the extension kept; when not even one unit of the base fits, the extension is dropped whole instead of cut. A cut never ends in a dot or a space and never produces a reserved name. |
+| Empty and dot-only names | `''`, `.`, `..` and names left empty by sanitizing become `fallback` (`'file'`); `displayFilename` returns `''`. |
+| Normalization | NFC, after the controls are removed, so NFD names from macOS match the same name typed elsewhere. |
+
 ## CSV import {#csv-import}
 
 Import these helpers from `vue-rtl-kit`. The four standalone functions are pure and Vue-free; all five exports work without the DOM or network, add no dependency, and never throw on bad input. See the [CSV import guide](/guide/csv-import) for the encoding order, the delimiter and header normalization tables, every error code, and a Vue import form.
@@ -2652,6 +2684,37 @@ interface FormatFileSizeOptions {
   maximumFractionDigits?: number // default 1, and 0 for bytes; an integer 0 to 20
   unitDisplay?: 'short' | 'long' | 'narrow' // default 'long'; si only
   numberingSystem?: string // default: the digits of the locale; an unknown one falls back to 'latn'
+}
+```
+
+## File name types
+
+```ts
+interface FilenameInfo {
+  base: string // as given; trailing dots and spaces are not part of it
+  ext: string // the real extension without its dot, or ''
+  hasBidiOverride: boolean
+  hasControlChars: boolean // C0, C1 or invisible format characters; ZWNJ and ZWJ do not count
+  reservedOnWindows: boolean
+  byteLength: number // UTF-8 bytes
+  spoofRisk: boolean
+}
+
+interface SanitizeFilenameOptions {
+  maxBytes?: number // default 255; Infinity removes the limit
+  replacement?: string // default '_'; sanitized itself
+  keepArabic?: boolean // default true
+  fallback?: string // default 'file'
+}
+
+type FileNameSource = string | { readonly name: string } | null | undefined
+
+interface UseFileNameReturn {
+  name: ComputedRef<string>
+  safeName: ComputedRef<string>
+  display: ComputedRef<string>
+  risk: ComputedRef<boolean>
+  info: ComputedRef<FilenameInfo>
 }
 ```
 

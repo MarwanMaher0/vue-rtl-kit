@@ -39,6 +39,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSlug` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<SlugOptions \| undefined>) => UseSlugReturn` | [اسم لطيف](#slugify) يتابع العنوان إلى أن تُستدعى `setManual(value)`، ويعود إلى متابعته بعد `reset()`، وهي آمنة مع SSR. |
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
+| `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | تتابع كائن `File` من حقل اختيار ملف أو منطقة إفلات، أو اسمًا نصيًا، بمراجع [أسماء الملفات](#filenames) للقراءة فقط `name` و`safeName` و`display` و`risk` و`info`؛ آمنة مع SSR. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
@@ -1440,6 +1441,37 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | bigint | يُحجم بحساب bigint، فتبقى القيمة الدقيقة فوق `Number.MAX_SAFE_INTEGER`؛ ولا تُحوَّل إلى عدد إلا القيمة المحجمة. |
 | المدخلات غير الصالحة | عدد بايتات ليس `number` منتهيًا ولا `bigint`، أو قيمة غير معروفة لـ `standard` أو `unitDisplay`، أو `maximumFractionDigits` ليس عددًا صحيحًا بين 0 و20، أو `locale` ليس سلسلة نصية: `TypeError` في التطوير و`''` في الإنتاج. أما وسم اللغة غير السليم فيعود إلى رمز اللغة فيه ثم إلى `'en'`. |
 
+## أسماء الملفات {#filenames}
+
+أدوات نقية دون Vue لأسماء الملفات المرفوعة والمنزّلة، ومعها دالة تركيبية آمنة مع SSR. تمنع التضليل بمحرف تجاوز الاتجاه، وتحتفظ بالحروف العربية وغيرها، وتتجنّب أسماء Windows المحجوزة، وتقصّ بالبايتات في UTF-8. وتأتي ثوابت الاتجاه وحذف محارفه من [دوال النص](/ar/guide/text-helpers). راجع [أسماء ملفات آمنة](/ar/guide/filenames) للاطلاع على الدليل الكامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `inspectFilename` | `(name: string) => FilenameInfo` | تُبلغ عن `base` و`ext` (الامتداد الحقيقي دون النقطة، بعد حذف النقاط والمسافات في النهاية) و`hasBidiOverride` و`hasControlChars` و`reservedOnWindows` و`byteLength` (بايتات UTF-8) و`spoofRisk`. لا ترمي استثناءً ولا تغيّر الاسم. |
+| `sanitizeFilename` | `(name: string, options?: SanitizeFilenameOptions) => string` | تحذف محارف الاتجاه ومحارف التحكم ومحارف التنسيق غير المرئية، وتطوي المسافات البيضاء، وتوحّد إلى NFC، وتستبدل `replacement` (الافتراضي `'_'`) بفواصل المسارات (`/` و`\`) والمحارف التي يمنعها Windows أو macOS، وتحذف النقاط والمسافات في البداية والنهاية، وتستخدم `fallback` (الافتراضي `'file'`) إذا لم يبقَ شيء، وتقصّ إلى `maxBytes` (الافتراضي `255`) من بايتات UTF-8 مع الإبقاء على الامتداد، وتضع `replacement` قبل اسم الجهاز المحجوز. والخيار `keepArabic: false` يكتب الأرقام العربية الهندية بأرقام ASCII ويستبدل سلاسل الكتابة العربية الأخرى. لا تعيد `''` أبدًا. |
+| `displayFilename` | `(name: string) => string` | النص الذي يُعرض: تُحذف محارف الاتجاه والتحكم، ويُغلَّف الأساس بـ FSI ... PDI والاسم كله بـ LRI ... PDI، فيظهر الامتداد الحقيقي دائمًا في النهاية، على الحافة اليمنى، في قوائم RTL وLTR. تعيد `''` للاسم الفارغ أو المكوّن من نقاط فقط؛ والاسم دون امتداد يصير `FSI base PDI` فقط. |
+| `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | مراجع محسوبة للقراءة فقط `name` و`safeName` و`display` و`risk` (قيمة `spoofRisk`) و`info` لكائن `File` أو كائن له `name` نصي أو نص أو `null` أو `undefined`. وإذا لم يوجد ملف تكون `safeName` و`display` بالقيمة `''` و`risk` بالقيمة `false`. لا وصول إلى DOM ولا استخدام للكائن العام `File`. |
+
+```ts
+import { displayFilename, inspectFilename, sanitizeFilename } from 'vue-rtl-kit'
+
+inspectFilename('invoice_\u202Efdp.exe').spoofRisk // true
+sanitizeFilename('invoice_\u202Efdp.exe') // 'invoice_fdp.exe'
+sanitizeFilename('تقرير: الربع الأول؟.pdf') // 'تقرير_ الربع الأول؟.pdf'
+sanitizeFilename('CON.txt') // '_CON.txt'
+displayFilename('invoice_\u202Efdp.exe') // '\u2066\u2068invoice_fdp\u2069.exe\u2069'
+```
+
+### سلوك أسماء الملفات
+
+| الحالة | النتيجة |
+| --- | --- |
+| خطر التضليل | `true` لأي محرف تحكم بالاتجاه (`U+202A`–`U+202E` و`U+2066`–`U+2069` وLRM وRLM وALM)، أو لأساس يخلط بين حروف من اليسار إلى اليمين وحروف من اليمين إلى اليسار، أو لامتداد من اليمين إلى اليسار بجوار حروف من اليسار إلى اليمين، أو لامتداد يخلط اللاتينية بنظام كتابة آخر. أما الأساس العربي مع امتداد لاتيني فليس خطرًا. |
+| الأسماء المحجوزة | `CON` و`PRN` و`AUX` و`NUL` و`COM0`–`COM9` و`COM¹`–`COM³` و`LPT0`–`LPT9` و`LPT¹`–`LPT³` و`CONIN$` و`CONOUT$`، بأي حالة أحرف، منفردة أو قبل أي امتداد، مع مسافات قبل أول نقطة أو دونها. |
+| حدّ البايتات | لا يقصّ إلا بين وحدات كاملة: نقطة ترميز مع علاماتها المركّبة ومعدّلات الرموز التعبيرية ووسومها، أو تسلسل رموز تعبيرية موصول بـZWJ، أو علم. يُقصَّر الأساس ويبقى الامتداد؛ وإذا لم تتسع ولو وحدة واحدة من الأساس، يُحذف الامتداد كاملًا بدلًا من قصّه. ولا ينتهي القصّ بنقطة أو مسافة ولا ينتج اسمًا محجوزًا. |
+| الأسماء الفارغة والمكوّنة من نقاط | تصير `''` و`.` و`..` والأسماء التي تفرغ بعد التنقية `fallback` (`'file'`)؛ وتعيد `displayFilename` القيمة `''`. |
+| التوحيد | NFC، بعد حذف محارف التحكم، فتطابق أسماء NFD القادمة من macOS الاسم نفسه مكتوبًا في مكان آخر. |
+
 ## استيراد CSV {#csv-import}
 
 استورد هذه الدوال من `vue-rtl-kit`. الدوال الأربع المستقلة نقية وخالية من Vue، وتعمل الصادرات الخمس كلها دون DOM أو شبكة ودون أي اعتمادية إضافية، ولا ترمي استثناءً عند المدخل غير الصالح. راجع [دليل استيراد CSV](/ar/guide/csv-import) للاطلاع على ترتيب كشف الترميز وجدولَي الفواصل وتطبيع العناوين وكل رموز الأخطاء ونموذج استيراد في Vue.
@@ -2652,6 +2684,37 @@ interface FormatFileSizeOptions {
   maximumFractionDigits?: number // الافتراضي 1، وصفر للبايت؛ عدد صحيح من 0 إلى 20
   unitDisplay?: 'short' | 'long' | 'narrow' // الافتراضي 'long'؛ لـ si فقط
   numberingSystem?: string // الافتراضي: أرقام اللغة نفسها؛ والنظام غير المعروف يعود إلى 'latn'
+}
+```
+
+## أنواع أسماء الملفات
+
+```ts
+interface FilenameInfo {
+  base: string // كما ورد؛ لا تدخل فيه النقاط والمسافات في النهاية
+  ext: string // الامتداد الحقيقي دون النقطة، أو ''
+  hasBidiOverride: boolean
+  hasControlChars: boolean // محارف C0 أو C1 أو محارف تنسيق غير مرئية؛ لا يُحتسب ZWNJ وZWJ
+  reservedOnWindows: boolean
+  byteLength: number // بايتات UTF-8
+  spoofRisk: boolean
+}
+
+interface SanitizeFilenameOptions {
+  maxBytes?: number // الافتراضي 255؛ القيمة Infinity تلغي الحد
+  replacement?: string // الافتراضي '_'؛ ويُنقّى هو نفسه
+  keepArabic?: boolean // الافتراضي true
+  fallback?: string // الافتراضي 'file'
+}
+
+type FileNameSource = string | { readonly name: string } | null | undefined
+
+interface UseFileNameReturn {
+  name: ComputedRef<string>
+  safeName: ComputedRef<string>
+  display: ComputedRef<string>
+  risk: ComputedRef<boolean>
+  info: ComputedRef<FilenameInfo>
 }
 ```
 

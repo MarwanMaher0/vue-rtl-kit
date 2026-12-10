@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 232.50 kB / ≤ 232.75 kB | 77.46 kB / ≤ 77.56 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 174.99 kB / ≤ 175.24 kB | 68.40 kB / ≤ 68.50 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -146,6 +146,8 @@ result against the size and dependency limits below:
 | `{ useRomanize }` | 1.82 kB / ≤ 2.00 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
+| `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
 | `{ smsInfo }` | 0.53 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useSmsCounter }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -358,6 +360,7 @@ excluded from `ModuleOptions`.
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
 | `useArabicSpeech(options?)` | `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` refs + `speak`, `pause`, `resume`, `stop` | Read [Arabic text aloud](#arabic-text-to-speech) with an available Arabic device voice in a component or standalone Vue effect scope. |
+| `useFileName(source, options?)` | `UseFileNameReturn` (`name`, `safeName`, `display`, `risk`, `info` computed refs) | [Safe file names](#file-names) for a `File` from a file input or drop zone, or a plain name: the sanitized name to upload or save under, the bidi-isolated text to render, and whether the name disguises its extension. Holds only computed refs and never touches the DOM or the `File` global, so it is SSR-safe. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -2152,6 +2155,51 @@ unknown `standard` or `unitDisplay`, a `maximumFractionDigits` outside 0–20 �
 development and returns an empty string in production. The function is standalone: pass it the
 locale (it is not part of `useFormat()`), and import it explicitly in Nuxt. See the
 [Formatting file sizes guide](./site/guide/file-sizes.md).
+
+### File names
+
+Upload lists and download links that trust `file.name` show `invoice_\u202Efdp.exe` as
+`invoice_exe.pdf`: the RIGHT-TO-LEFT OVERRIDE reverses the tail, so an executable passes for a PDF.
+The usual `[^a-z0-9]` sanitizer turns Arabic names into underscores, Windows refuses `CON` or
+`NUL.txt`, and a 255-byte limit cut blindly splits an Arabic letter (two UTF-8 bytes) or separates it
+from its tashkeel. `inspectFilename`, `sanitizeFilename` and `displayFilename` (pure, zero Vue
+imports) and the SSR-safe `useFileName` handle all four, using the bidi helpers' own constants:
+
+```ts
+import { displayFilename, inspectFilename, sanitizeFilename } from 'vue-rtl-kit'
+
+inspectFilename('invoice_\u202Efdp.exe')
+// { base: 'invoice_\u202Efdp', ext: 'exe', hasBidiOverride: true, hasControlChars: false,
+//   reservedOnWindows: false, byteLength: 18, spoofRisk: true }
+sanitizeFilename('invoice_\u202Efdp.exe') // 'invoice_fdp.exe'
+sanitizeFilename('تقرير: الربع الأول؟.pdf') // 'تقرير_ الربع الأول؟.pdf'
+sanitizeFilename('CON.txt') // '_CON.txt'
+sanitizeFilename('مُحَمَّد'.repeat(30) + '.pdf', { maxBytes: 64 }) // 'مُحَمَّدمُحَمَّدمُحَمَّدمُحَ.pdf'
+displayFilename('invoice_\u202Efdp.exe') // '\u2066\u2068invoice_fdp\u2069.exe\u2069'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `maxBytes` | `255` | Longest result in UTF-8 bytes; the base is shortened and the extension kept. `Infinity` removes the limit. |
+| `replacement` | `'_'` | Written for each run of path separators and forbidden characters, and in front of a reserved Windows device name. Sanitized itself; `''` removes the characters. |
+| `keepArabic` | `true` | `false` writes Arabic-Indic and Persian digits as ASCII and replaces other Arabic-script runs, for ASCII-only systems. |
+| `fallback` | `'file'` | Used when nothing is left of the name. |
+
+`sanitizeFilename` removes bidi controls (`U+202A`–`U+202E`, `U+2066`–`U+2069`, LRM, RLM, ALM),
+control and invisible format characters (ZWNJ and ZWJ stay for Persian and emoji), folds
+whitespace, normalizes to NFC, replaces path separators and the characters Windows, macOS or Linux
+forbid, trims leading dots and spaces and trailing dots and spaces, and cuts by UTF-8 bytes only
+between whole units — a code point with its marks, an emoji ZWJ sequence, a flag — so a letter and
+its tashkeel stay together. It puts `replacement` in front of `CON`, `PRN`, `AUX`, `NUL`,
+`COM0`–`COM9`, `COM¹`–`COM³`, `LPT0`–`LPT9`, `LPT¹`–`LPT³`, `CONIN$` and `CONOUT$` in any case,
+with or without an extension, and the result is never empty. `inspectFilename` reports the real
+extension, bidi and control characters, reserved names, the UTF-8 length and `spoofRisk`: `true`
+for any bidi control or for mixed scripts that can move the visible extension (`pdf.تقرير.exe` in
+an RTL list). `displayFilename` removes the controls, wraps the base in FSI ... PDI and the whole
+name in LRI ... PDI, so the real extension is always shown last, on the right edge, in RTL lists
+too. `useFileName(fileOrName, options?)` returns `safeName`, `display` and `risk` computed refs for
+file inputs and drop zones. See the [safe file names guide](./site/guide/filenames.md)
+([العربية](./site/ar/guide/filenames.md)).
 
 ### CSV import
 

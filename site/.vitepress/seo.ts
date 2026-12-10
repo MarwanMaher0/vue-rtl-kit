@@ -196,6 +196,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],
   },
+  'guide/filenames': {
+    en: ['Safe file names for Arabic uploads and downloads', 'Stop right-to-left override spoofing, keep Arabic letters, avoid Windows reserved names and cut names by UTF-8 bytes with inspectFilename, sanitizeFilename, displayFilename and useFileName.'],
+    ar: ['أسماء ملفات آمنة للرفع والتنزيل بالعربية', 'امنع تضليل الامتداد بمحارف تجاوز الاتجاه، واحتفظ بالحروف العربية، وتجنّب أسماء Windows المحجوزة، واقصص الأسماء ببايتات UTF-8 عبر inspectFilename وsanitizeFilename وdisplayFilename وuseFileName.'],
+  },
   'guide/rtl-provider': {
     en: ['RtlProvider: nested direction and locale scopes', 'Create independent RTL or LTR subtrees with RtlProvider, local direction controls, locale inheritance, DOM isolation, and renderless scope options.'],
     ar: ['نطاقات اتجاه ولغة متداخلة عبر RtlProvider', 'أنشئ أجزاء RTL أو LTR مستقلة باستخدام RtlProvider مع تحكم محلي بالاتجاه ووراثة اللغة وعزل DOM وخيار العمل دون عنصر حاوٍ.'],

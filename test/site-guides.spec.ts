@@ -40,6 +40,7 @@ import { formatPlate, isSamePlate, normalizePlate } from '../src/plates'
 import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from '../src/csvimport'
 import { useCsvImport } from '../src/composables/useCsvImport'
 import { csvDelimiterFor, downloadCsv, toCsv } from '../src/csvexport'
+import { displayFilename, inspectFilename, sanitizeFilename } from '../src/filename'
 import { useCsvExport } from '../src/composables/useCsvExport'
 import {
   addBusinessDays,
@@ -419,7 +420,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -673,6 +674,30 @@ describe('site guide examples', () => {
     for (const { expression, actual, expected } of results) {
       expect({ expression, value: actual }).toEqual({ expression, value: expected })
     }
+  })
+
+  it('matches every documented file-name result in both languages', async () => {
+    for (const path of ['guide/filenames.md', 'ar/guide/filenames.md']) {
+      const markdown = await readSite(path)
+      const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(
+          block,
+          ['inspectFilename', 'sanitizeFilename', 'displayFilename'],
+          [inspectFilename, sanitizeFilename, displayFilename],
+        ))
+      }
+      expect({ path, blocks: blocks.length }).toEqual({ path, blocks: 5 })
+      expect({ path, results: results.length }).toEqual({ path, results: 25 })
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
+    }
+    const vue = fencedBlocks(await readSite('guide/filenames.md'), 'vue')
+    expect(vue).toHaveLength(1)
+    expect(vue[0]).toContain('useFileName(picked, { maxBytes: 200 })')
+    expect(vue[0]).toContain('body.append(\'file\', picked.value, safeName.value)')
   })
 
   it('documents the export button with useCsvExport in both languages', async () => {

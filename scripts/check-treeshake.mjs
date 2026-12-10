@@ -54,6 +54,8 @@ const CASES = [
   { spec: 'useRomanize', maxGzip: MAX_GZIP, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDuration', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'formatFileSize', maxGzip: 1.5 * 1024, forbidVue: true, forbidCollation: true },
+  { spec: 'sanitizeFilename', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useFileName', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'smsInfo', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useSmsCounter', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'formatCount', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },

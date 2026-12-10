@@ -494,6 +494,9 @@ export type {
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 
+export { displayFilename, inspectFilename, sanitizeFilename, useFileName } from './filename'
+export type { FileNameSource, FilenameInfo, SanitizeFilenameOptions, UseFileNameReturn } from './filename'
+
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 
