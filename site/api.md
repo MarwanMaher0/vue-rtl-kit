@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
+| `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [Keyboard reordering](#reorder) for lists and grids with RTL-aware focus, a cancellable preview, and localized announcements; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -191,6 +192,45 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## RTL keyboard reordering {#reorder}
+
+Import `moveItem`, `reorderKey`, `reorderAnnouncement`, and `useReorderList` from `vue-rtl-kit`. All four are SSR-safe; the first three are Vue-free. The [keyboard reordering guide](/guide/reorder) shows how to bind the composable to your own markup.
+
+### Vue-free helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `moveItem` | `<T>(list: readonly T[], from: number, to: number) => readonly T[]` | Move one item to its final zero-based index without mutating the input. Truncates fractions toward zero and clamps indexes to the list. Returns the input when no item moves (including an empty list or a `NaN` index); otherwise returns a new array. A mutable input has a mutable return type. |
+| `reorderKey` | `(key: string, options: ReorderKeyOptions) => ReorderKeyAction \| null` | Map a physical key to `{ type: 'move', offset: number }` or `{ type: 'edge', to: 'first' \| 'last' }`. Returns `null` for unsupported keys. |
+| `reorderAnnouncement` | `(event: ReorderAnnouncement, options?: ReorderAnnouncementOptions) => string` | Format a live-region message with a bidi-isolated label. |
+
+`ReorderKeyOptions` takes `dir: Direction`, `orientation?: ReorderOrientation` (`'vertical'`, `'horizontal'`, or `'grid'`; default `'vertical'`), and `columns?: number` (default `1`). Up/Down map to `-1`/`+1` in a vertical list and `-columns`/`+columns` in a grid. For the grid stride, finite column counts are truncated and clamped to at least `1`; non-finite counts use `1`. Left/Right work in horizontal lists and grids; the forward key is Right in LTR and Left in RTL. Home/End return the logical first/last edge in all orientations. The helper maps keys without knowing the current index or list length; the composable clamps movement without wrapping.
+
+`ReorderAnnouncement` takes `{ type, label, position, total }`. `type` is `'grab'`, `'move'`, `'drop'`, `'abort'`, or `'boundary'`; `label` is a string and `position` and `total` are numbers. Every announcement includes a one-based position; when cancelling a preview, the composable supplies the original position. `ReorderAnnouncementOptions` takes an optional `locale` (default `'en'`). Arabic locales use Arabic text and default to Arabic-Indic digits. Other locales use English text and their locale's digits. An explicit numbering system in the tag overrides the default: `ar-u-nu-latn` uses Western digits with Arabic text.
+
+### `useReorderList`
+
+Pass a Vue `Ref<T[]>` as the model. The composable uses the following options:
+
+| Option | Description |
+| --- | --- |
+| `getKey` | Required `(item: T) => ReorderItemKey`. Keys must be unique strings, numbers, or symbols and must stay stable as items move. Duplicate keys throw `RangeError`. |
+| `getLabel` | Optional `(item: T) => string`. By default the label is the bound button's `aria-label`, then its trimmed text, then `String(key)`. |
+| `orientation`, `columns` | Values, refs, or getters for the orientation and grid stride, with the same defaults as `reorderKey`. |
+| `dir`, `locale` | Values, refs, or getters. Locale resolves from the explicit option, then the nearest kit scope, then `'en'`. Direction resolves from the explicit option, then the nearest kit scope, then the direction of the resolved locale. The composable does not infer direction from the DOM. |
+| `onReorder` | Optional `(change: ReorderChange<T>) => void`. Receives `{ from: number, to: number, items: T[] }` on a changed drop, instead of assigning the array to the model. `from` and `to` are zero-based. |
+
+| Return member | Description |
+| --- | --- |
+| `items` | `ComputedRef<readonly T[]>` for the logical render order: the preview during a grab, the model otherwise. Treat it as read-only. |
+| `grabbedKey` | `ComputedRef<K \| null>` for the grabbed item's key, or `null` when idle. |
+| `announcement` | `ComputedRef<string>` for a mounted `aria-live="polite"` region. Set the region's `lang` to the announcement language; `aria-atomic="true"` is recommended. |
+| `itemProps(key)` | Returns `ReorderItemProps`. Bind to a native `<button type="button">` with `v-bind`. Includes a Vue `ref`, `onFocus`, `onKeydown`, roving `tabindex` (`0` or `-1`), localized `aria-roledescription`, and `data-grabbed` only while that handle is grabbed. Use the same key for Vue's `:key`. |
+| `grab(key)`, `drop()`, `abort()` | Start, commit, or cancel a grab. A drop at the starting position does not write or call back. |
+| `moveBy(offset)`, `moveTo(index)` | Preview a move by a signed offset or to a zero-based index while grabbed. Clamped moves announce the boundary. |
+
+Arrows and Home/End navigate focus while idle and change the preview while grabbed. Space/Enter grab or drop. Escape cancels and restores focus; Tab or Shift+Tab cancels and lets focus leave normally. Other modifier combinations and IME composition are ignored. Changes to the source array reference, entries, order, or keys cancel an active preview. Match the list's CSS or `dir` attribute to the composable's direction rather than reversing the array or using `row-reverse`.
 
 ## Typeahead {#typeahead}
 

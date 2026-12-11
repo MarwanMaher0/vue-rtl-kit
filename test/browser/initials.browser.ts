@@ -6,11 +6,18 @@
  * the two letters side by side, not a cursive ligature — and the separator
  * itself takes no space.
  */
-import { afterEach, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
 import { createApp, h, ref } from 'vue'
 import { getInitials, useInitials } from '../../src'
 import { attachHost, removeHosts } from './hosts'
 
+// Measure against the same loaded font in isolation and in a full run.
+// System fallback can shape or round the advances differently across Chromium hosts.
+const arabicFontUrl = new URL('../../site/public/fonts/NotoSansArabic-arabic.woff2', import.meta.url).href
+const font = new FontFace('Initials test Arabic', `url(${arabicFontUrl})`)
+const fontFamily = font.family
+beforeAll(async () => { document.fonts.add(await font.load()) })
+afterAll(() => { document.fonts.delete(font) })
 afterEach(removeHosts)
 
 /** The box of a slice of an element's first text node. */
@@ -26,6 +33,7 @@ function measure(letter: string): number {
   const span = document.createElement('span')
   span.dir = 'rtl'
   span.lang = 'ar'
+  span.style.fontFamily = fontFamily
   span.textContent = letter
   document.body.append(span)
   const width = span.getBoundingClientRect().width
@@ -43,8 +51,8 @@ it('renders Arabic initials as separate letters in a dir=rtl element', () => {
   const app = createApp({
     setup() {
       return () => h('div', [
-        h('span', { class: 'separated', dir: 'rtl', lang: 'ar' }, text),
-        h('span', { class: 'joined', dir: 'rtl', lang: 'ar' }, letters.join('')),
+        h('span', { class: 'separated', dir: 'rtl', lang: 'ar', style: { fontFamily } }, text),
+        h('span', { class: 'joined', dir: 'rtl', lang: 'ar', style: { fontFamily } }, letters.join('')),
       ])
     },
   })
@@ -93,6 +101,7 @@ it('renders useInitials dir, text and color into the DOM', () => {
         class: 'avatar',
         dir: dir.value,
         lang: 'ar',
+        style: { fontFamily },
         'data-color': String(color.value),
       }, initials.value.text)
     },
