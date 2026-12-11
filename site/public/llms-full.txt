@@ -1060,6 +1060,22 @@ Sources:
 - [Pagination API](https://marwanmaher0.github.io/vue-rtl-kit/api#pagination)
 - [مرجع التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#pagination)
 
+## RTL keyboard reordering: moveItem, reorderKey, reorderAnnouncement, and useReorderList
+
+`moveItem(list, from, to)` is Vue-free and accepts readonly arrays. The zero-based indexes are truncated and clamped to the list; a no-op returns the same array and a move returns a new one. `reorderKey(key, { dir, orientation?, columns? })` maps keys to signed offsets or a first/last edge action, or returns `null` when unsupported. Orientation defaults to `'vertical'`; `'horizontal'` and `'grid'` mirror Left/Right in RTL. Grid Up/Down step by `columns`, default `1`. Home/End target the logical ends; the composable clamps movement and does not wrap. `reorderAnnouncement({ type, label, position, total }, { locale? })` accepts `'grab'`, `'move'`, `'drop'`, `'abort'`, and `'boundary'`. Every announcement includes a one-based position; on cancellation, the composable reports the original position. Arabic locales default to Arabic-Indic digits; `ar-u-nu-latn` uses Western digits with Arabic text. Other locales use English text and locale-specific digits. Labels are isolated in the returned string.
+
+`useReorderList(model, { getKey, getLabel?, orientation?, columns?, dir?, locale?, onReorder? })` takes a Vue `Ref<T[]>`. Locale resolves from the option, then the nearest kit scope, then `'en'`; direction resolves from the option, then the nearest kit scope, then the resolved locale. `orientation`, `columns`, `dir`, and `locale` accept values, refs, or getters. Match the list's CSS direction or `dir` attribute to that direction, since there is no DOM inference. Do not reverse the array or use `row-reverse`. The composable is SSR-safe.
+
+Render the readonly computed `items` ref in logical order and use the same unique string, number, or symbol key for Vue's `:key` and `v-bind="itemProps(item.id)"` on native button handles. The bindings supply a Vue ref, `onFocus`, `onKeydown`, `tabindex`, localized `aria-roledescription`, and `data-grabbed` only on the grabbed handle. Without `getLabel`, the label comes from the handle's `aria-label`, its trimmed text, or `String(key)`. Also returned: readonly computed `grabbedKey` (`null` when idle) and `announcement`, plus `grab(key)`, `drop()`, `abort()`, `moveBy(offset)`, and `moveTo(index)`. Keep the `aria-live="polite"` region mounted, match `lang` to the announcement language, and prefer `aria-atomic="true"`. Give handles instructions via `aria-describedby` and isolate rendered labels with `<bdi>`.
+
+Arrows and Home/End move focus while idle and preview reorder operations while grabbed. Space and Enter grab or drop, Escape cancels and restores focus, and Tab or Shift+Tab cancels without preventing normal focus navigation. Other modifier combinations and IME composition are ignored. Clamped reorder moves announce the boundary. The source is untouched until a changed drop; `onReorder` receives `{ from, to, items }` with zero-based `from` and `to` and the new array in `items`, instead of the composable assigning it. A no-op drop does neither. Replacement of the source array or changes to entries, order, or keys cancel an active preview. Duplicate keys throw `RangeError`.
+
+Sources:
+- [RTL keyboard reordering](https://marwanmaher0.github.io/vue-rtl-kit/guide/reorder)
+- [إعادة الترتيب بلوحة المفاتيح](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/reorder)
+- [Keyboard reordering API](https://marwanmaher0.github.io/vue-rtl-kit/api#reorder)
+- [مرجع إعادة الترتيب بلوحة المفاتيح](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#reorder)
+
 ## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
 
 Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.

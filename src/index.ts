@@ -151,6 +151,23 @@ export type { LogicalArrow, LogicalStyleOptions, StyleObject } from './logical'
 export { resolvePlacement, toLogicalPlacement } from './placement'
 export type { LogicalPlacement, PhysicalPlacement } from './placement'
 
+export { moveItem, reorderAnnouncement, reorderKey } from './reorder'
+export type {
+  ReorderAnnouncement,
+  ReorderAnnouncementOptions,
+  ReorderKeyAction,
+  ReorderKeyOptions,
+  ReorderOrientation,
+} from './reorder'
+export { useReorderList } from './composables/useReorderList'
+export type {
+  ReorderChange,
+  ReorderItemProps,
+  ReorderItemKey,
+  UseReorderListOptions,
+  UseReorderListReturn,
+} from './composables/useReorderList'
+
 export { createRovingFocus } from './roving'
 export type {
   RovingChangeDetail,

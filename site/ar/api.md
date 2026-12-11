@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
+| `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [إعادة ترتيب القوائم والشبكات بلوحة المفاتيح](#reorder) مع تركيز يتكيّف مع RTL ومعاينة قابلة للإلغاء وإعلانات موطّنة؛ آمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -191,6 +192,45 @@ export interface RovingFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## إعادة الترتيب بلوحة المفاتيح {#reorder}
+
+استورد `moveItem` و`reorderKey` و`reorderAnnouncement` و`useReorderList` من `vue-rtl-kit`. تدعم الدوال الأربع العرض على الخادم، والدوال الثلاث الأولى مستقلة عن Vue. يوضّح [دليل إعادة الترتيب بلوحة المفاتيح](/ar/guide/reorder) كيفية ربط الدالة التركيبية بوسومك الخاصة.
+
+### دوال مساعدة مستقلة عن Vue
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `moveItem` | `<T>(list: readonly T[], from: number, to: number) => readonly T[]` | تنقل عنصرًا إلى فهرسه النهائي الذي يبدأ من الصفر دون تعديل المصدر. تحذف الأجزاء الكسرية باتجاه الصفر وتحصر الفهارس داخل القائمة. تعيد المصفوفة الأصلية إذا لم ينتقل أي عنصر، بما في ذلك عند فراغ القائمة أو وجود فهرس `NaN`؛ وإلا فتعيد مصفوفة جديدة. إذا كان نوع المصدر قابلًا للتعديل، يكون نوع الناتج قابلًا للتعديل أيضًا. |
+| `reorderKey` | `(key: string, options: ReorderKeyOptions) => ReorderKeyAction \| null` | تحوّل المفتاح الفعلي إلى `{ type: 'move', offset: number }` أو `{ type: 'edge', to: 'first' \| 'last' }`. تعيد `null` للمفاتيح غير المدعومة. |
+| `reorderAnnouncement` | `(event: ReorderAnnouncement, options?: ReorderAnnouncementOptions) => string` | تنسّق رسالة لمنطقة الإعلان مع عزل اتجاه تسمية العنصر. |
+
+يتلقّى `ReorderKeyOptions` الحقول `dir: Direction` و`orientation?: ReorderOrientation` (القيم `'vertical'` أو `'horizontal'` أو `'grid'`؛ افتراضيًا `'vertical'`) و`columns?: number` (افتراضيًا `1`). يقابل السهمان لأعلى ولأسفل `-1` و`+1` في القائمة الرأسية و`-columns` و`+columns` في الشبكة. يُحذف الجزء الكسري من عدد أعمدة الشبكة المنتهي ويُحصر عند `1` على الأقل؛ وتُستبدل القيمة غير المنتهية بـ`1`. يعمل السهمان الأيسر والأيمن في القوائم الأفقية والشبكات؛ السهم الأيمن يتقدّم في LTR، والأيسر في RTL. يعيد Home وEnd الطرف المنطقي الأول والأخير على الترتيب في كل التخطيطات. لا تحتاج الدالة إلى معرفة الفهرس الحالي أو طول القائمة؛ الدالة التركيبية هي التي تحصر الحركة دون التفاف.
+
+يتلقّى `ReorderAnnouncement` الحقول `{ type, label, position, total }`. قيمة `type` هي `'grab'` أو `'move'` أو `'drop'` أو `'abort'` أو `'boundary'`، و`label` نص، و`position` و`total` رقمان. يذكر كل إعلان موضعًا يبدأ عدّه من الواحد، وتعلن الدالة التركيبية الموضع الأصلي عند إلغاء المعاينة. يتلقّى `ReorderAnnouncementOptions` حقل `locale` اختياريًا (افتراضيًا `'en'`). تستخدم الإعدادات المحلية العربية نصًا عربيًا وأرقامًا عربية هندية افتراضيًا. وتستخدم الإعدادات الأخرى نصًا إنجليزيًا وأرقام الإعداد المحلي. يتقدّم نظام الأرقام المحدّد في وسم اللغة على الافتراضي؛ مثلًا، يستخدم `ar-u-nu-latn` أرقامًا غربية مع نص عربي.
+
+### `useReorderList`
+
+مرّر مرجع Vue من نوع `Ref<T[]>` للنموذج. تتلقّى الدالة التركيبية الخيارات التالية:
+
+| الخيار | الوصف |
+| --- | --- |
+| `getKey` | مطلوب من النوع `(item: T) => ReorderItemKey`. يجب أن تبقى المفاتيح ثابتة عند نقل العناصر وأن تكون فريدة ومن النوع `string` أو `number` أو `symbol`. تؤدّي المفاتيح المكرّرة إلى `RangeError`. |
+| `getLabel` | اختياري من النوع `(item: T) => string`. افتراضيًا تُستخدم سمة `aria-label` للزر المربوط، ثم نصّه بعد إزالة الفراغات من طرفيه، ثم `String(key)`. |
+| `orientation` و`columns` | يقبلان قيمًا أو مراجع أو دوال جالبة للتخطيط وعدد أعمدة الشبكة، بالقيم الافتراضية نفسها في `reorderKey`. |
+| `dir` و`locale` | يقبلان قيمًا أو مراجع أو دوال جالبة. تُختار اللغة من الخيار الصريح، ثم أقرب نطاق في المكتبة، ثم `'en'`. ويُحدّد الاتجاه من الخيار الصريح، ثم أقرب نطاق في المكتبة، ثم اللغة المختارة. لا تستنتج الدالة التركيبية الاتجاه من DOM. |
+| `onReorder` | رد نداء اختياري من النوع `(change: ReorderChange<T>) => void`. يتلقّى `{ from: number, to: number, items: T[] }` عند الإفلات في موضع مختلف، بدل إسناد المصفوفة إلى النموذج. يبدأ الفهرسان `from` و`to` من الصفر. |
+
+| العضو المعاد | الوصف |
+| --- | --- |
+| `items` | مرجع محسوب للقراءة فقط من النوع `ComputedRef<readonly T[]>`، يحدّد ترتيب العرض المنطقي: المعاينة عند التقاط عنصر، والنموذج في غير ذلك. |
+| `grabbedKey` | مرجع محسوب من النوع `ComputedRef<K \| null>` لمفتاح العنصر الملتقط، أو `null` في الوضع العادي. |
+| `announcement` | مرجع محسوب من النوع `ComputedRef<string>` لمنطقة `aria-live="polite"` تبقى موجودة في الصفحة. اضبط `lang` على لغة الإعلان، ويُفضّل استخدام `aria-atomic="true"`. |
+| `itemProps(key)` | تعيد `ReorderItemProps`. اربطها بزر HTML من نوع `<button type="button">` بواسطة `v-bind`. تتضمّن `ref` خاصًّا بـ Vue و`onFocus` و`onKeydown` و`tabindex` للتنقّل بين الأزرار (`0` أو `-1`) و`aria-roledescription` مترجمة، و`data-grabbed` على زر العنصر الملتقط فقط. استخدم المفتاح نفسه مع `:key` الخاص بـ Vue. |
+| `grab(key)` و`drop()` و`abort()` | تلتقط عنصرًا أو تعتمد نقله أو تلغي النقل. لا يكتب الإفلات في الموضع الأصلي إلى النموذج ولا يستدعي رد النداء. |
+| `moveBy(offset)` و`moveTo(index)` | تعرضان حركة مؤقتة بمقدار موجب أو سالب أو إلى فهرس يبدأ من الصفر عند التقاط عنصر. يُعلن عن بلوغ الطرف عند حصر الحركة. |
+
+تنقل الأسهم ومفتاحا Home وEnd التركيز في الوضع العادي، وتغيّر المعاينة عند التقاط عنصر. يلتقط مفتاح المسافة أو Enter العنصر أو يُفلته. يُلغي Escape المعاينة ويعيد التركيز؛ ويُلغيها Tab أو Shift+Tab ويسمح للتركيز بالخروج طبيعيًا. تُتجاهل ضغطات المفاتيح أثناء تركيب النص عبر IME والاختصارات الأخرى مع مفاتيح التعديل. يؤدي تغيير مرجع المصفوفة المصدر أو عناصرها أو ترتيبها أو مفاتيحها إلى إلغاء المعاينة. طابق اتجاه القائمة في CSS أو سمة `dir` مع اتجاه الدالة التركيبية بدلًا من عكس المصفوفة أو استخدام `row-reverse`.
 
 ## البحث بالكتابة {#typeahead}
 
