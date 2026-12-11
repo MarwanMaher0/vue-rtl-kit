@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
+| `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | Follow a text field that holds a [quantity](#units) such as `٥ كم` or `2.5 feddan`: read-only `parsed`, `converted` (in the `to` unit), `formatted` and `error` refs; SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -1472,6 +1473,58 @@ displayFilename('invoice_\u202Efdp.exe') // '\u2066\u2068invoice_fdp\u2069.exe\u
 | Empty and dot-only names | `''`, `.`, `..` and names left empty by sanitizing become `fallback` (`'file'`); `displayFilename` returns `''`. |
 | Normalization | NFC, after the controls are removed, so NFD names from macOS match the same name typed elsewhere. |
 
+## Quantities and units {#units}
+
+Pure, Vue-free helpers that read a quantity people type, convert it and write it for a locale, plus an SSR-safe composable. They cover 26 unit ids in six dimensions, including the Egyptian feddan and the dunam. The module builds on `pickForm` from the [plural helpers](#plural-counts), `isolate` from the [bidi helpers](#bidirectional-text) and `foldSearchText` from the [search helpers](#search-helpers), and adds no dependency. See [Quantities and units](/guide/units) for the full guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `parseQuantity` | `(text: string \| null \| undefined, options?: ParseQuantityOptions \| null) => ParseQuantityResult` | Read one number followed by one unit: `{ ok: true, value, unit, dimension }` or `{ ok: false, reason }`. Accepts Western, Arabic-Indic and Persian digits, `٫` (`U+066B`), `٬` (`U+066C`), `−` (`U+2212`), `°` (`U+00B0`) and bidi marks, and finds the unit in a frozen alias table of Arabic names, abbreviations, dialect forms and Latin symbols. Never throws. |
+| `convertQuantity` | `(value: number, from: UnitId, to: UnitId) => number` | Convert between two units of one dimension, with offsets for temperatures, rounded to 12 significant digits. Throws a `RangeError` for an unknown unit, two dimensions, a value that is not a finite number, or a temperature below absolute zero. |
+| `formatQuantity` | `(value: number, unit: UnitId, options?: FormatQuantityOptions) => string` | Write the value with its unit for `locale` (default `'en'`) in a Unicode isolate. Units `Intl.NumberFormat` sanctions use its unit style; `mg`, `t`, `m2`, `km2`, `ft2`, `kelvin`, `feddan` and `dunam` use the module's Arabic and English tables, with all six Arabic plural forms. `''` for a value that is not finite. |
+| `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | Read-only computed `parsed`, `converted`, `formatted` and `error` for a text given as a value, ref or getter. `dimension` defaults to the dimension of `to`; `locale` defaults to the nearest `<RtlProvider>` or `createRtl()` locale, then `'en'`. Never throws and never touches the DOM. |
+| `UNIT_DIMENSIONS` | `Readonly<Record<UnitId, UnitDimension>>` | The frozen table of the dimension of every unit id. |
+
+```ts
+import { convertQuantity, formatQuantity, parseQuantity } from 'vue-rtl-kit'
+
+parseQuantity('٥ كم') // { ok: true, value: 5, unit: 'km', dimension: 'length' }
+parseQuantity('3 kilo') // { ok: true, value: 3, unit: 'kg', dimension: 'mass' }
+parseQuantity('3 kilo', { dimension: 'length' }) // { ok: true, value: 3, unit: 'km', dimension: 'length' }
+parseQuantity('1 m 80 cm') // { ok: false, reason: 'syntax' }
+convertQuantity(5, 'km', 'mi') // 3.10685596119
+convertQuantity(2.5, 'feddan', 'm2') // 10502.075
+convertQuantity(70, 'fahrenheit', 'celsius') // 21.1111111111
+formatQuantity(5, 'km') // '\u20665 km\u2069'
+formatQuantity(3, 'feddan', { locale: 'ar-EG' }) // '\u2067٣ أفدنة\u2069'
+formatQuantity(-5, 'celsius', { locale: 'ar' }) // '\u2067\u061C-٥°م\u2069'
+```
+
+### Unit ids
+
+| Dimension | Unit ids | Notes |
+| --- | --- | --- |
+| `length` | `mm`, `cm`, `m`, `km`, `in`, `ft`, `mi` | `in` is 0.0254 m, `ft` 0.3048 m, `mi` 1609.344 m. |
+| `mass` | `mg`, `g`, `kg`, `t`, `lb` | `t` is the metric tonne; `lb` is 0.45359237 kg. |
+| `volume` | `ml`, `l` | |
+| `area` | `m2`, `km2`, `ha`, `ft2`, `feddan`, `dunam` | `feddan` is 4200.83 m² (Egypt); `dunam` is 1000 m². |
+| `speed` | `km/h`, `m/s`, `mph` | |
+| `temperature` | `celsius`, `fahrenheit`, `kelvin` | Converted with offsets; nothing below absolute zero. |
+
+### Quantity behavior
+
+| Case | Result |
+| --- | --- |
+| Reasons | `'empty'`: only spaces and bidi marks, `null` or `undefined`. `'syntax'`: not one number followed by one unit (`km`, `1 m 80 cm`, `2,5 km`), or a bidi embedding or override. `'unit'`: a number with a missing, unknown or wrong-dimension unit (`5`, `5 parsecs`). `'range'`: a temperature below absolute zero (`-300 celsius`) or a number too large for a `number`. |
+| Numbers | `.` or `٫` for decimals; `,` or `٬` only between groups of three digits; an optional `-`, `−` or `+`. No exponents and no fractions. Zero and negative values are quantities. |
+| `dimension` | Chooses between the spellings that name two units and restricts the result. `kilo` and `كيلو` are `kg`, and `km` for `'length'`; `مللي` is `mm`, and `ml` for `'volume'`; `م` is `m`, and `celsius` for `'temperature'`. |
+| Bare Arabic names | A singular Arabic name alone is 1 (`متر`) and a dual is 2 (`فدانان`), as `Intl` writes them. Symbols, abbreviations and Latin names need a number. |
+| Arabic plural forms | The module's own units pick one of six forms with `pickForm()`: `٠ فدان`, `فدان`, `فدانان`, `٣ أفدنة`, `١١ فدانًا`, `١٠٠ فدان`. |
+| Digits | Arabic-Indic for Arabic locales and Western otherwise, as in `pageLabel()`; `numberingSystem` overrides that, and a `-u-nu-` extension in the locale overrides both. |
+| Direction | RLI ... PDI when the result has Arabic or Hebrew letters, LRI ... PDI otherwise, so `5 km` keeps `5` left of `km` in an RTL paragraph. A negative Arabic quantity keeps its sign and its digit: `-1 m` is `\u061C-١ متر`. |
+| Round trip | `parseQuantity` reads what `formatQuantity` writes for every unit, in Arabic and English, short and long. |
+| Invalid options | `formatQuantity` throws a `RangeError` for an unknown unit and whatever `Intl.NumberFormat` throws for a malformed `locale`, `numberingSystem` or `unitDisplay`. `useQuantity` reports an unknown `to` as `error: 'unit'` and leaves `formatted` as `''`. |
+
 ## CSV import {#csv-import}
 
 Import these helpers from `vue-rtl-kit`. The four standalone functions are pure and Vue-free; all five exports work without the DOM or network, add no dependency, and never throw on bad input. See the [CSV import guide](/guide/csv-import) for the encoding order, the delimiter and header normalization tables, every error code, and a Vue import form.
@@ -2715,6 +2768,60 @@ interface UseFileNameReturn {
   display: ComputedRef<string>
   risk: ComputedRef<boolean>
   info: ComputedRef<FilenameInfo>
+}
+```
+
+## Quantity and unit types
+
+```ts
+type UnitId =
+  | 'mm' | 'cm' | 'm' | 'km' | 'in' | 'ft' | 'mi'
+  | 'mg' | 'g' | 'kg' | 't' | 'lb'
+  | 'ml' | 'l'
+  | 'm2' | 'km2' | 'ha' | 'ft2' | 'feddan' | 'dunam'
+  | 'km/h' | 'm/s' | 'mph'
+  | 'celsius' | 'fahrenheit' | 'kelvin'
+
+type UnitDimension = 'length' | 'mass' | 'volume' | 'area' | 'speed' | 'temperature'
+
+type ParseQuantityReason = 'empty' | 'syntax' | 'unit' | 'range'
+
+interface ParseQuantityOptions {
+  dimension?: UnitDimension
+}
+
+interface ParsedQuantity {
+  ok: true
+  value: number // as written, in `unit`; not converted and not rounded
+  unit: UnitId
+  dimension: UnitDimension
+}
+
+interface ParseQuantityFailure {
+  ok: false
+  reason: ParseQuantityReason
+}
+
+type ParseQuantityResult = ParsedQuantity | ParseQuantityFailure
+
+interface FormatQuantityOptions {
+  locale?: string // default 'en'
+  unitDisplay?: 'short' | 'long' | 'narrow' // default 'short'
+  numberingSystem?: NumberingSystem // default 'arab' for Arabic locales, 'latn' otherwise
+}
+
+interface UseQuantityOptions {
+  to: MaybeRefOrGetter<UnitId>
+  dimension?: MaybeRefOrGetter<UnitDimension | undefined> // default: the dimension of `to`
+  locale?: MaybeRefOrGetter<string | undefined>
+  unitDisplay?: MaybeRefOrGetter<'short' | 'long' | 'narrow' | undefined>
+}
+
+interface UseQuantityReturn {
+  parsed: ComputedRef<ParseQuantityResult>
+  converted: ComputedRef<number | null>
+  formatted: ComputedRef<string>
+  error: ComputedRef<ParseQuantityReason | null>
 }
 ```
 

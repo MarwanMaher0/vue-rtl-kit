@@ -200,6 +200,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Safe file names for Arabic uploads and downloads', 'Stop right-to-left override spoofing, keep Arabic letters, avoid Windows reserved names and cut names by UTF-8 bytes with inspectFilename, sanitizeFilename, displayFilename and useFileName.'],
     ar: ['أسماء ملفات آمنة للرفع والتنزيل بالعربية', 'امنع تضليل الامتداد بمحارف تجاوز الاتجاه، واحتفظ بالحروف العربية، وتجنّب أسماء Windows المحجوزة، واقصص الأسماء ببايتات UTF-8 عبر inspectFilename وsanitizeFilename وdisplayFilename وuseFileName.'],
   },
+  'guide/units': {
+    en: ['Quantities and units: parse, convert and format in Arabic', 'Read quantities such as ٥ كم, 3 kilo and 2.5 feddan, convert between 26 units including the feddan and the dunam, and write them with Arabic plural forms and digits using parseQuantity, convertQuantity, formatQuantity and useQuantity.'],
+    ar: ['الكميات والوحدات: قراءتها وتحويلها وتنسيقها بالعربية', 'اقرأ كميات مثل ٥ كم و3 kilo و2.5 feddan، وحوّل بين 26 وحدة منها الفدان والدونم، واكتبها بصيغ الجمع والأرقام العربية عبر parseQuantity وconvertQuantity وformatQuantity وuseQuantity.'],
+  },
   'guide/rtl-provider': {
     en: ['RtlProvider: nested direction and locale scopes', 'Create independent RTL or LTR subtrees with RtlProvider, local direction controls, locale inheritance, DOM isolation, and renderless scope options.'],
     ar: ['نطاقات اتجاه ولغة متداخلة عبر RtlProvider', 'أنشئ أجزاء RTL أو LTR مستقلة باستخدام RtlProvider مع تحكم محلي بالاتجاه ووراثة اللغة وعزل DOM وخيار العمل دون عنصر حاوٍ.'],
