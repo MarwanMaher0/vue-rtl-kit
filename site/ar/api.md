@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | تتابع كائن `File` من حقل اختيار ملف أو منطقة إفلات، أو اسمًا نصيًا، بمراجع [أسماء الملفات](#filenames) للقراءة فقط `name` و`safeName` و`display` و`risk` و`info`؛ آمنة مع SSR. |
+| `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | تتابع حقلًا نصيًا فيه [كمية](#units) مثل `٥ كم` أو `2.5 feddan` بمراجع للقراءة فقط `parsed` و`converted` (بالوحدة `to`) و`formatted` و`error`؛ آمنة مع SSR. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
@@ -1472,6 +1473,58 @@ displayFilename('invoice_\u202Efdp.exe') // '\u2066\u2068invoice_fdp\u2069.exe\u
 | الأسماء الفارغة والمكوّنة من نقاط | تصير `''` و`.` و`..` والأسماء التي تفرغ بعد التنقية `fallback` (`'file'`)؛ وتعيد `displayFilename` القيمة `''`. |
 | التوحيد | NFC، بعد حذف محارف التحكم، فتطابق أسماء NFD القادمة من macOS الاسم نفسه مكتوبًا في مكان آخر. |
 
+## الكميات والوحدات {#units}
+
+أدوات نقية دون Vue تقرأ الكمية التي يكتبها الناس وتحوّلها وتكتبها بحسب اللغة، ومعها دالة تركيبية آمنة مع SSR. تغطي 26 معرّف وحدة في ستة أبعاد، منها الفدان المصري والدونم. ويعتمد الملف على `pickForm` من [صيغ الجمع](#plural-counts) و`isolate` من [دوال النص](/ar/guide/text-helpers) و`foldSearchText` من [دوال البحث](#search-helpers)، ولا يضيف أي اعتمادية. راجع [الكميات والوحدات](/ar/guide/units) للاطلاع على الدليل الكامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `parseQuantity` | `(text: string \| null \| undefined, options?: ParseQuantityOptions \| null) => ParseQuantityResult` | تقرأ عددًا واحدًا تليه وحدة واحدة: `{ ok: true, value, unit, dimension }` أو `{ ok: false, reason }`. تقبل الأرقام الغربية والعربية الهندية والفارسية و`٫` (`U+066B`) و`٬` (`U+066C`) و`−` (`U+2212`) و`°` (`U+00B0`) وعلامات الاتجاه، وتبحث عن الوحدة في جدول مجمّد من الأسماء العربية والاختصارات والصيغ العامية والرموز اللاتينية. لا ترمي استثناءً أبدًا. |
+| `convertQuantity` | `(value: number, from: UnitId, to: UnitId) => number` | تحوّل بين وحدتين من بُعد واحد، بالإزاحات في درجات الحرارة، وتقرّب إلى 12 رقمًا معنويًا. ترمي `RangeError` عند وحدة مجهولة أو بُعدين مختلفين أو قيمة ليست عددًا منتهيًا أو درجة حرارة دون الصفر المطلق. |
+| `formatQuantity` | `(value: number, unit: UnitId, options?: FormatQuantityOptions) => string` | تكتب القيمة مع وحدتها بحسب `locale` (الافتراضي `'en'`) داخل عزل يونيكود. الوحدات التي يعتمدها `Intl.NumberFormat` تُكتب بنمط الوحدات فيه؛ أما `mg` و`t` و`m2` و`km2` و`ft2` و`kelvin` و`feddan` و`dunam` فتُكتب من الجدولين العربي والإنجليزي في الملف، بصيغ الجمع العربية الست كلها. تعيد `''` إذا لم تكن القيمة عددًا منتهيًا. |
+| `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | مراجع محسوبة للقراءة فقط `parsed` و`converted` و`formatted` و`error` لنص يُعطى قيمةً أو مرجعًا أو دالة جلب. القيمة الافتراضية للخيار `dimension` هي بُعد `to`، وللخيار `locale` لغة أقرب `<RtlProvider>` أو `createRtl()` ثم `'en'`. لا ترمي استثناءً ولا تلمس DOM. |
+| `UNIT_DIMENSIONS` | `Readonly<Record<UnitId, UnitDimension>>` | جدول مجمّد فيه بُعد كل معرّف وحدة. |
+
+```ts
+import { convertQuantity, formatQuantity, parseQuantity } from 'vue-rtl-kit'
+
+parseQuantity('٥ كم') // { ok: true, value: 5, unit: 'km', dimension: 'length' }
+parseQuantity('3 kilo') // { ok: true, value: 3, unit: 'kg', dimension: 'mass' }
+parseQuantity('3 kilo', { dimension: 'length' }) // { ok: true, value: 3, unit: 'km', dimension: 'length' }
+parseQuantity('1 m 80 cm') // { ok: false, reason: 'syntax' }
+convertQuantity(5, 'km', 'mi') // 3.10685596119
+convertQuantity(2.5, 'feddan', 'm2') // 10502.075
+convertQuantity(70, 'fahrenheit', 'celsius') // 21.1111111111
+formatQuantity(5, 'km') // '\u20665 km\u2069'
+formatQuantity(3, 'feddan', { locale: 'ar-EG' }) // '\u2067٣ أفدنة\u2069'
+formatQuantity(-5, 'celsius', { locale: 'ar' }) // '\u2067\u061C-٥°م\u2069'
+```
+
+### معرّفات الوحدات
+
+| البعد | معرّفات الوحدات | ملاحظات |
+| --- | --- | --- |
+| `length` | `mm`, `cm`, `m`, `km`, `in`, `ft`, `mi` | `in` تساوي 0.0254 متر و`ft` تساوي 0.3048 متر و`mi` تساوي 1609.344 مترًا. |
+| `mass` | `mg`, `g`, `kg`, `t`, `lb` | `t` هو الطن المتري؛ و`lb` يساوي 0.45359237 كيلوغرام. |
+| `volume` | `ml`, `l` | |
+| `area` | `m2`, `km2`, `ha`, `ft2`, `feddan`, `dunam` | `feddan` يساوي 4200.83 مترًا مربعًا (مصر)؛ و`dunam` يساوي 1000 متر مربع. |
+| `speed` | `km/h`, `m/s`, `mph` | |
+| `temperature` | `celsius`, `fahrenheit`, `kelvin` | تُحوَّل بالإزاحات؛ ولا شيء دون الصفر المطلق. |
+
+### سلوك الكميات
+
+| الحالة | النتيجة |
+| --- | --- |
+| الأسباب | `'empty'`: مسافات وعلامات اتجاه فقط، أو `null` أو `undefined`. `'syntax'`: ليس عددًا واحدًا تليه وحدة واحدة (`km` و`1 m 80 cm` و`2,5 km`)، أو فيه تضمين أو تجاوز للاتجاه. `'unit'`: عدد وحدته مفقودة أو مجهولة أو من بُعد آخر (`5` و`5 parsecs`). `'range'`: درجة حرارة دون الصفر المطلق (`-300 celsius`) أو عدد أكبر مما يسعه النوع `number`. |
+| الأعداد | `.` أو `٫` للكسور العشرية؛ و`,` أو `٬` بين مجموعات من ثلاثة أرقام فقط؛ و`-` أو `−` أو `+` اختياريًا. لا أُسس ولا كسور. والصفر والقيم السالبة كميات. |
+| `dimension` | يختار بين الصيغ التي تسمّي وحدتين ويقيّد النتيجة. `kilo` و`كيلو` هما `kg`، و`km` مع `'length'`؛ و`مللي` هي `mm`، و`ml` مع `'volume'`؛ و`م` هي `m`، و`celsius` مع `'temperature'`. |
+| الأسماء العربية دون عدد | الاسم العربي المفرد وحده يساوي 1 (`متر`) والمثنى يساوي 2 (`فدانان`)، كما يكتبهما `Intl`. أما الرموز والاختصارات والأسماء اللاتينية فلا بد لها من عدد. |
+| صيغ الجمع العربية | تختار الوحدات التي يكتبها الملف بنفسه واحدة من ست صيغ بالدالة `pickForm()`: `٠ فدان` و`فدان` و`فدانان` و`٣ أفدنة` و`١١ فدانًا` و`١٠٠ فدان`. |
+| الأرقام | عربية هندية للغات العربية وغربية لغيرها، كما في `pageLabel()`؛ ويغيّر `numberingSystem` ذلك، وامتداد `-u-nu-` في وسم اللغة يغلب الاثنين. |
+| الاتجاه | RLI ... PDI إذا احتوى الناتج على حروف عربية أو عبرية، وLRI ... PDI في غير ذلك، فتبقى `5` على يسار `km` في `5 km` داخل فقرة RTL. وتحتفظ الكمية العربية السالبة بإشارتها ورقمها: `-1 m` تُكتب `\u061C-١ متر`. |
+| رحلة العودة | تقرأ `parseQuantity` ما تكتبه `formatQuantity` لكل وحدة، بالعربية والإنجليزية، بالعرض القصير والطويل. |
+| الخيارات غير الصالحة | ترمي `formatQuantity` الخطأ `RangeError` عند وحدة مجهولة، وما يرميه `Intl.NumberFormat` عند `locale` أو `numberingSystem` أو `unitDisplay` غير صالح. وتبلغ `useQuantity` عن `to` المجهولة بالقيمة `error: 'unit'` وتبقى `formatted` بالقيمة `''`. |
+
 ## استيراد CSV {#csv-import}
 
 استورد هذه الدوال من `vue-rtl-kit`. الدوال الأربع المستقلة نقية وخالية من Vue، وتعمل الصادرات الخمس كلها دون DOM أو شبكة ودون أي اعتمادية إضافية، ولا ترمي استثناءً عند المدخل غير الصالح. راجع [دليل استيراد CSV](/ar/guide/csv-import) للاطلاع على ترتيب كشف الترميز وجدولَي الفواصل وتطبيع العناوين وكل رموز الأخطاء ونموذج استيراد في Vue.
@@ -2715,6 +2768,60 @@ interface UseFileNameReturn {
   display: ComputedRef<string>
   risk: ComputedRef<boolean>
   info: ComputedRef<FilenameInfo>
+}
+```
+
+## أنواع الكميات والوحدات
+
+```ts
+type UnitId =
+  | 'mm' | 'cm' | 'm' | 'km' | 'in' | 'ft' | 'mi'
+  | 'mg' | 'g' | 'kg' | 't' | 'lb'
+  | 'ml' | 'l'
+  | 'm2' | 'km2' | 'ha' | 'ft2' | 'feddan' | 'dunam'
+  | 'km/h' | 'm/s' | 'mph'
+  | 'celsius' | 'fahrenheit' | 'kelvin'
+
+type UnitDimension = 'length' | 'mass' | 'volume' | 'area' | 'speed' | 'temperature'
+
+type ParseQuantityReason = 'empty' | 'syntax' | 'unit' | 'range'
+
+interface ParseQuantityOptions {
+  dimension?: UnitDimension
+}
+
+interface ParsedQuantity {
+  ok: true
+  value: number // as written, in `unit`; not converted and not rounded
+  unit: UnitId
+  dimension: UnitDimension
+}
+
+interface ParseQuantityFailure {
+  ok: false
+  reason: ParseQuantityReason
+}
+
+type ParseQuantityResult = ParsedQuantity | ParseQuantityFailure
+
+interface FormatQuantityOptions {
+  locale?: string // default 'en'
+  unitDisplay?: 'short' | 'long' | 'narrow' // default 'short'
+  numberingSystem?: NumberingSystem // default 'arab' for Arabic locales, 'latn' otherwise
+}
+
+interface UseQuantityOptions {
+  to: MaybeRefOrGetter<UnitId>
+  dimension?: MaybeRefOrGetter<UnitDimension | undefined> // default: the dimension of `to`
+  locale?: MaybeRefOrGetter<string | undefined>
+  unitDisplay?: MaybeRefOrGetter<'short' | 'long' | 'narrow' | undefined>
+}
+
+interface UseQuantityReturn {
+  parsed: ComputedRef<ParseQuantityResult>
+  converted: ComputedRef<number | null>
+  formatted: ComputedRef<string>
+  error: ComputedRef<ParseQuantityReason | null>
 }
 ```
 

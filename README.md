@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 242.82 kB / ≤ 243.07 kB | 81.34 kB / ≤ 81.44 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 183.58 kB / ≤ 183.83 kB | 72.08 kB / ≤ 72.18 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -148,6 +148,8 @@ result against the size and dependency limits below:
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
+| `{ convertQuantity }` | 0.56 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ useQuantity }` | 3.97 kB / < 4.00 kB | components, directives, collation |
 | `{ smsInfo }` | 0.53 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useSmsCounter }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -361,6 +363,7 @@ excluded from `ModuleOptions`.
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
 | `useArabicSpeech(options?)` | `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` refs + `speak`, `pause`, `resume`, `stop` | Read [Arabic text aloud](#arabic-text-to-speech) with an available Arabic device voice in a component or standalone Vue effect scope. |
 | `useFileName(source, options?)` | `UseFileNameReturn` (`name`, `safeName`, `display`, `risk`, `info` computed refs) | [Safe file names](#file-names) for a `File` from a file input or drop zone, or a plain name: the sanitized name to upload or save under, the bidi-isolated text to render, and whether the name disguises its extension. Holds only computed refs and never touches the DOM or the `File` global, so it is SSR-safe. |
+| `useQuantity(text, options)` | `UseQuantityReturn` (`parsed`, `converted`, `formatted`, `error` computed refs) | [Quantities and units](#quantities-and-units) for a text field: what the person typed (`٥ كم`, `2.5 feddan`), the value in the `to` unit, the text to render in the current locale, and why the text was not read. Holds only computed refs and never throws, so it is SSR-safe. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -2200,6 +2203,62 @@ name in LRI ... PDI, so the real extension is always shown last, on the right ed
 too. `useFileName(fileOrName, options?)` returns `safeName`, `display` and `risk` computed refs for
 file inputs and drop zones. See the [safe file names guide](./site/guide/filenames.md)
 ([العربية](./site/ar/guide/filenames.md)).
+
+### Quantities and units
+
+A distance, weight or land-area field in an Arabic app receives `٥ كم`, `3 kilo` or `2.5 feddan`,
+and `Number()` reads none of them. Printing the answer is broken too: `5 km` inside an Arabic
+sentence is drawn as `km 5`, one noun form is wrong for most Arabic counts, and `Intl.NumberFormat`
+has no feddan, dunam or square metre. `parseQuantity`, `convertQuantity` and `formatQuantity` (pure,
+zero Vue imports) and the SSR-safe `useQuantity` read, convert and write quantities, building on
+`foldSearchText`, `pickForm` and `isolate`:
+
+```ts
+import { convertQuantity, formatQuantity, parseQuantity } from 'vue-rtl-kit'
+
+parseQuantity('٥ كم') // { ok: true, value: 5, unit: 'km', dimension: 'length' }
+parseQuantity('3 kilo') // { ok: true, value: 3, unit: 'kg', dimension: 'mass' }
+parseQuantity('3 kilo', { dimension: 'length' }) // { ok: true, value: 3, unit: 'km', dimension: 'length' }
+parseQuantity('1 m 80 cm') // { ok: false, reason: 'syntax' }
+convertQuantity(5, 'km', 'mi') // 3.10685596119
+convertQuantity(2.5, 'feddan', 'm2') // 10502.075
+convertQuantity(70, 'fahrenheit', 'celsius') // 21.1111111111
+formatQuantity(5, 'km') // '\u20665 km\u2069'
+formatQuantity(3, 'feddan', { locale: 'ar-EG' }) // '\u2067٣ أفدنة\u2069'
+formatQuantity(-5, 'celsius', { locale: 'ar' }) // '\u2067\u061C-٥°م\u2069'
+```
+
+| Dimension | Unit ids |
+| --- | --- |
+| `length` | `mm`, `cm`, `m`, `km`, `in`, `ft`, `mi` |
+| `mass` | `mg`, `g`, `kg`, `t`, `lb` |
+| `volume` | `ml`, `l` |
+| `area` | `m2`, `km2`, `ha`, `ft2`, `feddan` (4200.83 m²), `dunam` (1000 m²) |
+| `speed` | `km/h`, `m/s`, `mph` |
+| `temperature` | `celsius`, `fahrenheit`, `kelvin` |
+
+`parseQuantity(text, { dimension? })` reads one number followed by one unit and never throws. The
+number may use Arabic-Indic or Persian digits, `٫` (`U+066B`), `٬` (`U+066C`) and `−` (`U+2212`);
+bidi marks are ignored and `°` (`U+00B0`) may precede a temperature unit. The unit is found in a
+frozen alias table of Arabic names, abbreviations, dialect forms and Latin symbols, after
+`foldSearchText` and dropping the article `ال`. A bare `kilo` or `كيلو` is a kilogram, and a
+kilometre when `dimension` is `'length'`. A failure is `{ ok: false, reason }`: `'empty'`,
+`'syntax'` (no number, two quantities such as `1 m 80 cm`, a malformed number), `'unit'` (a number
+with a missing, unknown or wrong-dimension unit) or `'range'` (a temperature below absolute zero
+such as `-300 celsius`).
+
+`convertQuantity(value, from, to)` converts inside one dimension, with offsets for temperatures,
+and rounds to 12 significant digits; it throws a `RangeError` for an unknown unit, two dimensions,
+`NaN` or a temperature below absolute zero. `formatQuantity(value, unit, { locale = 'en',
+unitDisplay = 'short', numberingSystem? })` uses the `Intl.NumberFormat` unit style for the units
+`Intl` sanctions and its own Arabic and English tables for `mg`, `t`, `m2`, `km2`, `ft2`, `kelvin`,
+`feddan` and `dunam`, with all six Arabic plural forms (`فدان`, `فدانان`, `٣ أفدنة`, `١١ فدانًا`,
+`١٠٠ فدان`). Digits follow `pageLabel()`: Arabic-Indic for Arabic locales unless the tag has a
+`-u-nu-` extension. The result is wrapped in a Unicode isolate, so `5 km` keeps `5` left of `km` in
+an RTL paragraph and a negative Arabic temperature keeps its minus sign beside its digits.
+`useQuantity(text, { to, dimension?, locale?, unitDisplay? })` returns `parsed`, `converted`,
+`formatted` and `error` computed refs for a text field; import it explicitly in Nuxt. See the
+[quantities and units guide](./site/guide/units.md) ([العربية](./site/ar/guide/units.md)).
 
 ### CSV import
 
