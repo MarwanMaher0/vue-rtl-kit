@@ -140,6 +140,35 @@ function isTagBlockedBefore(cp: number): boolean {
   return cp === HASH || cp === AT || cp === UNDERSCORE || cp === 0x2F || isTagDigit(cp) || isLetter(cp)
 }
 
+/**
+ * The code point that ends right before `index`, as a whole even when it is
+ * a surrogate pair, and where it starts.
+ */
+function codePointBefore(text: string, index: number): { cp: number, start: number } {
+  const last = text.charCodeAt(index - 1)
+  if (last >= 0xDC00 && last <= 0xDFFF && index > 1) {
+    const start = index - 2
+    const cp = text.codePointAt(start)
+    if (cp !== undefined && cp > 0xFFFF) return { cp, start }
+  }
+  return { cp: last, start: index - 1 }
+}
+
+/**
+ * Whether the sign at `index` follows a letter, digit, underscore, slash, `#`
+ * or `@`. Combining marks are walked over first, so `e` + `U+0301` and a
+ * letter with tashkeel block the tag exactly like the bare letter does.
+ */
+function isBlockedAfterCluster(text: string, index: number): boolean {
+  let position = index
+  while (position > 0) {
+    const { cp, start } = codePointBefore(text, position)
+    if (!isTagMark(cp)) return isTagBlockedBefore(cp)
+    position = start
+  }
+  return false
+}
+
 function resolveKinds(options: TagOptions | null | undefined): Pick<ResolvedTagOptions, 'hashtag' | 'mention'> {
   if (options === null || typeof options !== 'object' || options.kinds === null || options.kinds === undefined) {
     return { hashtag: true, mention: true }
@@ -217,7 +246,9 @@ function scanTag(text: string, from: number, kind: TagKind): Scan {
  * - start with a letter, digit or underscore, never a mark or a dot;
  * - contain at least one character that is not a digit, so `#123` is not a tag;
  * - do not follow a letter, digit, underscore, slash, `#` or `@`, so the `#` of
- *   `a#b`, an email address and the fragment of a URL are left alone;
+ *   `a#b`, an email address and the fragment of a URL are left alone; the
+ *   combining marks of that letter (`e` + `U+0301`, or a letter with tashkeel)
+ *   do not change what it is;
  * - end before whitespace, emoji, ASCII punctuation, the Arabic comma `،`,
  *   Arabic semicolon `؛`, Arabic question mark `؟` and Arabic full stop `۔`,
  *   and before any other character outside the set;
@@ -255,7 +286,7 @@ export function findTags(text: string | null | undefined, options?: TagOptions |
         continue
       }
       // Inside a word, an email or a URL: not a tag.
-      if (index > 0 && isTagBlockedBefore(text.codePointAt(index - 1)!)) {
+      if (isBlockedAfterCluster(text, index)) {
         index++
         continue
       }

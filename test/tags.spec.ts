@@ -106,6 +106,30 @@ describe('findTags', () => {
     expect(tags('/@b')).toEqual([])
   })
 
+  it('does not let the combining marks of the preceding letter hide it', () => {
+    // e + combining acute is the same letter as precomposed é, which blocks.
+    expect(tags('\u00E9#x')).toEqual([])
+    expect(tags('e\u0301#x')).toEqual([])
+    expect(tags('e\u0301\u0316#x')).toEqual([])
+    // A letter with tashkeel, or a cluster of marks, still blocks.
+    expect(tags('\u0628\u064E#x')).toEqual([])
+    expect(tags('\u0628\u064E\u0651#x')).toEqual([])
+    // Only marks are walked over: ZWNJ is a format character, not part of the letter.
+    expect(tags(`\u0628\u064E${ZWNJ}#x`)).toEqual(['hashtag:#x'])
+    expect(tags('\u0628\u064E@x')).toEqual([])
+    expect(tags('1\u064E#x')).toEqual([])
+    // Astral letters are read whole, not as a lone low surrogate.
+    expect(tags('\uD835\uDC9C#x')).toEqual([])
+    expect(tags('\uD835\uDC9C@x')).toEqual([])
+    // A mark after something that is not a letter blocks nothing.
+    expect(tags(' \u0301#x')).toEqual(['hashtag:#x'])
+    expect(tags('(\u064E#x')).toEqual(['hashtag:#x'])
+    expect(tags('-\u0301#x \u0301@y')).toEqual(['hashtag:#x', 'mention:@y'])
+    expect(tags(`.${ZWNJ}#x`)).toEqual(['hashtag:#x'])
+    // A mark-only text in front of a sign is not a letter.
+    expect(tags('\u0301#x')).toEqual(['hashtag:#x'])
+  })
+
   it('keeps only the first tag of #a#b and of @a@b', () => {
     expect(tags('#a#b')).toEqual(['hashtag:#a'])
     expect(tags('@a@b')).toEqual(['mention:@a'])
@@ -309,6 +333,25 @@ describe('findTags', () => {
     expect(findTags('#vue', { kinds: [null], maxLength: {}, ignore: [[]] } as unknown as undefined)).toEqual([])
     expect(findTags('#vue', { maxLength: {}, ignore: [[]] } as unknown as undefined)).toHaveLength(1)
     expect(findTags('#vue', { get kinds() { throw new Error('boom') } } as unknown as undefined)).toEqual([])
+  })
+
+  it('stays fast when 200000 blocked signs each look back at their letter', () => {
+    const blocked = 'x#'.repeat(200_000)
+    expect(findTags(blocked)).toEqual([])
+    expect(findTags('#y '.repeat(200_000))).toHaveLength(200_000)
+    expect(findTags(`\u0628\u064E#`.repeat(100_000))).toEqual([])
+    expect(findTags(`\u0628\u064E#y`.repeat(100_000))).toEqual([])
+
+    const started = performance.now()
+    findTags(blocked)
+    const single = performance.now() - started
+    const startedDouble = performance.now()
+    findTags(`${blocked} #z`)
+    const withTag = performance.now() - startedDouble
+    expect(findTags(`${blocked} #z`).map(tag => tag.raw)).toEqual(['#z'])
+    // Looking back past a letter or its marks costs the same for every sign.
+    expect(single).toBeLessThan(2000)
+    expect(withTag).toBeLessThan(single * 6 + 200)
   })
 
   it('finds 20000 tags in linear time', () => {
