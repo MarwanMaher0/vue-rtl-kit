@@ -33,6 +33,7 @@ import { useSlug } from '../src/composables/useSlug'
 import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
 import { diffStats, diffText } from '../src/textdiff'
+import { displayUrl, findUrls, isMixedScriptHost, linkifyArabic, useLinkify } from '../src/urltext'
 import { useInitials } from '../src/composables/useInitials'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
@@ -781,5 +782,51 @@ describe('site guide examples', () => {
     }
     expect(attributes.flatMap(row => row[1] === '`<td>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(cell.attrs).sort())
     expect(attributes.flatMap(row => row[1] === '`<table>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(grid.gridAttrs.value).sort())
+  })
+
+  it('matches every documented linkify result and keeps the English and Arabic linkify guides aligned', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/linkify.md'), readSite('ar/guide/linkify.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic)).toEqual(fencedBlocks(english))
+
+    const blocks = fencedBlocks(english, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(
+        block,
+        ['findUrls', 'displayUrl', 'isMixedScriptHost', 'linkifyArabic'],
+        [findUrls, displayUrl, isMixedScriptHost, linkifyArabic],
+      ))
+    }
+    expect(blocks).toHaveLength(2)
+    expect(results).toHaveLength(12)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+
+    // The documented Vue SFC template renders cleanly during SSR against useLinkify.
+    const sfc = fencedBlocks(english, 'vue')
+    expect(sfc).toHaveLength(1)
+    const template = /<template>\n([\s\S]*)<\/template>/.exec(sfc[0]!)![1]!
+    const app = createSSRApp({
+      setup() {
+        const message = ref('راجع https://xn--mgbh0fb.xn--mgberp4a5d4ar/%D9%85%D9%82%D8%A7%D9%84، أو راسل info@example.com؟')
+        const segments = useLinkify(message, { protocols: ['https', 'http', 'mailto'] })
+        const hostWarning = (href: string): boolean => {
+          try {
+            return isMixedScriptHost(new URL(href).hostname)
+          }
+          catch {
+            return false
+          }
+        }
+        return { segments, hostWarning }
+      },
+      render: compile(template),
+    })
+    const html = (await renderToString(app)).replace(/<!--\[-->|<!--\]-->/g, '')
+    expect(html).toContain('<p dir="rtl" lang="ar">')
+    expect(html).toContain('<a href="https://xn--mgbh0fb.xn--mgberp4a5d4ar/%D9%85%D9%82%D8%A7%D9%84" rel="noopener noreferrer">\u2066https://مثال.السعودية/مقال\u2069</a>، أو راسل ')
+    expect(html).toContain('<a href="mailto:info@example.com" rel="noopener noreferrer">\u2066info@example.com\u2069</a>؟</p>')
   })
 })

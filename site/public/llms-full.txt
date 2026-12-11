@@ -244,6 +244,30 @@ Sources:
 - [مراجعة تعديلات النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-diff)
 - [Text diffs API](https://marwanmaher0.github.io/vue-rtl-kit/api#text-diff)
 
+## Links and URLs in Arabic text
+
+findUrls(text), displayUrl(url, options?), isMixedScriptHost(host), linkifyArabic(text, options?), and useLinkify(textRef, options?) in src/urltext.ts provide Arabic-aware URL detection, safe IDN and percent-encoded display with LRI...PDI isolation, mixed-script spoof checks, and structured linkification with zero extra dependencies and linear-time scanning.
+
+- findUrls(text) returns { start, end, url, kind: 'url' | 'www' | 'email' }[] with UTF-16 offsets. It stops before trailing Arabic punctuation (،, ؛, ؟, ۔), unbalanced closing parentheses/brackets/quotes (keeping balanced pairs inside Wikipedia-style paths), whitespace, zero-width characters, and Arabic letters glued directly onto a Latin-only host while supporting Arabic IDN hosts and Arabic IRI paths after '/'. URLs containing embedded bidi controls (RLO, LRO, RLM, LRI, etc.) are rejected, while an outer LRI...PDI isolate around a clean URL still matches. javascript:, data:, vbscript:, file:, and ftp: are ignored.
+- displayUrl(url, { decode = true, maxLength? }) strips every raw bidi control (U+200E, U+200F, U+061C, U+202A-U+202E, U+2066-U+2069) from the input before formatting (including with decode: false), decodes RFC 3492 punycode (xn--) host labels and percent-encoded UTF-8 paths/queries/fragments only when the decoded text contains no bidi controls, no control or format characters (U+200B-U+200D, U+2060, U+FEFF, U+00AD), no whitespace, and no encoded slash (%2F/%2f), encoded percent sign (%25), or query structural delimiter (%26/%3D/%23). Non-empty results are wrapped in LRI...PDI (reused from src/bidi.ts) and optionally truncated to maxLength code points with '…' without splitting combining marks (values below 1 are treated as no limit).
+- isMixedScriptHost(host) decodes xn-- punycode labels first and returns true when letters come from multiple Unicode scripts (allowing Japanese Han+Kana and Korean Han+Hangul).
+- linkifyArabic(text, { protocols = ['http', 'https', 'mailto'], decode = true, maxLength? }) returns structured { type: 'text' | 'link', text, href? }[] segments — never an HTML string. Only http, https, and mailto href values are ever emitted; javascript: and data: never become links.
+- useLinkify(textRef, options?) returns a ComputedRef<LinkifySegment[]> and is SSR-safe. Both { linkifyArabic } and { useLinkify } tree-shake under 3 kB gzip.
+
+```ts
+import { displayUrl, findUrls, isMixedScriptHost, linkifyArabic } from 'vue-rtl-kit'
+
+findUrls('راجع https://example.com/docs، أو راسل info@example.com؟')
+displayUrl('https://xn--mgbh0fb.xn--mgberp4a5d4ar/%D9%85%D9%82%D8%A7%D9%84')
+isMixedScriptHost('аpple.com') // true
+linkifyArabic('راجع https://example.com، ولا تقبل javascript:alert(1)')
+```
+
+Sources:
+- [Links and URLs in Arabic text](https://marwanmaher0.github.io/vue-rtl-kit/guide/linkify)
+- [الروابط وعناوين URL في النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/linkify)
+- [Links and URLs API](https://marwanmaher0.github.io/vue-rtl-kit/api#linkify)
+
 ## Client-side RTL search helpers
 
 Plain `name.includes(query)` fails on Arabic, Persian, and Hebrew text when stored strings contain hamza variants (`أحمد`), harakat (`مُحَمَّدٌ`), tatweel (`عـبـدالله`), Hebrew points (`שָׁלוֹם`), presentation ligatures (`سﻼم`), or local digits (`١٢٣`, `۱۲۳`) while users type bare letters and ASCII digits (`احمد`, `محمد`, `فاطمه`, `مصطفي`, `שלום`, `123`). Pure Vue-free exports from `vue-rtl-kit` handle folding, matching, and UTF-16 highlight offsets:

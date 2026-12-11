@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 232.50 kB / ≤ 232.75 kB | 77.46 kB / ≤ 77.56 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 174.99 kB / ≤ 175.24 kB | 68.40 kB / ≤ 68.50 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.65 kB / ≤ 249.90 kB | 82.90 kB / ≤ 83.00 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 187.23 kB / ≤ 187.48 kB | 73.27 kB / ≤ 73.37 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -206,6 +206,8 @@ result against the size and dependency limits below:
 | `{ useCsvExport }` | 1.21 kB / < 3.00 kB | components, directives, collation |
 | `{ classifySwipe }` | 0.59 kB / ≤ 2.00 kB | `vue` |
 | `{ useSwipe }` | 1.88 kB / ≤ 2.00 kB | — |
+| `{ linkifyArabic }` | 2.92 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useLinkify }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 
 ## Quickstart — Vue
 
@@ -370,6 +372,7 @@ excluded from `ModuleOptions`.
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useLinkify(text, options?)` | `ComputedRef<LinkifySegment[]>` | Split Arabic or mixed-direction text into structured `{ type: 'text' \| 'link', text, href? }` [link segments](#links-and-urls-in-arabic-text) with safe punycode/UTF-8 decoding and `LRI ... PDI` isolation — never an HTML string. Accepts a value, ref, or getter; SSR-safe. |
 
 ### Components
 
@@ -1081,6 +1084,36 @@ diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا الن
 Word granularity (the default) compares words, whitespace runs, and punctuation runs as separate tokens, so a trailing comma or full stop edit no longer replaces the whole word — while boundaries never fall inside an Arabic word, a grapheme, or an emoji ZWJ sequence (Arabic decimal/thousands separators stay inside numbers). `'char'` compares extended grapheme clusters, so a base letter keeps its tashkeel and an emoji ZWJ sequence or flag stays one unit. Four flags fold comparison keys only — the output keeps the original spelling (`equal` and `insert` from `after`, `delete` from `before`): `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits` (Arabic-Indic and Persian digits as ASCII), and `normalizeAlef` (`آ`/`أ`/`إ`/`ٱ` as `ا`). A token that folds away completely (a lone tatweel or tashkeel mark) never produces a change in either granularity. `diffStats` counts inserted, deleted, and unchanged words on the emitted text.
 
 For Vue, `useTextDiff(before, after, options?)` exposes computed `segments` and `stats` following values, refs, or getters. The locally imported `<TextDiff>` renders `<ins>` and `<del>` inside a `dir="auto"` container with every segment isolated (`unicode-bidi: isolate`) — equal text gets its own `<span>` — so mixed Arabic and English segments keep their logical order; a visually hidden alternative reads the revised text plus the inserted and deleted words in Arabic and English. The test suite enforces a 500 ms budget for 3600 words with 40 scattered edits (about 5 ms measured). See the [guide and Vue examples](./site/guide/text-diff.md) ([العربية](./site/ar/guide/text-diff.md)).
+
+### Links and URLs in Arabic text
+
+Generic linkifiers swallow trailing Arabic commas and question marks (`،`, `؛`, `؟`, `۔`), leave `xn--` punycode and `%D8%A7...` paths unreadable, let bidi controls spoof filenames, and emit raw HTML strings. These pure helpers detect, format, check, and linkify URLs in linear time with zero extra dependencies:
+
+```ts
+import { displayUrl, findUrls, isMixedScriptHost, linkifyArabic } from 'vue-rtl-kit'
+
+findUrls('راجع https://example.com/docs، أو راسل info@example.com؟')
+// [
+//   { start: 5, end: 29, url: 'https://example.com/docs', kind: 'url' },
+//   { start: 39, end: 55, url: 'info@example.com', kind: 'email' },
+// ]
+
+displayUrl('https://xn--mgbh0fb.xn--mgberp4a5d4ar/%D9%85%D9%82%D8%A7%D9%84')
+// '\u2066https://مثال.السعودية/مقال\u2069'
+
+isMixedScriptHost('аpple.com') // true (Cyrillic 'а' + Latin)
+
+linkifyArabic('راجع https://example.com، ولا تقبل javascript:alert(1)')
+// [
+//   { type: 'text', text: 'راجع ' },
+//   { type: 'link', text: '\u2066https://example.com\u2069', href: 'https://example.com' },
+//   { type: 'text', text: '، ولا تقبل javascript:alert(1)' },
+// ]
+```
+
+`findUrls` matches `http://`, `https://`, `mailto:`, `www.`, and bare emails (`kind: 'url' | 'www' | 'email'`), stopping before trailing Arabic punctuation (`،`, `؛`, `؟`, `۔`), unbalanced closing parentheses or quotes, whitespace, zero-width characters, and Arabic letters glued directly onto a Latin-only host (`https://example.comاليوم`). URLs with embedded bidi controls (such as RLO/LRO/RLM/LRI inside a host or path) are rejected, while an outer `LRI ... PDI` isolate still matches cleanly.
+
+`displayUrl(url, { decode?, maxLength? })` strips every raw bidi control (`U+200E`, `U+200F`, `U+061C`, `U+202A`–`U+202E`, `U+2066`–`U+2069`) from the input (even when `decode: false`), decodes RFC 3492 punycode (`xn--`) host labels and percent-encoded UTF-8 paths when `decode` is `true` (default) — skipping decoding whenever the decoded result would contain bidi controls, control or format characters (`U+200B`–`U+200D`, `U+2060`, `U+FEFF`, `U+00AD`), or an encoded slash (`%2F`), percent sign (`%25`), or space (`%20`) — treats `maxLength` below `1` as no limit, and wraps non-empty output in `LRI ... PDI` so URLs read left to right inside RTL paragraphs. `isMixedScriptHost(host)` decodes punycode labels first and flags hosts that mix multiple Unicode scripts (allowing Japanese Han+Kana and Korean Han+Hangul). `linkifyArabic(text, { protocols?, decode?, maxLength? })` returns structured segments — never HTML — and only ever emits `http`, `https`, or `mailto` `href` values (`javascript:` and `data:` are never linked). For Vue, `useLinkify(textRef, options?)` returns a reactive, SSR-safe `ComputedRef<LinkifySegment[]>`. See the [links and URLs guide](./site/guide/linkify.md) ([العربية](./site/ar/guide/linkify.md)).
 
 ### Search helpers
 

@@ -108,6 +108,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Text diffs: review edits to Arabic text', 'Compare Arabic revisions word by word with diffText and diffStats: ignore tashkeel, tatweel, alef variants and local digits, keep graphemes and ZWJ emoji intact, and render isolated ins and del in logical RTL order with TextDiff and useTextDiff.'],
     ar: ['فروق النص: مراجعة التعديلات على النص العربي', 'قارن المراجعات العربية كلمة بكلمة عبر diffText وdiffStats: تجاهل التشكيل والتطويل وأشكال الألف والأرقام المحلية، وأبقِ العناقيد ومتتاليات ZWJ سليمة، واعرض ins وdel معزولة بالترتيب المنطقي في RTL عبر TextDiff وuseTextDiff.'],
   },
+  'guide/linkify': {
+    en: ['Links and URLs in Arabic text: linkifyArabic, displayUrl, and useLinkify', 'Detect URLs, www links, and emails inside Arabic paragraphs without swallowing Arabic punctuation, decode RFC 3492 punycode and UTF-8 paths safely inside LRI...PDI isolates, flag mixed-script spoof hosts, and render structured segments with useLinkify.'],
+    ar: ['الروابط وعناوين URL في النص العربي: linkifyArabic وdisplayUrl وuseLinkify', 'اكتشف الروابط وعناوين البريد الإلكتروني داخل الفقرات العربية دون ابتلاع علامات الترقيم العربية، وفكّ ترميز punycode ومسارات UTF-8 بأمان داخل عوازل LRI...PDI، واكشف المضيفات المختلطة الخطوط، واعرض المقاطع المهيكلة عبر useLinkify.'],
+  },
   'guide/kashida': {
     en: ['Kashida justification for Arabic headings', 'Fit a single-line Arabic heading to its width with useKashidaJustify. Learn where tatweel can extend a join without breaking lam-alef or separating a diacritic.'],
     ar: ['ضبط عرض العناوين العربية بالكشيدة', 'اضبط عرض عنوان عربي من سطر واحد باستخدام useKashidaJustify، وتعرّف على مواضع التطويل التي تحافظ على اتصال الحروف واللام ألف والتشكيل.'],

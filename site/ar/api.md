@@ -574,6 +574,63 @@ diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: '
 diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
 ```
 
+## الروابط وعناوين URL في النص العربي {#linkify}
+
+اكتشاف الروابط بزمن خطي، وفك ترميز RFC 3492 punycode ومسارات UTF-8 بأمان داخل عوازل `LRI ... PDI`، وكشف المضيفات المختلطة الخطوط، وتحويل النص العربي إلى مقاطع روابط مهيكلة. دون اعتمادات إضافية خارج `vue` (لـ `useLinkify` فقط)، ودون وصول إلى DOM، وآمنة عند العرض على الخادم (SSR). راجع [دليل الروابط وعناوين URL](/ar/guide/linkify) لقواعد الحدود وأمثلة Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `findUrls` | `(text: string) => UrlMatch[]` | اكتشاف روابط `http://` و`https://` و`mailto:` و`www.` وعناوين البريد المجردة بإزاحات UTF-16 `[start, end)`. تتوقف قبل الترقيم العربي (`،`، `؛`، `؟`، `۔`) والأقواس غير المتوازنة والمسافات والمحارف عديمة العرض والحروف العربية الملتصقة بمضيف لاتيني خالص، وترفض الروابط ذات محارف التحكم بالاتجاه المضمّنة وتتجاهل `javascript:` و`data:`. |
+| `displayUrl` | `(url: string, options?: DisplayUrlOptions) => string` | تنسيق عنوان URL للعرض داخل نص RTL: تحذف كل محارف التحكم بالاتجاه الخام (حتى مع `decode: false`)، وتفكّ تسميات `xn--` ومسارات UTF-8 الآمنة (إلا مع `decode: false` أو احتواء الناتج على محارف تحكم بالاتجاه أو محارف تحكم أو تنسيق أو شرطة مائلة أو `%25` أو مسافة مرمّزة)، وتختصر اختياريًا إلى `maxLength` نقطة ترميز مع `…` (تُعامل القيم الأصغر من `1` كغياب للحدّ)، وتغلّف الناتج غير الفارغ بـ `LRI ... PDI`. |
+| `isMixedScriptHost` | `(host: string) => boolean` | تعيد `true` إذا خلط اسم المضيف (بعد فك تسميات `xn--`) حروفًا من أكثر من خط Unicode واحد، مع السماح بـ Han+Kana اليابانية وHan+Hangul الكورية. |
+| `linkifyArabic` | `(text: string, options?: LinkifyOptions) => LinkifySegment[]` | تقسيم النص إلى مقاطع مهيكلة `{ type: 'text' \| 'link', text, href? }` — دون إنتاج HTML أبدًا. لا تُصدر سوى بروتوكولات `http` و`https` و`mailto` في `href`، وتُنسّق قيمة `text` لكل رابط عبر `displayUrl`. |
+| `useLinkify` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<LinkifyOptions \| undefined>) => ComputedRef<LinkifySegment[]>` | دالة تركيبية تفاعلية في Vue وآمنة مع SSR تغلّف `linkifyArabic`. |
+
+خيارات `DisplayUrlOptions` و`LinkifyOptions`:
+
+| الخيار | النوع | الافتراضي | ينطبق على | الوصف |
+| --- | --- | --- | --- | --- |
+| `decode` | `boolean` | `true` | `displayUrl`، `linkifyArabic`، `useLinkify` | فك ترميز تسميات `xn--` ومسارات UTF-8 الآمنة. |
+| `maxLength` | `number` | — | `displayUrl`، `linkifyArabic`، `useLinkify` | تحديد الطول المرئي بنقاط ترميز Unicode (باستثناء `LRI`/`PDI`) مع `…` دون فصل علامات التشكيل. تُعامل القيم الأصغر من `1` كغياب للحدّ. |
+| `protocols` | `readonly LinkifyProtocol[]` | `['http', 'https', 'mailto']` | `linkifyArabic`، `useLinkify` | مجموعة فرعية من `'http' \| 'https' \| 'mailto'` المسموح لها بإنتاج `href`؛ وتُتجاهل سائر البروتوكولات دائمًا. |
+
+```ts
+type UrlMatchKind = 'url' | 'www' | 'email'
+type LinkifyProtocol = 'http' | 'https' | 'mailto'
+
+interface UrlMatch {
+  start: number
+  end: number
+  url: string
+  kind: UrlMatchKind
+}
+
+interface DisplayUrlOptions {
+  decode?: boolean
+  maxLength?: number
+}
+
+interface LinkifyOptions {
+  protocols?: readonly LinkifyProtocol[]
+  decode?: boolean
+  maxLength?: number
+}
+
+interface LinkifyTextSegment {
+  type: 'text'
+  text: string
+  href?: undefined
+}
+
+interface LinkifyLinkSegment {
+  type: 'link'
+  text: string
+  href: string
+}
+
+type LinkifySegment = LinkifyTextSegment | LinkifyLinkSegment
+```
+
 ## دوال البحث {#search-helpers}
 
 دوال نقية دون أي استيراد من Vue للبحث النصي من جهة العميل في النصوص العربية والفارسية والعبرية والمختلطة. تطابق النصوص المخزّنة بأشكال الهمزة أو الحركات أو التطويل أو نقاط التشكيل العبرية أو وصلات العرض أو الأرقام المحلية استعلامات البحث المكتوبة بحروف مجرّدة وأرقام ASCII. لا ترمي أيٌّ من هذه الدوال استثناءً أبدًا، **ولا تُجري اشتقاقًا صرفيًا أو استخراجًا للجذور أو مطابقة ضبابية**. راجع [دوال النص](/ar/guide/text-helpers#search-helpers) للاطلاع على قواعد الطيّ كاملة.

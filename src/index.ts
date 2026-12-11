@@ -560,6 +560,24 @@ export type {
   UseSwipeReturn,
 } from './swipe'
 
+export {
+  displayUrl,
+  findUrls,
+  isMixedScriptHost,
+  linkifyArabic,
+  useLinkify,
+} from './urltext'
+export type {
+  DisplayUrlOptions,
+  LinkifyLinkSegment,
+  LinkifyOptions,
+  LinkifyProtocol,
+  LinkifySegment,
+  LinkifyTextSegment,
+  UrlMatch,
+  UrlMatchKind,
+} from './urltext'
+
 export { isClient, isServer } from './env'
 
 export type {

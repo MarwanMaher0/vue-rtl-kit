@@ -574,6 +574,63 @@ diffText('محمد', 'مُحَمَّد', { ignoreTashkeel: true }) // [{ type: '
 diffStats(diffText('تم حذف هذا النص', 'تم إضافة هذا النص الجديد')) // { inserted: 2, deleted: 1, unchanged: 3 }
 ```
 
+## Links and URLs in Arabic text {#linkify}
+
+Linear-time URL detection, safe RFC 3492 punycode and UTF-8 percent-decoding with `LRI ... PDI` isolation, mixed-script spoof detection, and structured linkification for Arabic and mixed-direction text. Zero runtime dependencies beyond `vue` (for `useLinkify` only); no DOM access; SSR-safe. See the [Links and URLs guide](/guide/linkify) for boundary rules and Vue examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `findUrls` | `(text: string) => UrlMatch[]` | Find `http://`, `https://`, `mailto:`, `www.`, and bare email matches with UTF-16 `[start, end)` offsets. Stops before Arabic punctuation (`،`, `؛`, `؟`, `۔`), unbalanced closers, whitespace, zero-width characters, and Arabic letters glued to a Latin-only host. Rejects URLs with embedded bidi controls and ignores `javascript:`/`data:`. |
+| `displayUrl` | `(url: string, options?: DisplayUrlOptions) => string` | Format a URL for display inside RTL text: strips all raw bidi controls (even with `decode: false`), decodes RFC 3492 punycode hosts and safe percent-encoded UTF-8 paths (unless `decode: false` or the decoded value contains bidi controls, control or format characters, an encoded slash, `%25`, or an encoded space), optionally truncates to `maxLength` code points with `…` (values below `1` are treated as no limit), and wraps non-empty output in `LRI ... PDI`. |
+| `isMixedScriptHost` | `(host: string) => boolean` | Return `true` when a hostname (after decoding `xn--` punycode labels) mixes letters from multiple Unicode scripts, allowing Japanese Han+Kana and Korean Han+Hangul. |
+| `linkifyArabic` | `(text: string, options?: LinkifyOptions) => LinkifySegment[]` | Split text into structured `{ type: 'text' \| 'link', text, href? }` segments — never HTML. Only `http`, `https`, and `mailto` `href` values are ever produced; link `text` is formatted through `displayUrl`. |
+| `useLinkify` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<LinkifyOptions \| undefined>) => ComputedRef<LinkifySegment[]>` | Reactive, SSR-safe Vue composable wrapping `linkifyArabic`. |
+
+`DisplayUrlOptions` and `LinkifyOptions`:
+
+| Option | Type | Default | Applies to | Description |
+| --- | --- | --- | --- | --- |
+| `decode` | `boolean` | `true` | `displayUrl`, `linkifyArabic`, `useLinkify` | Decode `xn--` punycode hosts and safe percent-encoded UTF-8 paths. |
+| `maxLength` | `number` | — | `displayUrl`, `linkifyArabic`, `useLinkify` | Cap visible length (in Unicode code points, excluding `LRI`/`PDI`) with `…` without splitting combining marks. Values below `1` are treated as no limit. |
+| `protocols` | `readonly LinkifyProtocol[]` | `['http', 'https', 'mailto']` | `linkifyArabic`, `useLinkify` | Subset of `'http' \| 'https' \| 'mailto'` allowed to emit `href`; all other schemes are always ignored. |
+
+```ts
+type UrlMatchKind = 'url' | 'www' | 'email'
+type LinkifyProtocol = 'http' | 'https' | 'mailto'
+
+interface UrlMatch {
+  start: number
+  end: number
+  url: string
+  kind: UrlMatchKind
+}
+
+interface DisplayUrlOptions {
+  decode?: boolean
+  maxLength?: number
+}
+
+interface LinkifyOptions {
+  protocols?: readonly LinkifyProtocol[]
+  decode?: boolean
+  maxLength?: number
+}
+
+interface LinkifyTextSegment {
+  type: 'text'
+  text: string
+  href?: undefined
+}
+
+interface LinkifyLinkSegment {
+  type: 'link'
+  text: string
+  href: string
+}
+
+type LinkifySegment = LinkifyTextSegment | LinkifyLinkSegment
+```
+
 ## Search helpers {#search-helpers}
 
 Pure, Vue-free helpers for client-side search across Arabic, Persian, Hebrew, and mixed-script text. Stored strings with hamza variants, harakat, tatweel, Hebrew points, presentation ligatures, or local digits match queries typed with bare letters and ASCII digits. None of the functions ever throws, and **no stemming, root extraction, or fuzzy matching** is performed. See [Text helpers](/guide/text-helpers#search-helpers) for full mapping rules.

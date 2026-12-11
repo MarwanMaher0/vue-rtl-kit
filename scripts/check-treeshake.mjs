@@ -117,6 +117,8 @@ const CASES = [
   { spec: 'useCsvExport', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'classifySwipe', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'useSwipe', maxGzip: MAX_GZIP },
+  { spec: 'linkifyArabic', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useLinkify', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

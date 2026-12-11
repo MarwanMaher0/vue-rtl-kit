@@ -1,0 +1,5 @@
+---
+"vue-rtl-kit": minor
+---
+
+Add Arabic-aware URL detection, safe punycode/UTF-8 display, spoof checks, and segment-based linkification in `src/urltext.ts`: `findUrls`, `displayUrl`, `isMixedScriptHost`, `linkifyArabic`, and the SSR-safe `useLinkify` composable. `findUrls` matches `http://`, `https://`, `mailto:`, `www.`, and bare emails in linear time, stopping before Arabic punctuation (`،`, `؛`, `؟`, `۔`), unbalanced closing delimiters, whitespace, zero-width characters, and Arabic letters glued onto a Latin-only host while rejecting embedded bidi controls. `displayUrl` strips all raw bidi controls (even with `decode: false`), decodes RFC 3492 punycode and safe percent-encoded UTF-8 paths without external dependencies (keeping encoded slashes, `%25`, spaces, control/format characters, and bidi controls raw), treats `maxLength` below `1` as no limit, and wraps output in `LRI ... PDI`. `linkifyArabic` and `useLinkify` emit structured `{ type: 'text' | 'link', text, href? }` segments — never HTML — limited strictly to `http`, `https`, and `mailto`.
