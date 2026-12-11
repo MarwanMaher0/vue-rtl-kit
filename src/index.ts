@@ -497,6 +497,11 @@ export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 export { displayFilename, inspectFilename, sanitizeFilename, useFileName } from './filename'
 export type { FileNameSource, FilenameInfo, SanitizeFilenameOptions, UseFileNameReturn } from './filename'
 
+export { countTags, findTags, normalizeTag, tagSegments } from './tags'
+export type { TagKind, TagMatch, TagOptions, TagRange, TagSegment, TagSegmentsOptions } from './tags'
+export { useTags } from './composables/useTags'
+export type { UseTagsReturn } from './composables/useTags'
+
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 
