@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | تتابع كائن `File` من حقل اختيار ملف أو منطقة إفلات، أو اسمًا نصيًا، بمراجع [أسماء الملفات](#filenames) للقراءة فقط `name` و`safeName` و`display` و`risk` و`info`؛ آمنة مع SSR. |
+| `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | تتابع منشورًا أو مسودة بمراجع [الوسوم والإشارات](#tags) للقراءة فقط `tags` و`segments` (كل وسم معزول لتبقى علامته في بدايته) و`keys` (المفتاح إلى العدد)؛ آمنة مع SSR. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
@@ -519,6 +520,32 @@ foldSearchText('أَحْمَد عـبـدالله ١٢٣') // 'احمد عبدا
 matchesSearch('فاطمة مصطفى', 'فاطمه مصطفي') // true
 matchesSearch('فاطمة', 'فاطمه', { taMarbuta: false }) // false
 findSearchMatches('مرحبا مُحَمَّدٌ!', 'محمد') // [{ start: 6, end: 15 }]
+```
+
+## الوسوم والإشارات {#tags}
+
+أدوات نقية دون Vue لوسوم المنشورات وإشاراتها في النصوص العربية والمختلطة، ومعها دالة تركيبية آمنة مع SSR. يحتفظ الوسم بحروفه العربية وتشكيله وشرطته السفلية ومحرف عدم الوصل، وينتهي قبل الفاصلة العربية والنقطة، ولا يبدأ داخل كلمة أو بريد إلكتروني أو رابط، ويُعرض بعلامته في بدايته أيًّا كان اتجاه الفقرة. راجع [الوسوم والإشارات](/ar/guide/tags) للاطلاع على الدليل الكامل.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `findTags` | `(text: string \| null \| undefined, options?: TagOptions \| null) => TagMatch[]` | كل وسم (`#`) وإشارة (`@`) بالترتيب، بصيغة `{ start, end, kind, value, raw }` بإزاحات UTF-16، حيث `start` عند العلامة و`end` قبل ما يلي الوسم. الوسم حروف وعلامات مركّبة وأرقام (`0`–`9` و`٠`–`٩` و`۰`–`۹`) وشرطات سفلية ومحرف عدم الوصل؛ ويبدأ بحرف أو رقم أو شرطة سفلية، ولا يكون أرقامًا فقط، ولا يأتي بعد حرف أو رقم أو شرطة سفلية أو شرطة مائلة أو `#` أو `@`، وينتهي قبل المسافات البيضاء والرموز التعبيرية وعلامات ترقيم ASCII و`،` و`؛` و`؟` و`۔`، ويُتخطّى كاملًا إذا تجاوز `maxLength` نقطة ترميز. ويجوز للإشارة أن تحمل نقاطًا وشرطات بين محرفين من الوسم فقط. والنطاقات في `ignore` تتخطّى الوسوم التي تتقاطع معها. لا ترمي استثناءً وتعمل بزمن خطي. |
+| `normalizeTag` | `(value: string \| null \| undefined) => string` | المفتاح الذي يُعَدّ تحته الوسم: تُحذف العلامة وكل محرف عدم الوصل ثم يُطبَّق `foldSearchText` (تصغير اللاتينية، وحذف التشكيل والتطويل، وطيّ الألف والياء والتاء المربوطة، وأرقام ASCII). فتتشارك `#Vue` و`#vue` و`@VUE` المفتاح `'vue'`، ويتشارك `#فاطمة` و`#فاطمه` مفتاحًا أيضًا. تعيد `''` للمدخل الفارغ أو غير النصي. |
+| `countTags` | `(text: string \| null \| undefined, options?: TagOptions \| null) => Map<string, number>` | عدد الوسوم التي تتشارك كل مفتاح بترتيب أول ظهور، تبعًا لـ`kinds` و`maxLength`. خريطة فارغة إن لم توجد وسوم. |
+| `tagSegments` | `(text: string \| null \| undefined, options?: TagSegmentsOptions \| null) => TagSegment[]` | النص مقسّمًا إلى مقاطع `{ type: 'text', text }` و`{ type: 'tag', text, kind, key, dir }`. كل وسم مغلَّف بـ`isolate(raw, 'auto')` (`FSI` ... `PDI`) لتبقى علامته في بدايته في الفقرة LTR أو RTL؛ والخيار `isolate: false` يعيد الوسم كما هو. نص عادي فقط وليس HTML أبدًا. |
+| `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | مراجع محسوبة للقراءة فقط `tags` (نتيجة `findTags`) و`segments` (نتيجة `tagSegments`) و`keys` (نتيجة `countTags`) لمنشور أو محرر. يقبل المعاملان قيمة أو مرجعًا أو دالة جالبة. لا وصول إلى DOM، فهي آمنة مع SSR. |
+
+```ts
+import { countTags, findTags, normalizeTag, tagSegments } from 'vue-rtl-kit'
+
+findTags('#تقدير_جيد، @vue.core')
+// [{ start: 0, end: 10, kind: 'hashtag', value: 'تقدير_جيد', raw: '#تقدير_جيد' },
+//  { start: 12, end: 21, kind: 'mention', value: 'vue.core', raw: '@vue.core' }]
+normalizeTag('#Vue') // 'vue'
+normalizeTag('#نیم‌شه') // 'نيمشه'
+countTags('#Vue #vue #nuxt') // Map { 'vue' => 2, 'nuxt' => 1 }
+tagSegments('مرحبا #vue')
+// [{ type: 'text', text: 'مرحبا ' },
+//  { type: 'tag', text: '\u2068#vue\u2069', kind: 'hashtag', key: 'vue', dir: 'ltr' }]
 ```
 
 ## الفرز حسب اللغة {#locale-aware-sorting}
@@ -2519,6 +2546,49 @@ interface SearchOptions {
 interface SearchMatch {
   start: number
   end: number
+}
+```
+
+## أنواع الوسوم
+
+```ts
+type TagKind = 'hashtag' | 'mention'
+
+interface TagMatch {
+  start: number // إزاحة UTF-16 عند العلامة
+  end: number // إزاحة UTF-16 بعد آخر محرف في الوسم
+  kind: TagKind
+  value: string // الوسم دون علامته
+  raw: string // الوسم مع علامته
+}
+
+interface TagRange {
+  start: number
+  end: number
+}
+
+interface TagOptions {
+  kinds?: readonly TagKind[] | null // الافتراضي ['hashtag', 'mention']
+  maxLength?: number | null // الافتراضي 100؛ والقيمة Infinity تلغي الحد
+  ignore?: readonly TagRange[] | null // نطاقات متخطّاة مثل نطاقات الروابط
+}
+
+interface TagSegmentsOptions extends TagOptions {
+  isolate?: boolean | null // الافتراضي true
+}
+
+interface TagSegment {
+  type: 'text' | 'tag'
+  text: string // نص عادي؛ ويحمل الوسم علامته وزوج العزل
+  kind?: TagKind // للوسوم فقط
+  key?: string // للوسوم فقط: مفتاح normalizeTag
+  dir?: Direction // للوسوم فقط: من أول حرف قوي في القيمة
+}
+
+interface UseTagsReturn {
+  tags: ComputedRef<TagMatch[]>
+  segments: ComputedRef<TagSegment[]>
+  keys: ComputedRef<Map<string, number>>
 }
 ```
 

@@ -192,6 +192,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['ZATCA QR codes: Fatoora phase 1 TLV payloads for Saudi invoices', 'Build and read the Base64 TLV text of a Saudi simplified tax invoice QR code with UTF-8 byte lengths for Arabic seller names, validate the VAT number, check VAT against the total, and follow a reactive invoice with useZatcaQr.'],
     ar: ['رمز QR للفاتورة الضريبية السعودية: نص TLV للمرحلة الأولى من «فاتورة»', 'أنشئ نص Base64 بصيغة TLV لرمز QR في الفاتورة الضريبية المبسطة واقرأه، بأطوال محسوبة ببايتات UTF-8 لأسماء البائعين العربية، وتحقق من الرقم الضريبي وطابق الضريبة مع الإجمالي، وتابع فاتورة تفاعلية عبر useZatcaQr.'],
   },
+  'guide/tags': {
+    en: ['Hashtags and mentions in Arabic social text', 'Find, count and render Arabic hashtags and mentions with findTags, normalizeTag, countTags, tagSegments, and useTags: tashkeel, underscores and ZWNJ kept inside a tag, the Arabic comma left out, emails and URL fragments skipped, and the sign kept at the start of each tag in RTL and LTR paragraphs.'],
+    ar: ['الوسوم والإشارات في النصوص العربية', 'ابحث عن وسوم المنشورات العربية وإشاراتها وعدّها واعرضها عبر findTags وnormalizeTag وcountTags وtagSegments وuseTags: مع الاحتفاظ بالتشكيل والشرطة السفلية ومحرف عدم الوصل داخل الوسم، وترك الفاصلة العربية خارجه، وتخطي البريد الإلكتروني وأجزاء الروابط، وإبقاء العلامة في بداية كل وسم في فقرات RTL وLTR.'],
+  },
   'guide/file-sizes': {
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],

@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 239.59 kB / ≤ 239.84 kB | 79.60 kB / ≤ 79.70 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 180.44 kB / ≤ 180.69 kB | 70.43 kB / ≤ 70.53 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -148,6 +148,8 @@ result against the size and dependency limits below:
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
+| `{ findTags }` | 0.90 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useTags }` | 2.03 kB / < 3.00 kB | components, directives, collation |
 | `{ smsInfo }` | 0.53 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useSmsCounter }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -361,6 +363,7 @@ excluded from `ModuleOptions`.
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
 | `useArabicSpeech(options?)` | `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` refs + `speak`, `pause`, `resume`, `stop` | Read [Arabic text aloud](#arabic-text-to-speech) with an available Arabic device voice in a component or standalone Vue effect scope. |
 | `useFileName(source, options?)` | `UseFileNameReturn` (`name`, `safeName`, `display`, `risk`, `info` computed refs) | [Safe file names](#file-names) for a `File` from a file input or drop zone, or a plain name: the sanitized name to upload or save under, the bidi-isolated text to render, and whether the name disguises its extension. Holds only computed refs and never touches the DOM or the `File` global, so it is SSR-safe. |
+| `useTags(text, options?)` | `UseTagsReturn` (`tags`, `segments`, `keys` computed refs) | Follow a post or a draft with the [hashtags and mentions](#hashtags-and-mentions) it contains: `findTags` results, plain-text `tagSegments` with each tag isolated so its sign stays first, and a `Map` of key to count. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -1072,6 +1075,33 @@ text.slice(ranges[0].start, ranges[0].end)            // 'مُحَمَّدٌ' (t
 `digits` (Arabic-Indic and Persian digits → ASCII). None of the three helpers ever throws. **No
 stemming, root extraction, morphological analysis or fuzzy matching is performed** — only
 character-level folding and exact folded substring matching.
+
+### Hashtags and mentions
+
+A feed that links its tags with `/#([\w]+)/g` fails on Arabic posts. The pattern stops `#تقدير_جيد` at the first Arabic letter or at the underscore, cuts `#نیم‌شه` at the zero-width non-joiner, swallows the Arabic comma that follows (`#تقدير،`), takes the `#` of `a#b`, of an email address and of a URL fragment for a tag, and, because `#` is a weak character, draws `#vue` inside an Arabic paragraph as `vue#`. `findTags`, `normalizeTag`, `countTags` and `tagSegments` (pure, zero Vue imports) and the SSR-safe `useTags` handle all five:
+
+```ts
+import { countTags, findTags, normalizeTag, tagSegments } from 'vue-rtl-kit'
+
+findTags('#تقدير_جيد، @vue.core!')
+// [{ start: 0, end: 10, kind: 'hashtag', value: 'تقدير_جيد', raw: '#تقدير_جيد' },
+//  { start: 12, end: 21, kind: 'mention', value: 'vue.core', raw: '@vue.core' }]
+findTags('a#b me@mail.com https://example.com/#/about #123') // []
+normalizeTag('#Vue') // 'vue'
+normalizeTag('#نیم‌شه') // 'نيمشه'
+countTags('#Vue #vue #nuxt') // Map { 'vue' => 2, 'nuxt' => 1 }
+tagSegments('مرحبا #vue')
+// [{ type: 'text', text: 'مرحبا ' },
+//  { type: 'tag', text: '\u2068#vue\u2069', kind: 'hashtag', key: 'vue', dir: 'ltr' }]
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `kinds` | `['hashtag', 'mention']` | Which kinds `findTags` returns. An empty list finds nothing. |
+| `maxLength` | `100` | Longest tag in code points, without its sign. A longer tag is skipped whole, never cut. `Infinity` removes the limit. |
+| `ignore` | `[]` | `{ start, end }` ranges, such as the spans of URLs, whose tags are skipped. |
+
+A hashtag is `#` followed by letters from any script, combining marks, digits (`0`–`9`, `٠`–`٩`, `۰`–`۹`), underscores and ZWNJ. It starts with a letter, digit or underscore, is not all digits, does not follow a letter, digit, underscore, slash, `#` or `@`, and ends before whitespace, emoji, ASCII punctuation and the Arabic comma `،`, semicolon `؛`, question mark `؟` and full stop `۔`. A mention is the same after `@`, and may also contain dots and hyphens, only between two tag characters. `normalizeTag` drops the sign and every ZWNJ and applies `foldSearchText`, so `#Vue`, `#vue` and `@VUE` are counted as one key, as are `#فاطمة` and `#فاطمه`. `tagSegments` returns `{ type: 'text', text }` and `{ type: 'tag', text, kind, key, dir }` segments, each tag wrapped in `FSI` ... `PDI` so its sign stays at its start in an LTR or RTL paragraph (`isolate: false` opts out); render it as text, never with `v-html`. `useTags(text, options?)` returns `tags`, `segments` and `keys` computed refs for a composer, and accepts values, refs or getters. See the [hashtags and mentions guide](./site/guide/tags.md) ([العربية](./site/ar/guide/tags.md)).
 
 ### Locale-aware comparison and sorting
 

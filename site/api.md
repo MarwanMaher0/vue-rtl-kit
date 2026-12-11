@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
+| `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | Follow a post or a draft with read-only [hashtag and mention](#tags) refs `tags`, `segments` (each tag isolated so its sign stays first) and `keys` (key to count); SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -519,6 +520,32 @@ foldSearchText('أَحْمَد عـبـدالله ١٢٣') // 'احمد عبدا
 matchesSearch('فاطمة مصطفى', 'فاطمه مصطفي') // true
 matchesSearch('فاطمة', 'فاطمه', { taMarbuta: false }) // false
 findSearchMatches('مرحبا مُحَمَّدٌ!', 'محمد') // [{ start: 6, end: 15 }]
+```
+
+## Hashtags and mentions {#tags}
+
+Pure, Vue-free helpers for the hashtags and mentions of Arabic and mixed-script social text, plus an SSR-safe composable. A tag keeps its Arabic letters, tashkeel, underscores and ZWNJ, ends before the Arabic comma and full stop, never starts inside a word, an email or a URL, and renders with its sign at its start in either paragraph direction. See [Hashtags and mentions](/guide/tags) for the full guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `findTags` | `(text: string \| null \| undefined, options?: TagOptions \| null) => TagMatch[]` | Every hashtag (`#`) and mention (`@`) in order, as `{ start, end, kind, value, raw }` with UTF-16 offsets, `start` at the sign and `end` before what follows. A tag is letters, combining marks, digits (`0`–`9`, `٠`–`٩`, `۰`–`۹`), underscores and ZWNJ; it starts with a letter, digit or underscore, is not all digits, does not follow a letter, digit, underscore, slash, `#` or `@`, ends before whitespace, emoji, ASCII punctuation and `،` `؛` `؟` `۔`, and is skipped whole above `maxLength` code points. A mention may also contain dots and hyphens, only between two tag characters. Ranges in `ignore` skip the tags they overlap. Never throws, and runs in linear time. |
+| `normalizeTag` | `(value: string \| null \| undefined) => string` | The key a tag is counted under: the sign and every ZWNJ dropped, then `foldSearchText` (lowercase Latin, no tashkeel or tatweel, folded alef, yeh and ta marbuta, ASCII digits). `#Vue`, `#vue` and `@VUE` share the key `'vue'`; `#فاطمة` and `#فاطمه` share one too. `''` for empty or non-string input. |
+| `countTags` | `(text: string \| null \| undefined, options?: TagOptions \| null) => Map<string, number>` | How many tags share each key, in order of first appearance, following `kinds` and `maxLength`. An empty `Map` for no tags. |
+| `tagSegments` | `(text: string \| null \| undefined, options?: TagSegmentsOptions \| null) => TagSegment[]` | The text split into `{ type: 'text', text }` and `{ type: 'tag', text, kind, key, dir }` segments. Each tag is wrapped in `isolate(raw, 'auto')` (`FSI` ... `PDI`) so its sign stays at its start in an LTR or RTL paragraph; `isolate: false` returns the raw tag. Plain text only, never HTML. |
+| `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | Read-only computed `tags` (`findTags`), `segments` (`tagSegments`) and `keys` (`countTags`) for a post or a composer. Both arguments accept a value, ref or getter. No DOM access, so it is SSR-safe. |
+
+```ts
+import { countTags, findTags, normalizeTag, tagSegments } from 'vue-rtl-kit'
+
+findTags('#تقدير_جيد، @vue.core')
+// [{ start: 0, end: 10, kind: 'hashtag', value: 'تقدير_جيد', raw: '#تقدير_جيد' },
+//  { start: 12, end: 21, kind: 'mention', value: 'vue.core', raw: '@vue.core' }]
+normalizeTag('#Vue') // 'vue'
+normalizeTag('#نیم‌شه') // 'نيمشه'
+countTags('#Vue #vue #nuxt') // Map { 'vue' => 2, 'nuxt' => 1 }
+tagSegments('مرحبا #vue')
+// [{ type: 'text', text: 'مرحبا ' },
+//  { type: 'tag', text: '\u2068#vue\u2069', kind: 'hashtag', key: 'vue', dir: 'ltr' }]
 ```
 
 ## Locale-aware sorting {#locale-aware-sorting}
@@ -2519,6 +2546,49 @@ interface SearchOptions {
 interface SearchMatch {
   start: number
   end: number
+}
+```
+
+## Tag types
+
+```ts
+type TagKind = 'hashtag' | 'mention'
+
+interface TagMatch {
+  start: number // UTF-16 offset of the sign
+  end: number // UTF-16 offset after the last tag character
+  kind: TagKind
+  value: string // the tag without its sign
+  raw: string // the tag with its sign
+}
+
+interface TagRange {
+  start: number
+  end: number
+}
+
+interface TagOptions {
+  kinds?: readonly TagKind[] | null // default ['hashtag', 'mention']
+  maxLength?: number | null // default 100; Infinity removes the limit
+  ignore?: readonly TagRange[] | null // ranges to skip, such as URL spans
+}
+
+interface TagSegmentsOptions extends TagOptions {
+  isolate?: boolean | null // default true
+}
+
+interface TagSegment {
+  type: 'text' | 'tag'
+  text: string // plain text; a tag carries its sign and its isolate pair
+  kind?: TagKind // tags only
+  key?: string // tags only: the normalizeTag key
+  dir?: Direction // tags only: from the first strong letter of the value
+}
+
+interface UseTagsReturn {
+  tags: ComputedRef<TagMatch[]>
+  segments: ComputedRef<TagSegment[]>
+  keys: ComputedRef<Map<string, number>>
 }
 ```
 
