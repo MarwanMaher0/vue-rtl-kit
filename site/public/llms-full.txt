@@ -1346,6 +1346,23 @@ Sources:
 - [إدخال الأرقام الموطّنة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/number-input)
 - [Number input API](https://marwanmaher0.github.io/vue-rtl-kit/api#number-input)
 
+## RTL range slider: useRangeSlider and Vue-free helpers
+
+`useRangeSlider(options)` builds a custom slider from a reactive `modelValue` ref or getter. A number gives one thumb; `[low, high]` gives two, kept in ascending numeric order in both LTR and RTL. A writable model ref updates directly if `onUpdate` is omitted; for a getter or readonly ref, handle the update in `onUpdate`. It takes priority over writing to the ref. `min` and `max` are required. `step` defaults to 1, `largeStep` to ten ordinary steps, `minGap` to 0, and `orientation` to `'horizontal'`. Set `disabled` to block interaction. Direction precedence is explicit `dir`, then the nearest `<RtlProvider>` or `createRtl()` direction, then the direction of the resolved locale. Locale precedence is explicit `locale`, then the scope locale, then `'en'`.
+
+Bind `trackRef` and computed `trackProps` to the same `position: relative` element. `trackProps` supplies `dir` and `onPointerdown`, with `style: { touchAction: 'none' }` while enabled. Render each item in computed `thumbs` with `v-bind` for the slider ARIA attributes (including localized `aria-valuetext`), `tabindex`, `onKeydown`, and `onPointerdown`. Add an accessible name for every thumb. Apply `thumbStyle(index)` (a plain object) to each thumb and the computed `fillStyle` to a decorative fill. Fill and thumbs need `position: absolute`; their main-axis offsets are Vue camelCase logical CSS properties. Horizontal values start at inline-start and vertical values at the bottom. Fill spans minimum to value for one thumb, and low to high for two.
+
+Horizontal Right increases in LTR and Left increases in RTL; vertical Up increases in both. Home and End go to the current thumb's bounds; Page Up and Page Down make larger moves. The dual-thumb bounds honor `minGap`, and the maximum is reachable even if it does not lie on the step grid. The composable renders its initial attributes and styles during SSR.
+
+Vue-free `valueToRatio(value, options)` and `ratioToValue(ratio, options)` convert between values and ratios from 0 to 1. Both clamp their input and optionally snap to the grid anchored at `options.min` if `step` is given. When the bounds are equal, `valueToRatio` returns 0, while `ratioToValue` returns the common bound. `pointerToRatio(point, rect, { dir, orientation })` maps coordinates to a track ratio without accessing the DOM. `sliderKey(key, value, { min, max, dir, step?, largeStep? })` interprets a slider key and returns `null` for unrelated keys. `formatSliderValue(value, options?)` formats spoken value text and defaults to Arabic-Indic digits for Arabic locales.
+
+- [RTL range slider](https://marwanmaher0.github.io/vue-rtl-kit/guide/range-slider)
+- [شريط تمرير القيم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/range-slider)
+- [Range slider API](https://marwanmaher0.github.io/vue-rtl-kit/api#range-slider)
+- [مرجع شريط تمرير القيم](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#range-slider)
+
+لبناء شريط تمرير مخصّص، مرّر إلى `useRangeSlider` مرجعًا لعدد أو لزوج `[low, high]` أو دالة جالبة. يتزايد المسار الأفقي من بداية السطر والرأسي من الأسفل، وتراعي المقابض الحدَّين والخطوات والفاصل الأدنى. اربط `trackRef` و`trackProps` بالمسار، وخصائص `thumbs` بكل مقبض مع إضافة اسم ميسّر. تمتدّ التعبئة من الحد الأدنى إلى القيمة في الشريط ذي المقبض الواحد، وبين القيمتين في الشريط ذي المقبضين.
+
 ## One-time codes and PINs
 
 Pure, Vue-free OTP and PIN helpers in `src/otp.ts` plus the SSR-safe `useOtpInput` composable in `src/composables/useOtpInput.ts`.

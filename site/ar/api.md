@@ -43,6 +43,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
+| `useRangeSlider` | `<T extends RangeSliderValue>(options: UseRangeSliderOptions<T>) => UseRangeSliderReturn` | خصائص [شريط تمرير بقيمة أو نطاق](#range-slider) مع معالجات المؤشر ولوحة المفاتيح وسمات ARIA وأنماط منطقية؛ آمنة مع SSR. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | إدارة `N` من خانات [رموز التحقق وPIN](#otp) مرتبة من اليسار إلى اليمين حتى داخل نماذج `dir="rtl"` مع تقديم التركيز، والرجوع بـ `Backspace`، والتنقل البصري بالأسهم، واللصق عبر `extractCode`، وتسميات `aria-label` مترجمة، واستدعاء `onComplete` مرة واحدة؛ آمنة مع SSR. |
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | تقدّر [عدد أجزاء رسالة SMS](#sms-counter) لمسودّة تفاعلية، وتبيّن تجاوز حدّ اختياري، وتنسّق التسمية حسب لغة الواجهة. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
@@ -1670,6 +1671,51 @@ interface UseNumberInputReturn {
   inputProps: ComputedRef<NumberInputProps>
 }
 ```
+
+## شريط تمرير القيم {#range-slider}
+
+توفّر `useRangeSlider` خصائص ربط لشريط تمرير مخصّص بمقبض واحد أو مقبضين. يمكنها حساب الخصائص والأنماط الأولية أثناء العرض على الخادم، بينما تُقرأ أبعاد المسار ويُدار التركيز في المتصفّح. راجع [دليل شريط تمرير القيم](/ar/guide/range-slider) لمعرفة الوسوم وأنماط CSS.
+
+### خيارات `useRangeSlider`
+
+| الخيار | النوع | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `modelValue` | `Ref<T> \| (() => T)` | مطلوب | `T` عدد أو زوج `[low, high]` يمكن أن يكون للقراءة فقط. ينتج عن العدد مقبض واحد وعن الزوج مقبضان. أبقِ القيم مرتّبة عدديًا في RTL وLTR. |
+| `onUpdate` | `(value) => void` | — | تُستدعى عند التغيير بعدد أو زوج جديد حسب شكل النموذج. في غيابها تحدّث الدالة التركيبية المرجع القابل للكتابة مباشرةً؛ مرّرها لتحديث نموذج للقراءة فقط أو نموذج يُقرأ بدالة جالبة. |
+| `min` و`max` | `number` | مطلوبان | حدّان منتهيان ومرتّبان بفارق منتهٍ (`max - min`). عند تساويهما تعرض الدالة الحد المشترك ولا يمكن تغيير القيمة. |
+| `step` | `number` | `1` | مقدار موجب ومنتهٍ للخطوات بدءًا من `min`. يظلّ `max` قيمة متاحة حتى لو وقع بين خطوتين. |
+| `largeStep` | `number` | `10 * step` | مقدار التغيير بمفتاحَي Page Up وPage Down قبل التقريب إلى إحدى خطوات المسار. |
+| `minGap` | `number` | `0` | أصغر فرق بين المقبضين بوحدات القيمة نفسها؛ يُحصر بين `0` و`max - min`. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | تزداد القيم الأفقية من بداية السطر، والرأسية من الأسفل في كلا الاتجاهين. |
+| `dir` | `Direction` | اتجاه النطاق ثم اتجاه اللغة | يتقدّم الاتجاه الصريح على أقرب اتجاه محقون، ويُستنتج الاتجاه من اللغة عند غيابهما. |
+| `locale` | `string` | لغة النطاق ثم `'en'` | لغة نص القيمة والمرجع الاحتياطي للاتجاه. |
+| `disabled` | `boolean` | `false` | يمنع تفاعل المؤشر ولوحة المفاتيح ويخرج المقابض من ترتيب Tab. |
+
+تقبل الخيارات مراجع أو دوال جالبة باستثناء `onUpdate`، ويلزم استخدام أحدهما لـ`modelValue`. يقيّد النوع `UseRangeSliderOptions<T>` شكل النموذج بالنوع `RangeSliderValue = number | readonly [low: number, high: number]`.
+
+### القيمة المُعادة
+
+| العضو | النوع | طريقة الربط |
+| --- | --- | --- |
+| `trackRef` | `Ref<HTMLElement \| null>` | استخدمه مرجع قالب على عنصر المسار. |
+| `trackProps` | `ComputedRef<SliderTrackProps>` | اربطه عبر `v-bind` بالعنصر نفسه. يوفّر `dir` و`onPointerdown`، وتكون قيمة `style` هي `{ touchAction: 'none' }` ما دام مفعّلًا. الضغط على المسار يحرّك أقرب مقبض. |
+| `thumbs` | `ComputedRef<SliderThumbProps[]>` | اربط كل عنصر كاملًا عبر `v-bind`: ‏`role="slider"` و`tabindex` و`aria-valuemin` و`aria-valuemax` و`aria-valuenow` و`aria-valuetext` الموطّنة و`aria-orientation` و`aria-disabled`، إلى جانب `onKeydown` و`onPointerdown`. أضف تسمية ميسّرة لكل مقبض. |
+| `fillStyle` | `ComputedRef<SliderStyle>` | اربطه بالتعبئة الزخرفية. تمتدّ من الحد الأدنى إلى القيمة في حالة المقبض الواحد، وبين القيمتين في حالة المقبضين. |
+| `thumbStyle(index)` | `SliderStyle` | يعيد كائن أنماط عاديًا يحدّد موضع المقبض على المحور الرئيسي. |
+
+اضبط المسار على `position: relative`، والتعبئة والمقابض على `position: absolute`. يستخدم `SliderStyle` مفاتيح CSS بصيغة camelCase: ‏`insetInlineStart` و`inlineSize` (للتعبئة فقط) أفقيًا، أو `insetBlockEnd` و`blockSize` (للتعبئة فقط) رأسيًا. حدّد الحجم والمحاذاة على المحور العرضي بنفسك. في حالة المقبضين، تراعي حدود ARIA قيمة المقبض الآخر والفاصل بينهما، لا حدَّي المسار وحدهما.
+
+### الدوال المستقلة عن Vue
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `valueToRatio` | `(value: number, options: SliderOptions) => number` | تحصر القيمة وتقرّبها إلى خطوة عند طلب ذلك، ثم تحوّلها إلى نسبة بين `0` و`1`. |
+| `ratioToValue` | `(ratio: number, options: SliderOptions) => number` | تحصر النسبة بين `0` و`1`، وتحسب القيمة بين الحدَّين، وتقرّبها إلى خطوة عند طلب ذلك. تصل النسبة `1` إلى `max` حتى لو وقع بين خطوتين. |
+| `pointerToRatio` | `(point: SliderPointer, rect: SliderRect, options: PointerToRatioOptions) => number` | تحوّل إحداثيات المؤشر (`clientX` و`clientY`) وأبعاد المسار (`left` و`top` و`width` و`height`) إلى نسبة محصورة، بدءًا من بداية السطر أفقيًا أو من الأسفل رأسيًا. |
+| `sliderKey` | `(key: string, value: number, options: SliderKeyOptions) => number \| null` | تحسب القيمة الجديدة حسب المفتاح، أو تعيد `null` لمفتاح غير معنيّ. يتبع السهمان الأيمن والأيسر `dir`، ويزيد السهم الأعلى القيمة ويقلّلها الأسفل. ينقل Home وEnd إلى الحدَّين، ويغيّر Page Up وPage Down القيمة بمقدار `largeStep`. |
+| `formatSliderValue` | `(value: number, options?: FormatSliderValueOptions) => string` | تنسّق نص القيمة حسب اللغة، والافتراضي الإنجليزية. تستخدم اللغات العربية الأرقام العربية الهندية افتراضيًا. تقبل الخيارات `locale` وخيارات `Intl.NumberFormatOptions`. |
+
+يأخذ `SliderOptions` الشكل `{ min: number; max: number; step?: number }`. تستعمل دالتا التحويل قيمًا متّصلة عند حذف `step`. عند `min === max`، تعيد `valueToRatio` القيمة `0` وتعيد `ratioToValue` القيمة `min`. ترمي الدالتان `RangeError` عند تمرير حدّ غير صالح، أو خطوة غير موجبة أو غير منتهية، أو `NaN` للقيمة أو النسبة. يضيف `SliderKeyOptions` خيار `dir` المطلوب و`largeStep` الاختياري؛ وعلى خلاف دالتَي التحويل، تستخدم `sliderKey` خطوة افتراضية تساوي `1`. يأخذ `PointerToRatioOptions` الشكل `{ dir: Direction; orientation: SliderOrientation }`.
 
 ## رموز التحقق وأرقام PIN {#otp}
 

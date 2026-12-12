@@ -31,6 +31,8 @@ const CASES = [
   { spec: 'useShortcut', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'paginationRange', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'usePagination', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'valueToRatio', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useRangeSlider', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'resolvePlacement', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'getScrollInline', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'scrollToInline', maxGzip: MAX_GZIP, forbidVue: true },
