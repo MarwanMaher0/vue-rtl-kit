@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 241.22 kB / ≤ 241.47 kB | 80.50 kB / ≤ 80.60 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 181.97 kB / ≤ 182.22 kB | 71.18 kB / ≤ 71.28 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -123,6 +123,8 @@ result against the size and dependency limits below:
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ valueToRatio }` | 453 B / < 3072 B | `vue`, components, directives, collation |
+| `{ useRangeSlider }` | 2917 B / < 3072 B | components, directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -364,6 +366,7 @@ excluded from `ModuleOptions`.
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `useRangeSlider(options)` | `UseRangeSliderReturn` (`trackRef`, `trackProps`, `thumbs`, `fillStyle`, `thumbStyle(index)`) | Build a custom [RTL range slider](#rtl-range-slider) for one value or a `[low, high]` interval, with pointer and keyboard handlers, slider ARIA props, and logical styles; SSR-safe. |
 | `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `useSmsCounter(text, options?)` | `UseSmsCounterReturn` (`info`, `overLimit`, `label` computed refs) | Estimate [SMS segments](#sms-segment-counter) and show a locale-aware label and optional limit for a reactive draft. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
@@ -850,6 +853,40 @@ const { inputRef, inputProps } = useNumberInput(price, {
 Both `{ normalizeNumericInput }` and `{ useNumberInput }` tree-shake under 1.5 kB gzip. See the
 [Localized number input guide](./site/guide/number-input.md) ([العربية](./site/ar/guide/number-input.md))
 for the caret algorithm, paste rules, and full API.
+
+### RTL range slider
+
+Use `useRangeSlider` to build a slider with your own markup. Pass a number ref for one thumb or a `[low, high]` tuple ref for two; keep the tuple in ascending numeric order even in RTL.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRangeSlider } from 'vue-rtl-kit'
+
+const volume = ref(40)
+const { trackRef, trackProps, fillStyle, thumbs, thumbStyle } = useRangeSlider({
+  modelValue: volume,
+  onUpdate(value) { volume.value = value },
+  min: 0,
+  max: 100,
+  dir: 'rtl',
+})
+</script>
+
+<template>
+  <div ref="trackRef" v-bind="trackProps"
+    style="position: relative; block-size: 1.5rem; margin-inline: 1rem; background: #e5e7eb">
+    <span :style="fillStyle" aria-hidden="true"
+      style="position: absolute; inset-block: 0; background: #bfdbfe"></span>
+    <div v-for="(thumb, index) in thumbs" :key="index" v-bind="thumb"
+      :style="thumbStyle(index)" aria-label="Volume"
+      style="position: absolute; inline-size: 1.5rem; block-size: 1.5rem;
+        margin-inline-start: -0.75rem; border-radius: 50%; background: #1d4ed8"></div>
+  </div>
+</template>
+```
+
+Bind the track ref and props to the same element. The fill runs from the minimum to the value for one thumb, or between the two values for a tuple. Give each thumb its own accessible name. Horizontal values increase from inline-start, so Left increases the value in RTL; with `orientation: 'vertical'`, values increase from the bottom regardless of direction. Use `minGap` to keep two thumbs apart. See the [range slider guide](./site/guide/range-slider.md) ([العربية](./site/ar/guide/range-slider.md)) for a two-thumb example and the Vue-free slider helpers.
 
 ### One-time codes and PINs
 

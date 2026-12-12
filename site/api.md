@@ -43,6 +43,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `useRangeSlider` | `<T extends RangeSliderValue>(options: UseRangeSliderOptions<T>) => UseRangeSliderReturn` | [One- or two-thumb slider](#range-slider) bindings with pointer and keyboard handlers, slider ARIA props, and logical styles; SSR-safe. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Estimate [SMS segments](#sms-counter) for a reactive draft, flag an optional segment limit, and format the label for the UI locale. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
@@ -1670,6 +1671,51 @@ interface UseNumberInputReturn {
   inputProps: ComputedRef<NumberInputProps>
 }
 ```
+
+## Range slider {#range-slider}
+
+`useRangeSlider` supplies bindings for custom single- and dual-thumb sliders. It can produce initial props and styles during SSR; pointer geometry and focus are handled in the browser. See the [RTL range slider guide](/guide/range-slider) for markup and CSS.
+
+### `useRangeSlider` options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `modelValue` | `Ref<T> \| (() => T)` | required | `T` is a number or a `[low, high]` tuple (which may be readonly). One number renders one thumb, a tuple renders two. Keep the model in numeric order in RTL as well as LTR. |
+| `onUpdate` | `(value) => void` | — | Called on a change with a number or new tuple matching the model shape. Without it, the composable writes to a writable model ref; to update a getter-backed or readonly model, provide the callback. |
+| `min`, `max` | `number` | required | Finite ordered bounds with a finite span (`max - min`). With equal bounds, the composable displays the common bound and the value cannot move. |
+| `step` | `number` | `1` | Positive finite grid interval anchored at `min`. An off-grid `max` is still an allowed value. |
+| `largeStep` | `number` | `10 * step` | Value increment for Page Up and Page Down, before step snapping. |
+| `minGap` | `number` | `0` | Minimum distance between two thumbs in value units; constrained to `0..(max - min)`. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Horizontal values increase from inline-start; vertical values increase from the bottom in both directions. |
+| `dir` | `Direction` | scope, then locale direction | Explicit direction wins over the nearest injected direction. Without either, direction is inferred from the resolved locale. |
+| `locale` | `string` | scope, then `'en'` | Locale for value text and fallback direction. |
+| `disabled` | `boolean` | `false` | Blocks pointer and keyboard interaction and removes thumbs from the tab order. |
+
+Except for `onUpdate`, options accept refs or getters; `modelValue` requires one. `UseRangeSliderOptions<T>` uses `RangeSliderValue = number | readonly [low: number, high: number]` as the model constraint.
+
+### Return value
+
+| Member | Type | Binding |
+| --- | --- | --- |
+| `trackRef` | `Ref<HTMLElement \| null>` | Use as the template ref on the track. |
+| `trackProps` | `ComputedRef<SliderTrackProps>` | `v-bind` on the same element. Supplies `dir` and `onPointerdown`; `style` is `{ touchAction: 'none' }` while enabled. A press on the track moves the closest thumb. |
+| `thumbs` | `ComputedRef<SliderThumbProps[]>` | `v-bind` each item intact: `role="slider"`, `tabindex`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, localized `aria-valuetext`, `aria-orientation`, `aria-disabled`, `onKeydown`, and `onPointerdown`. Add an accessible name for each thumb. |
+| `fillStyle` | `ComputedRef<SliderStyle>` | Apply to the decorative fill. Spans minimum to value for one thumb, or low to high for two. |
+| `thumbStyle(index)` | `SliderStyle` | Returns a plain style object for that thumb's main-axis offset. |
+
+Give the track `position: relative` and the fill and thumbs `position: absolute`. `SliderStyle` uses the camelCase keys `insetInlineStart` and (fill only) `inlineSize` horizontally, or `insetBlockEnd` and (fill only) `blockSize` vertically. Supply your own cross-axis size and alignment. For two thumbs the ARIA bounds reflect the other thumb's value and the gap, not just the overall track bounds.
+
+### Vue-free helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `valueToRatio` | `(value: number, options: SliderOptions) => number` | Clamp and optionally snap a value, then normalize it to `0..1`. |
+| `ratioToValue` | `(ratio: number, options: SliderOptions) => number` | Clamp a ratio to `0..1`, interpolate within the bounds, and optionally snap to the step grid. `1` reaches `max` even if it is off-grid. |
+| `pointerToRatio` | `(point: SliderPointer, rect: SliderRect, options: PointerToRatioOptions) => number` | Convert pointer coordinates (`clientX`, `clientY`) and track geometry (`left`, `top`, `width`, `height`) to a clamped ratio, measuring from inline-start horizontally or the bottom vertically. |
+| `sliderKey` | `(key: string, value: number, options: SliderKeyOptions) => number \| null` | Compute a new value for a slider key, or return `null` for an unrelated key. Right/Left follow `dir`; Up/Down increase/decrease. Home/End go to the bounds, and Page Up/Page Down move by `largeStep`. |
+| `formatSliderValue` | `(value: number, options?: FormatSliderValueOptions) => string` | Format localized value text, defaulting to English; Arabic locales default to Arabic-Indic digits. Options accept `locale` and `Intl.NumberFormatOptions`. |
+
+`SliderOptions` is `{ min: number; max: number; step?: number }`. The ratio helpers use continuous values when `step` is omitted. When `min === max`, `valueToRatio` returns `0` and `ratioToValue` returns `min`. Invalid bounds, a nonpositive or nonfinite `step`, or `NaN` as the value or ratio throw `RangeError`. `SliderKeyOptions` adds required `dir` and optional `largeStep`; unlike the ratio helpers, `sliderKey` defaults `step` to `1`. `PointerToRatioOptions` is `{ dir: Direction; orientation: SliderOrientation }`.
 
 ## One-time codes and PINs {#otp}
 

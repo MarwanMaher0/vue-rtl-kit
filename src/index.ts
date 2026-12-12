@@ -84,6 +84,15 @@ export type {
 } from './composables/useOtpInput'
 export { usePluralize } from './composables/usePluralize'
 export type { UsePluralizeReturn } from './composables/usePluralize'
+export { useRangeSlider } from './composables/useRangeSlider'
+export type {
+  RangeSliderValue,
+  SliderStyle,
+  SliderThumbProps,
+  SliderTrackProps,
+  UseRangeSliderOptions,
+  UseRangeSliderReturn,
+} from './composables/useRangeSlider'
 export { useReadingTime } from './composables/useReadingTime'
 export type { UseReadingTimeReturn } from './composables/useReadingTime'
 export { useSmsCounter } from './composables/useSmsCounter'
@@ -147,6 +156,17 @@ export {
   toPhysicalStyle,
 } from './logical'
 export type { LogicalArrow, LogicalStyleOptions, StyleObject } from './logical'
+
+export { formatSliderValue, pointerToRatio, ratioToValue, sliderKey, valueToRatio } from './slider'
+export type {
+  FormatSliderValueOptions,
+  PointerToRatioOptions,
+  SliderKeyOptions,
+  SliderOptions,
+  SliderOrientation,
+  SliderPointer,
+  SliderRect,
+} from './slider'
 
 export { resolvePlacement, toLogicalPlacement } from './placement'
 export type { LogicalPlacement, PhysicalPlacement } from './placement'
