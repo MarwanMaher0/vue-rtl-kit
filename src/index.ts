@@ -497,6 +497,27 @@ export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 export { displayFilename, inspectFilename, sanitizeFilename, useFileName } from './filename'
 export type { FileNameSource, FilenameInfo, SanitizeFilenameOptions, UseFileNameReturn } from './filename'
 
+export { formatTimeOfDay, parseTimeInput, stepTime } from './timeinput'
+export type {
+  FormatTimeOfDayOptions,
+  Meridiem,
+  ParsedTime,
+  ParseTimeInputOptions,
+  ParseTimeInputResult,
+  StepTimeOptions,
+  TimeInputError,
+  TimeOfDay,
+  TimeStepUnit,
+} from './timeinput'
+export { useTimeInput } from './composables/useTimeInput'
+export type {
+  TimeInputAttrs,
+  TimeInputKeyEvent,
+  TimeInputModel,
+  UseTimeInputOptions,
+  UseTimeInputReturn,
+} from './composables/useTimeInput'
+
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 

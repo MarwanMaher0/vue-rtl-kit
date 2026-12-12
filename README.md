@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 242.14 kB / ≤ 242.39 kB | 80.83 kB / ≤ 80.93 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 182.67 kB / ≤ 182.92 kB | 71.53 kB / ≤ 71.63 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -148,6 +148,8 @@ result against the size and dependency limits below:
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
+| `{ parseTimeInput }` | 1.01 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useTimeInput }` | 2.91 kB / < 3.00 kB | components, directives, collation |
 | `{ smsInfo }` | 0.53 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useSmsCounter }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ formatCount }` | 1.17 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -364,6 +366,7 @@ excluded from `ModuleOptions`.
 | `useArabicWords(value, options?)` | `ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words-tafqit). Returns `''` for `null`, `undefined`, empty, or invalid live form input; SSR-safe. |
 | `useArabicNumberWords(text, options?)` | `UseArabicNumberWordsReturn` (`value`, `amount`, `error` computed refs) | Reactively parse [Arabic number words](#parsing-arabic-number-words) from voice, OCR or chat text; `value`/`amount` are `null` and `error` holds a stable reason while input is invalid; SSR-safe. |
 | `useNumberInput(model, options?)` | `UseNumberInputReturn` (`inputRef`, `displayValue`, `valid`, `inputProps`) | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, mixed-text paste, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
+| `useTimeInput(text, options?)` | `UseTimeInputReturn` (`value`, `isValid`, `error`, `inputAttrs` computed refs, `announcement` ref + `onBlur`, `onKeydown`) | Bind a text `v-model` ref to a [time-of-day field](#time-input) that reads `٣:٣٠ م`, `330`, `3.30 pm` or `٣ عصرًا`, rewrites a valid time in the locale format on blur, steps minutes with ArrowUp/ArrowDown and hours with PageUp/PageDown, and fills an `aria-live` announcement. Follows the nearest `<RtlProvider>` / `createRtl()` locale; SSR-safe. |
 | `useOtpInput(modelRef, options?)` | `UseOtpInputReturn` (`values`, `boxes`, `containerProps`, `complete`, `focus`, `clear`) | Manage `N` split [one-time code and PIN boxes](#one-time-codes-and-pins) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `useSmsCounter(text, options?)` | `UseSmsCounterReturn` (`info`, `overLimit`, `label` computed refs) | Estimate [SMS segments](#sms-segment-counter) and show a locale-aware label and optional limit for a reactive draft. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
@@ -850,6 +853,67 @@ const { inputRef, inputProps } = useNumberInput(price, {
 Both `{ normalizeNumericInput }` and `{ useNumberInput }` tree-shake under 1.5 kB gzip. See the
 [Localized number input guide](./site/guide/number-input.md) ([العربية](./site/ar/guide/number-input.md))
 for the caret algorithm, paste rules, and full API.
+
+### Time input
+
+A time field that expects `15:30` fails for most of the people typing into it: an Arabic keyboard
+types `٣:٣٠ م` (Arabic-Indic digits and `م` for PM), a phone keypad gives `330` or `3.30`, and people
+write `3:30 p.m.` or `٣ عصرًا`. `parseTimeInput`, `formatTimeOfDay` and `stepTime` (pure, zero Vue
+imports; only the `Intl` and bidi helpers) read all of them, write a time back the way the locale
+shows it, and step it for arrow keys:
+
+```ts
+import { formatTimeOfDay, parseTimeInput, stepTime } from 'vue-rtl-kit'
+
+parseTimeInput('٣:٣٠ م') // { ok: true, hour: 15, minute: 30, second: 0, text24: '15:30' }
+parseTimeInput('330') // { ok: true, hour: 3, minute: 30, second: 0, text24: '03:30' }
+parseTimeInput('12 a.m.') // { ok: true, hour: 0, minute: 0, second: 0, text24: '00:00' }
+parseTimeInput('١٢ ليلًا') // { ok: true, hour: 0, minute: 0, second: 0, text24: '00:00' }
+parseTimeInput('13 PM') // { ok: false, reason: 'range' }
+parseTimeInput('3', { hour12: true }) // { ok: false, reason: 'ambiguous' }
+formatTimeOfDay({ hour: 15, minute: 30 }, { locale: 'ar', isolate: false }) // '٣:٣٠ م'
+formatTimeOfDay({ hour: 15, minute: 30 }, { locale: 'ar-MA', isolate: false }) // '١٥:٣٠'
+stepTime({ hour: 10, minute: 7 }, { unit: 'minute', delta: 1, step: 15 }) // { hour: 10, minute: 15, second: 0 }
+```
+
+`parseTimeInput(text, { hour12 = false, defaultMeridiem?, allowSeconds?, allowEndOfDay? })` never
+throws. It removes bidi controls, reads Arabic-Indic and Persian digits (mixed sets too), treats NBSP
+and narrow NBSP as spaces, and accepts `:`, `٫` (U+066B) or `.` between hours and minutes, compact
+`330` and `1530`, AM/PM with or without dots, `ص`/`م`, and period words from morning to night
+(`morning`, `noon`, `afternoon`, `evening`, `night`, `صباحًا`, `ظهرًا`, `عصرًا`, `مساءً`, `ليلًا`).
+`12 AM` is `00`, `12 PM` is `12`, a marker on `13`–`23` is `'range'`, and night with 12 or 1–5 is
+early morning. Under `hour12`, hours 13–23 still read as 24-hour times, while an hour 1–12 without a
+marker takes `defaultMeridiem` or is `'ambiguous'`. `24:00` needs `allowEndOfDay`. Failures are
+`{ ok: false, reason: 'empty' | 'syntax' | 'range' | 'ambiguous' }`.
+
+`formatTimeOfDay(time, { locale = 'en', hour12?, numberingSystem?, isolate = true })` uses
+`Intl.DateTimeFormat` in UTC with the locale's hour cycle, Arabic-Indic digits for Arabic locales
+unless the tag has `-u-nu-`, and wraps the result in FSI … PDI unless `isolate: false`.
+`stepTime(time, { unit: 'hour' | 'minute', delta, step = 1, wrap = true })` snaps to the step grid
+and wraps or clamps at midnight. `useTimeInput(text, { locale?, hour12?, step?, onCommit? })` binds
+them to an `<input>`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useTimeInput } from 'vue-rtl-kit'
+
+const text = ref('')
+const { inputAttrs, onBlur, onKeydown, announcement, value } = useTimeInput(text, {
+  locale: 'ar-EG',
+  step: 15,
+  onCommit: time => console.log(time?.text24),
+})
+</script>
+
+<template>
+  <input v-model="text" v-bind="inputAttrs" @blur="onBlur" @keydown="onKeydown">
+  <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+</template>
+```
+
+`{ parseTimeInput }` tree-shakes to about 1 kB gzip without Vue and `{ useTimeInput }` stays under
+3 kB. See the [time input guide](./site/guide/time-input.md) ([العربية](./site/ar/guide/time-input.md)).
 
 ### One-time codes and PINs
 

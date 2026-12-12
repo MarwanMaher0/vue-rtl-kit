@@ -42,6 +42,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
+| `useTimeInput` | `(text: TimeInputModel, options?: UseTimeInputOptions) => UseTimeInputReturn` | Bind a text `v-model` ref to a [time-of-day field](#time-input) that reads Arabic, compact and AM/PM times, rewrites a valid time in the locale format on blur, steps it with ArrowUp/ArrowDown and PageUp/PageDown, and fills an `aria-live` announcement; SSR-safe. |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
 | `useOtpInput` | `(model: OtpInputModel, options?: MaybeRefOrGetter<UseOtpInputOptions \| undefined>) => UseOtpInputReturn` | Manage `N` split [OTP / PIN inputs](#otp) laid out left to right even in `dir="rtl"` forms, with focus forwarding, Backspace back-stepping, visual arrow navigation, SMS paste extraction, translated `aria-label`s, single-fire `onComplete`, and SSR safety. |
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Estimate [SMS segments](#sms-counter) for a reactive draft, flag an optional segment limit, and format the label for the UI locale. |
@@ -1671,6 +1672,40 @@ interface UseNumberInputReturn {
 }
 ```
 
+## Time input {#time-input}
+
+Pure, Vue-free time-of-day helpers in `src/timeinput.ts` (they import only the `Intl` and bidi helpers) and the `useTimeInput` composable. See the [Time input guide](/guide/time-input) for every accepted form, the period words, and an Arabic appointment field.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `parseTimeInput` | `(text: string, options?: ParseTimeInputOptions) => ParseTimeInputResult` | Read a typed time into `{ ok: true, hour, minute, second, text24 }` or `{ ok: false, reason }` with `reason` `'empty'`, `'syntax'`, `'range'` or `'ambiguous'`. Removes bidi controls; reads Arabic-Indic, Persian and mixed digits, NBSP and narrow NBSP, the separators `:`, `٫` (U+066B) and `.`, compact `330` and `1530`, AM/PM with or without dots, `ص`/`م`, and period words from morning to night. Never throws. |
+| `formatTimeOfDay` | `(time: TimeOfDay, options?: FormatTimeOfDayOptions) => string` | Write a time with `Intl.DateTimeFormat` in UTC: the locale's hour cycle unless `hour12` forces one, Arabic-Indic digits for Arabic locales unless the tag has `-u-nu-` (like `pageLabel`), seconds only when `time.second` is given, `24:00` on a 24-hour clock, wrapped in FSI … PDI unless `isolate: false`. `''` for an invalid time. |
+| `stepTime` | `(time: TimeOfDay, options: StepTimeOptions) => Required<TimeOfDay>` | Move by `delta` steps of `step` (default `1`) minutes or hours on a grid from midnight. Minutes carry into the hour; an off-grid time snaps to the next grid point in the direction of travel. `wrap` (default `true`) wraps around midnight; `wrap: false` stops at the first or last grid point. |
+| `useTimeInput` | `(text: TimeInputModel, options?: UseTimeInputOptions) => UseTimeInputReturn` | `value`, `isValid`, `error` and `inputAttrs` (`dir="auto"`, `aria-invalid`) computed refs, an `announcement` ref for an `aria-live` region, and `onBlur`/`onKeydown` handlers. The locale comes from `options.locale`, then the nearest `<RtlProvider>` or `createRtl()` locale, then `'en'`. No DOM access, so it is SSR-safe. |
+
+```ts
+import { formatTimeOfDay, parseTimeInput, stepTime } from 'vue-rtl-kit'
+
+parseTimeInput('٣:٣٠ م') // { ok: true, hour: 15, minute: 30, second: 0, text24: '15:30' }
+parseTimeInput('3.30') // { ok: true, hour: 3, minute: 30, second: 0, text24: '03:30' }
+parseTimeInput('10:60') // { ok: false, reason: 'range' }
+formatTimeOfDay({ hour: 15, minute: 30 }, { locale: 'ar', isolate: false }) // '٣:٣٠ م'
+formatTimeOfDay({ hour: 15, minute: 30 }, { locale: 'ar-MA' }) // '\u2068١٥:٣٠\u2069'
+stepTime({ hour: 23, minute: 50 }, { unit: 'minute', delta: 1, step: 15, wrap: false }) // { hour: 23, minute: 45, second: 0 }
+```
+
+### Time input behavior
+
+| Case | Result |
+| --- | --- |
+| Markers | `am`, `a.m.`, `a.m`, `AM` and `ص` are AM; `pm`, `p.m.` and `م` are PM; attached (`3pm`, `٣م`) or spaced. `12 AM` is `00:00`, `12 PM` is `12:00`, and `0` with a marker is read like `12` (the h11 clock). A marker on an hour above 12 is `'range'`. |
+| Period words | Morning (`morning`, `صباحًا`, `الصبح`, `فجرًا`) is AM; noon (`noon`, `ظهرًا`) is PM except 10 and 11; afternoon (`afternoon`, `عصرًا`, `بعد الظهر`) and evening (`evening`, `مساءً`) are PM; night (`night`, `midnight`, `ليلًا`, `بالليل`) with 12 or 1–5 is early morning and with 6–11 is PM. Tashkeel and tatweel are ignored. |
+| No marker | Hours 0–23 are 24-hour times. Under `hour12`, hours 13–23 and 0 still are; an hour 1–12 takes `defaultMeridiem` or is `'ambiguous'`. |
+| Compact | Three or four digits are `H:mm` or `HH:mm` (`330`, `0930`, `1530`); five or six digits add seconds and need `allowSeconds`. |
+| Range | Minutes and seconds above 59, hours above 23, and `24:00` without `allowEndOfDay` (or `24:01` with it) are `'range'`. Range is reported before ambiguity. |
+| Syntax | A lone separator, a missing or one-digit minute (`3:`, `3:5`), seconds without `allowSeconds`, a marker on its own, and any other text are `'syntax'`. |
+| Keyboard | ArrowUp/ArrowDown step `step` minutes, PageUp/PageDown one hour, both wrapping at midnight. Ignored while the text is not a time, during IME composition (`isComposing` or `keyCode` 229), with Alt, Ctrl, Meta or Shift, and for events already handled. |
+
 ## One-time codes and PINs {#otp}
 
 Pure, Vue-free OTP and PIN helpers in `src/otp.ts` and the `useOtpInput` composable. Split code boxes always run left to right (`OTP_BOX_DIRECTION = 'ltr'`, `dir="ltr"` on the group container and each box) even on RTL pages. See the [One-time codes and PINs guide](/guide/otp) for real Arabic SMS examples and a split-box Vue form.
@@ -2684,6 +2719,81 @@ interface FormatFileSizeOptions {
   maximumFractionDigits?: number // default 1, and 0 for bytes; an integer 0 to 20
   unitDisplay?: 'short' | 'long' | 'narrow' // default 'long'; si only
   numberingSystem?: string // default: the digits of the locale; an unknown one falls back to 'latn'
+}
+```
+
+## Time input types
+
+```ts
+type TimeInputError = 'empty' | 'syntax' | 'range' | 'ambiguous'
+type Meridiem = 'am' | 'pm'
+
+interface ParseTimeInputOptions {
+  hour12?: boolean // default false
+  defaultMeridiem?: Meridiem
+  allowSeconds?: boolean // default false
+  allowEndOfDay?: boolean // default false
+}
+
+interface TimeOfDay {
+  hour: number // 0–23, or 24 for 24:00
+  minute: number
+  second?: number
+}
+
+interface ParsedTime {
+  hour: number
+  minute: number
+  second: number
+  text24: string // HH:mm, or HH:mm:ss when seconds were typed
+}
+
+type ParseTimeInputResult = ({ ok: true } & ParsedTime) | { ok: false, reason: TimeInputError }
+
+interface FormatTimeOfDayOptions {
+  locale?: string // default 'en'
+  hour12?: boolean // default: the locale's hour cycle
+  numberingSystem?: NumberingSystem // default 'arab' for Arabic locales, else 'latn'; -u-nu- wins
+  isolate?: boolean | DirectionOrAuto // default true (FSI … PDI)
+}
+
+type TimeStepUnit = 'hour' | 'minute'
+
+interface StepTimeOptions {
+  unit: TimeStepUnit
+  delta: number
+  step?: number // default 1
+  wrap?: boolean // default true
+}
+
+type TimeInputModel = Ref<string> | Ref<string | undefined> | Ref<string | null> | Ref<string | null | undefined>
+
+interface UseTimeInputOptions {
+  locale?: MaybeRefOrGetter<string | undefined>
+  hour12?: MaybeRefOrGetter<boolean | undefined>
+  step?: MaybeRefOrGetter<number | undefined> // minutes for ArrowUp/ArrowDown, default 1
+  defaultMeridiem?: MaybeRefOrGetter<Meridiem | undefined>
+  allowSeconds?: MaybeRefOrGetter<boolean | undefined>
+  allowEndOfDay?: MaybeRefOrGetter<boolean | undefined>
+  onCommit?: (value: ParsedTime | null) => void
+}
+
+interface TimeInputAttrs {
+  'dir': 'auto'
+  'aria-invalid': 'true' | 'false'
+}
+
+type TimeInputKeyEvent = Pick<KeyboardEvent, 'key' | 'preventDefault'>
+  & Partial<Pick<KeyboardEvent, 'defaultPrevented' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'isComposing' | 'keyCode'>>
+
+interface UseTimeInputReturn {
+  value: ComputedRef<ParsedTime | null>
+  isValid: ComputedRef<boolean>
+  error: ComputedRef<TimeInputError | null>
+  inputAttrs: ComputedRef<TimeInputAttrs>
+  announcement: Readonly<Ref<string>>
+  onBlur: () => void
+  onKeydown: (event: TimeInputKeyEvent) => void
 }
 ```
 
