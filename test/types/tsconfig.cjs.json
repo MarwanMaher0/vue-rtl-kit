@@ -5,5 +5,5 @@
       "vue-rtl-kit": ["../../dist/index.d.cts"]
     }
   },
-  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts", "address.ts", "nationalid.ts", "plates.ts", "romanize.ts", "workweek.ts", "zatca.ts", "prayer.ts", "hijri.ts", "alphaindex.ts", "kashida.ts", "initials.ts", "csvimport.ts", "csvexport.ts", "datephrase.ts", "wordsparse.ts", "use-arabic-text-fix.ts", "readtime.ts", "textdiff.ts", "speech.ts", "listmarkers.ts", "calendargrid.ts", "pagination.ts", "filename.ts"]
+  "include": ["main.ts", "App.vue", "filesize.ts", "iban.ts", "slug.ts", "layout.ts", "address.ts", "nationalid.ts", "plates.ts", "romanize.ts", "workweek.ts", "zatca.ts", "prayer.ts", "hijri.ts", "alphaindex.ts", "kashida.ts", "initials.ts", "csvimport.ts", "csvexport.ts", "datephrase.ts", "wordsparse.ts", "use-arabic-text-fix.ts", "readtime.ts", "textdiff.ts", "speech.ts", "listmarkers.ts", "calendargrid.ts", "pagination.ts", "filename.ts", "timeinput.ts"]
 }

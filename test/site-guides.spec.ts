@@ -41,6 +41,7 @@ import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from '../src/c
 import { useCsvImport } from '../src/composables/useCsvImport'
 import { csvDelimiterFor, downloadCsv, toCsv } from '../src/csvexport'
 import { displayFilename, inspectFilename, sanitizeFilename } from '../src/filename'
+import { formatTimeOfDay, parseTimeInput, stepTime } from '../src/timeinput'
 import { useCsvExport } from '../src/composables/useCsvExport'
 import {
   addBusinessDays,
@@ -420,7 +421,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/time-input.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -698,6 +699,30 @@ describe('site guide examples', () => {
     expect(vue).toHaveLength(1)
     expect(vue[0]).toContain('useFileName(picked, { maxBytes: 200 })')
     expect(vue[0]).toContain('body.append(\'file\', picked.value, safeName.value)')
+  })
+
+  it('matches every documented time-input result in both languages', async () => {
+    for (const path of ['guide/time-input.md', 'ar/guide/time-input.md']) {
+      const markdown = await readSite(path)
+      const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(
+          block,
+          ['parseTimeInput', 'formatTimeOfDay', 'stepTime'],
+          [parseTimeInput, formatTimeOfDay, stepTime],
+        ))
+      }
+      expect({ path, blocks: blocks.length }).toEqual({ path, blocks: 5 })
+      expect({ path, results: results.length }).toEqual({ path, results: 25 })
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
+      const vue = fencedBlocks(markdown, 'vue')
+      expect(vue).toHaveLength(1)
+      expect(vue[0]).toContain('useTimeInput(text, {')
+      expect(vue[0]).toContain('v-bind="inputAttrs" autocomplete="off" @blur="onBlur" @keydown="onKeydown"')
+    }
   })
 
   it('documents the export button with useCsvExport in both languages', async () => {
