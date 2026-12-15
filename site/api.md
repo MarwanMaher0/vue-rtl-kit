@@ -444,6 +444,18 @@ Use these helpers on text intended for display or storage, not as a [folded sear
 
 See the [text cleanup guide](/guide/text-fix) for examples of inspecting a range, previewing corrections and cleaning a field automatically.
 
+## Arabic punctuation {#punctuation}
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `localizePunctuation` | `(text: string \| null \| undefined, options?: PunctuationOptions) => string` | Apply the edits once. Idempotent, Vue-free; non-text gives `''`. |
+| `findPunctuationIssues` | `(text: string \| null \| undefined, options?: PunctuationOptions) => PunctuationIssue[]` | The same edits, sorted and non-overlapping; non-text gives `[]`. |
+| `useArabicPunctuation` | `(text: Ref<string \| null \| undefined>, options?: MaybeRefOrGetter<PunctuationOptions \| undefined>) => UseArabicPunctuationReturn` | SSR-safe computed `fixed`, `issues` and `hasIssues`; `apply(): void` writes the preview to the source ref. |
+
+`PunctuationOptions`: `to` defaults to `'arabic'` (`'latin'` reverses it). The preceding strong letter selects Arabic sentence punctuation; Arabic-Indic digits select percent and numeric separators. `quotes` defaults to `'keep'`; `'guillemets'`, `'curly'` and `'straight'` convert balanced pairs. `ellipsis` defaults to `false`; `spacing` defaults to `true` for `،؛؟`. Links, email, backtick code spans and Latin runs are preserved.
+
+A `PunctuationIssue` is `{ code, index, length, found, suggestion }`. `PunctuationIssueCode` is `'comma' | 'semicolon' | 'question' | 'quote' | 'ellipsis' | 'percent' | 'decimal' | 'spacing'` (`decimal` includes thousands separators). `index` and `length` are original UTF-16 offsets and lengths. Zero length inserts; an empty suggestion deletes. See the [punctuation guide](/guide/punctuation).
+
 ## Text diffs {#text-diff}
 
 Readable plain-text diffs for CMS revisions, translation review and contract redlines. `diffText` runs a linear-space Myers diff over grapheme-safe tokens: word mode compares words, whitespace runs and punctuation runs as separate tokens, char mode compares extended grapheme clusters, and neither splits a base letter from its tashkeel or an emoji ZWJ sequence. The ignore options fold comparison keys only; a token that folds away completely (a lone tatweel or tashkeel mark) never produces a change. `equal` and `insert` segments keep the original `after` text and `delete` segments the original `before` text. No DOM, no network; SSR-safe. See [Reviewing edits to Arabic text](/guide/text-diff) for the full guide.

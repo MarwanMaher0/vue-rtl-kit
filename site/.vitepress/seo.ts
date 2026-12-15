@@ -96,6 +96,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Plain-text bidi and locale helpers', 'Use standalone string helpers to isolate text, split bidi runs, detect direction, strip controls, and resolve locale direction.'],
     ar: ['دوال النص ثنائي الاتجاه واللغة', 'استخدم دوال نص مستقلة لعزل النص وتقسيم مقاطع الاتجاه وكشف الاتجاه وإزالة محارف التحكم واستنتاج اتجاه اللغة.'],
   },
+  'guide/punctuation': {
+    en: ['Arabic punctuation in pasted text and Vue forms', 'Localize Arabic sentence marks, numeric separators and paired quotes without changing URLs or English phrases. Review edits before applying them in Vue.'],
+    ar: ['علامات الترقيم العربية في النص المنسوخ ونماذج Vue', 'صحّح علامات الترقيم وفواصل الأعداد وأزواج الاقتباس دون تغيير الروابط والعبارات الإنجليزية. عاين التعديلات قبل تطبيقها في Vue.'],
+  },
   'guide/text-fix': {
     en: ['Arabic text cleanup: review and fix pasted text', 'Find letter variants, lookalikes and invisible controls in pasted text. Review edits in Vue or clean on blur while preserving Persian and Urdu spelling.'],
     ar: ['مراجعة النص العربي المنسوخ وتنظيفه', 'اكتشف أشكال الحروف البديلة والمحارف المتشابهة وعلامات الاتجاه الخفية في النص المنسوخ. راجع التعديلات في Vue أو طبّقها عند مغادرة الحقل مع مراعاة الفارسية والأردية.'],
