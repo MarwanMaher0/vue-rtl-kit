@@ -48,6 +48,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) لـ[فروق نص](#text-diff) مقروءة يتابعان النصين والخيارات؛ آمنة مع SSR. |
+| `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | [مقتطف نتيجة بحث](#snippet) محسوب للقراءة فقط يتابع النص والاستعلام والخيارات: `segments` و`truncatedStart` و`truncatedEnd` و`matchCount` و`dir`؛ آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -59,6 +60,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `RtlProvider` | `const RtlProvider: DefineComponent` | مكوّن يوفّر نطاق اتجاه متداخلًا. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | [عدّاد أجزاء رسائل SMS](#sms-counter) في Vue يُستورد محليًا وله منفذ بنطاق ومنطقة حالة منفصلة بإعلان غير مقاطع. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
+| `HighlightText` | `<HighlightText :text="body" :query="query" />` | [مقتطف نتيجة بحث](#snippet) في Vue يُستورد محليًا ويعرض المطابقات عناصر `<mark>` والباقي عُقدًا نصية، مع `dir` النص على العنصر الجذر، دون `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
@@ -520,6 +522,70 @@ matchesSearch('فاطمة مصطفى', 'فاطمه مصطفي') // true
 matchesSearch('فاطمة', 'فاطمه', { taMarbuta: false }) // false
 findSearchMatches('مرحبا مُحَمَّدٌ!', 'محمد') // [{ start: 6, end: 15 }]
 ```
+
+## مقتطفات نتائج البحث {#snippet}
+
+دوال نقية دون أي استيراد من Vue تقصّ مقتطفًا قصيرًا حول مطابقات استعلام البحث وتُبرزها، مع دالة تركيبية آمنة مع SSR ومكوّن. تأتي المطابقات من [`findSearchMatches`](#search-helpers)، فتُتجاهل الحركات والتطويل وأشكال الألف والهمزة و`ى`/`ي` و`ة`/`ه` وأشكال الأرقام وحالة الحروف. لا تستورد الوحدة سوى دوال البحث و[دوال النص](/ar/guide/text-helpers) ولا تستخدم `Intl`، فيقصّ الخادم والمتصفح عند المواضع نفسها. راجع دليل [مقتطفات نتائج البحث](/ar/guide/snippet).
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `buildSnippet` | `(text: string \| null \| undefined, query: string \| readonly string[] \| null \| undefined, options?: SnippetOptions) => SnippetResult` | مقتطف حول أول `maxMatches` مطابقة على شكل قطع `{ text, match }`، مع `truncatedStart` و`truncatedEnd` و`matchCount` (كل المطابقات في النص) و`dir` (ناتج `detectDirection` للنص كله). تُحذف محارف التحكم بالاتجاه من `text` أولًا. وعند غياب المطابقة أو مع استعلام فارغ أو أطول من النص تعيد بداية النص. لا ترمي استثناءً أبدًا. |
+| `segmentsToHtml` | `(segments: readonly SnippetSegment[] \| null \| undefined, options?: SegmentsToHtmlOptions) => string` | نص HTML تكون فيه المطابقات داخل `<mark>` (أو `tag` مع `className` اختياري). تهرّب `&` و`<` و`>` و`"` و`'` في كل قطعة وفي الصنف، والقيمة `tag` التي ليست اسم عنصر بسيطًا أو التي لا يكون محتوى عنصرها نصًّا مهرَّبًا (`script` و`style` وغيرهما) تعود إلى `mark`. |
+| `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | مقتطف محسوب للقراءة فقط يتابع النص والاستعلام والخيارات؛ آمنة مع SSR. |
+| `HighlightText` | `<HighlightText :text="body" :query="query" />` | مكوّن يُستورد محليًا ويعرض القطع العادية عُقدًا نصية والمطابقات عناصر `<mark>` داخل عنصر جذر يحمل `dir` النص، دون `v-html`. الخصائص: `text` و`query` (نص أو مصفوفة) و`as` (الافتراضي `'span'`) و`radius` و`maxMatches` و`ellipsis` و`wordBoundary` و`search` و`markClass`. |
+
+```ts
+import { buildSnippet, segmentsToHtml } from 'vue-rtl-kit'
+
+const snippet = buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })
+snippet.segments.map(segment => segment.text) // ['ذهب ', 'مُحَمَّدٌ', ' إلى المدرسة', '\u200F…\u200F']
+snippet.truncatedEnd // true
+snippet.matchCount // 1
+snippet.dir // 'rtl'
+segmentsToHtml(snippet.segments) // 'ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة\u200F…\u200F'
+buildSnippet('زارت فاطمة المكتبة', ['فاطمه', 'مكتبه']).matchCount // 2
+segmentsToHtml(buildSnippet('<b>سعر</b> & "خصم"', 'خصم').segments) // '&lt;b&gt;سعر&lt;/b&gt; &amp; &quot;<mark>خصم</mark>&quot;'
+```
+
+```ts
+interface SnippetOptions {
+  radius?: number // 60
+  maxMatches?: number // 3
+  ellipsis?: string // '…'
+  wordBoundary?: boolean // true
+  search?: SearchOptions
+}
+
+interface SnippetSegment {
+  text: string
+  match: boolean
+}
+
+interface SnippetResult {
+  segments: SnippetSegment[]
+  truncatedStart: boolean
+  truncatedEnd: boolean
+  matchCount: number
+  dir: 'ltr' | 'rtl'
+}
+
+interface SegmentsToHtmlOptions {
+  tag?: string // 'mark'
+  className?: string
+}
+```
+
+### سلوك المقتطفات
+
+| الحالة | النتيجة |
+| --- | --- |
+| نصف القطر | عدد محارف السياق على كل جانب من المطابقة، ويُعدّ بالعناقيد: الحرف مع علاماته المركّبة أو تطويله أو ZWNJ أو ZWJ، والإيموجي مع معدِّلاته وتسلسل ZWJ كاملًا، والعلَم، وCRLF. القيمة `0` تُبقي الكلمة المطابقة وحدها و`Infinity` النص كله. |
+| حدود الكلمات | مع `wordBoundary` ينتقل كل قطع إلى الخارج حتى أقرب مسافة. والكلمة التي تمتد أكثر من 32 محرفًا بعد النافذة تُقطع بين عنقودين. وتُحذف المسافات عند طرفي النافذة. |
+| الإبراز | يُوسَّع إلى عناقيد كاملة، فلا يفصل `<mark>` الحرف عن علاماته أو تطويله أو رابطه ولا يشطر تسلسل إيموجي. المطابقات المتداخلة من عدة استعلامات تصير إبرازًا واحدًا، والمتلامسة فقط تبقى منفصلة. |
+| عدة مطابقات | لكل واحدة من أول `maxMatches` مطابقة بترتيب النص نافذة. النوافذ التي تلتقي تُدمج، فتشترك المطابقات الأقرب من نصف القطر في نافذة واحدة ولا يتكرر نص، والبقية تفصل بينها علامة حذف واحدة حولها مسافتان. ويتوقف المقتطف قبل أول مطابقة غير معروضة. |
+| علامة الحذف | لا تُكتب إلا حيث حُذف نص: عند بداية مقطوعة ونهاية مقطوعة وبين النوافذ. كل واحدة قطعة مستقلة بين علامتي اتجاه: RLM (`U+200F`) حين يكون `dir` هو `'rtl'` وLRM (`U+200E`) في غير ذلك، فتبقى في جهة القطع ولا تلتحم بالمقاطع المجاورة. و`ellipsis: ''` لا تكتب شيئًا. |
+| غياب المطابقة | بداية النص بطول `2 × radius` محرفًا مع `matchCount: 0`. والنص الفارغ أو غير النصي يعطي نتيجة بلا قطع مع `dir: 'ltr'`. |
+| خيارات غير صالحة | قيمة `radius` السالبة أو غير العددية تعود إلى `60`، و`maxMatches` دون `1` إلى `3`، و`ellipsis` غير النصية إلى `'…'`، وتُقرَّب الكسور إلى الأسفل. |
 
 ## الفرز حسب اللغة {#locale-aware-sorting}
 

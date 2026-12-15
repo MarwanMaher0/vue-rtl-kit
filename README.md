@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 240.69 kB / ≤ 240.94 kB | 80.27 kB / ≤ 80.37 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 181.05 kB / ≤ 181.30 kB | 70.78 kB / ≤ 70.88 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -128,6 +128,8 @@ result against the size and dependency limits below:
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
+| `{ buildSnippet }` | 2.04 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useSnippet }` | 2.09 kB / < 3.00 kB | components, directives, collation |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -370,6 +372,7 @@ excluded from `ModuleOptions`.
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useSnippet(text, query, options?)` | `ComputedRef<SnippetResult>` (`segments`, `truncatedStart`, `truncatedEnd`, `matchCount`, `dir`) | [Search result snippet](#search-result-snippets) for a text and a query: a short excerpt around the matches, split into plain and matched segments. The text, the query (a string or an array) and the options accept a value, ref, or getter; holds only a computed ref, so it is SSR-safe. |
 
 ### Components
 
@@ -378,6 +381,7 @@ excluded from `ModuleOptions`.
 | `<BidiText>` | `text`, `as` (`'span'`), `dir` (`'rtl' \| 'ltr' \| 'auto'`), `strategy` (`'element' \| 'chars'`), `enabled` (`true`) | Isolates mixed-direction runs after stripping embedded bidi control characters. `strategy="element"` emits `<bdi>`; `strategy="chars"` emits `U+2066`/`U+2067` … `U+2069`. `:enabled="false"` renders raw text untouched, for A/B-ing the fix. |
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
+| `<HighlightText>` | `text`, `query` (string or array), `as` (`'span'`), `radius` (`60`), `maxMatches` (`3`), `ellipsis` (`'…'`), `wordBoundary` (`true`), `search`, `markClass` | Renders a [search result snippet](#search-result-snippets): matches as `<mark>` elements and the rest as text nodes, never `v-html`, inside a root element that carries the `dir` of the text. Import locally. |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
@@ -1072,6 +1076,53 @@ text.slice(ranges[0].start, ranges[0].end)            // 'مُحَمَّدٌ' (t
 `digits` (Arabic-Indic and Persian digits → ASCII). None of the three helpers ever throws. **No
 stemming, root extraction, morphological analysis or fuzzy matching is performed** — only
 character-level folding and exact folded substring matching.
+
+### Search result snippets
+
+A result list shows a short excerpt around each hit with the match highlighted. Cutting it with
+`text.slice(index - 60, index + 60)` counts UTF-16 code units: it separates a letter from its
+harakat, splits an emoji, stops in the middle of a word, and the `…` it adds is a neutral character
+that the bidi algorithm can draw on the wrong side. `buildSnippet` and `segmentsToHtml` (pure, zero
+Vue imports, built on `findSearchMatches` and the bidi helpers), the SSR-safe `useSnippet` and the
+`<HighlightText>` component do it by whole letters and whole words:
+
+```ts
+import { buildSnippet, segmentsToHtml } from 'vue-rtl-kit'
+
+const snippet = buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })
+snippet.segments.map(segment => segment.text) // ['ذهب ', 'مُحَمَّدٌ', ' إلى المدرسة', '\u200F…\u200F']
+snippet.truncatedEnd // true
+snippet.matchCount // 1
+snippet.dir // 'rtl'
+segmentsToHtml(snippet.segments) // 'ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة\u200F…\u200F'
+buildSnippet('زارت فاطمة المكتبة', ['فاطمه', 'مكتبه']).matchCount // 2
+segmentsToHtml(buildSnippet('<b>سعر</b> & "خصم"', 'خصم').segments) // '&lt;b&gt;سعر&lt;/b&gt; &amp; &quot;<mark>خصم</mark>&quot;'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `radius` | `60` | Characters of context on each side of a match. A letter with its harakat, tatweel or joiner, an emoji sequence and a flag each count as one. `0` keeps the matched word alone; `Infinity` keeps the whole text. |
+| `maxMatches` | `3` | Most matches to highlight, from the start of the text. `matchCount` still reports every match. |
+| `ellipsis` | `'…'` | Marker for left-out text; `''` writes none. |
+| `wordBoundary` | `true` | Widen each cut to the nearest whitespace so no word is shown in part. |
+| `search` | `{}` | The `taMarbuta`, `alefMaqsura` and `digits` switches of the [search helpers](#search-helpers). |
+
+`buildSnippet(text, query, options?)` finds matches with the search helpers' folding (harakat,
+tatweel, alef and hamza forms, `ى`/`ي`, `ة`/`ه`, digit shapes, letter case), for one query or an
+array of queries, and returns `{ segments, truncatedStart, truncatedEnd, matchCount, dir }`. Joining
+the `text` of every `{ text, match }` segment gives the excerpt. Windows that meet are merged, so
+matches closer than the radius share one window; the others are joined by one ellipsis. No cut and
+no highlight ever splits a letter from its combining marks, tatweel, ZWNJ or ZWJ, an emoji ZWJ
+sequence or a flag, and the clusters come from one regular expression rather than `Intl.Segmenter`,
+so the server and the browser cut at the same offsets. An ellipsis is written only where text was
+left out, and each one sits between two direction marks (RLM when `dir` is `'rtl'`, LRM otherwise),
+so it stays on the side of the cut in RTL and LTR containers. `dir` is `detectDirection` of the whole
+text. Bidi controls such as `U+202E` are removed from the input, and with no match, an empty query or
+a query longer than the text the result is the start of the text. `segmentsToHtml(segments, { tag =
+'mark', className? })` escapes `&`, `<`, `>` and both quotes and returns HTML that is safe for
+`v-html`; `<HighlightText :text="body" :query="query" />` renders text nodes and `<mark>` elements
+without any HTML string. See the [search result snippets guide](./site/guide/snippet.md)
+([العربية](./site/ar/guide/snippet.md)).
 
 ### Locale-aware comparison and sorting
 

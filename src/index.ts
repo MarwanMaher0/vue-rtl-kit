@@ -272,6 +272,11 @@ export {
 } from './search'
 export type { SearchMatch, SearchOptions } from './search'
 
+export { buildSnippet, segmentsToHtml } from './snippet'
+export type { SegmentsToHtmlOptions, SnippetOptions, SnippetResult, SnippetSegment } from './snippet'
+export { useSnippet } from './composables/useSnippet'
+export { HighlightText } from './components/HighlightText'
+
 export { findTextIssues, fixArabicText } from './textfix'
 export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
 export { useArabicTextFix } from './composables/useArabicTextFix'

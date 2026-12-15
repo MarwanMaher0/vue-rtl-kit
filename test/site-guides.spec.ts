@@ -41,6 +41,10 @@ import { decodeCsvBytes, matchHeaders, parseArabicCsv, toNumber } from '../src/c
 import { useCsvImport } from '../src/composables/useCsvImport'
 import { csvDelimiterFor, downloadCsv, toCsv } from '../src/csvexport'
 import { displayFilename, inspectFilename, sanitizeFilename } from '../src/filename'
+import { buildSnippet, segmentsToHtml } from '../src/snippet'
+import { useSnippet } from '../src/composables/useSnippet'
+import { HighlightText } from '../src/components/HighlightText'
+import { matchesSearch } from '../src/search'
 import { useCsvExport } from '../src/composables/useCsvExport'
 import {
   addBusinessDays,
@@ -420,7 +424,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/snippet.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -698,6 +702,56 @@ describe('site guide examples', () => {
     expect(vue).toHaveLength(1)
     expect(vue[0]).toContain('useFileName(picked, { maxBytes: 200 })')
     expect(vue[0]).toContain('body.append(\'file\', picked.value, safeName.value)')
+  })
+
+  it('matches every documented snippet result in both languages', async () => {
+    for (const path of ['guide/snippet.md', 'ar/guide/snippet.md']) {
+      const markdown = await readSite(path)
+      const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(block, ['buildSnippet', 'segmentsToHtml'], [buildSnippet, segmentsToHtml]))
+      }
+      expect({ path, blocks: blocks.length }).toEqual({ path, blocks: 8 })
+      expect({ path, results: results.length }).toEqual({ path, results: 40 })
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
+    }
+  })
+
+  it('renders the documented HighlightText and useSnippet templates on the server', async () => {
+    const body = 'في يوم من الأيام ذهب مُحَمَّدٌ إلى المدرسة صباحًا مع صديقه أحمد ثم عاد مُحَمَّدٌ إلى البيت بعد الظهر وزار مُحَمَّدٌ جدّه في المساء'
+    const dots = '\u200F…\u200F'
+    const [list, own] = fencedBlocks(await readSite('guide/snippet.md'), 'vue')
+    expect(fencedBlocks(await readSite('guide/snippet.md'), 'vue')).toHaveLength(2)
+    const templateOf = (sfc: string): string => /<template>\n([\s\S]*)<\/template>/.exec(sfc)![1]!
+    const clean = (html: string): string => html.replace(/<!--\[-->|<!--\]-->|<!---->/g, '')
+
+    expect(list).toContain('import { HighlightText, matchesSearch } from \'vue-rtl-kit\'')
+    const listHtml = clean(await renderToString(createSSRApp({
+      components: { HighlightText },
+      setup: () => ({
+        props: { articles: [{ id: 1, title: 'القصة', body }, { id: 2, title: 'أخرى', body: 'نص لا يطابق' }] },
+        query: ref('محمد'),
+        matchesSearch,
+      }),
+      render: compile(templateOf(list!)),
+    })))
+    // Only the matching article is listed, with its three hits marked.
+    expect(listHtml.slice(0, listHtml.indexOf('<ul'))).toMatch(/^<input [^>]*type="search"[^>]*>$/)
+    expect(listHtml.slice(listHtml.indexOf('<ul'))).toBe(
+      `<ul dir="rtl"><li><h3>القصة</h3><p dir="rtl">في يوم من الأيام ذهب <mark class="hit">مُحَمَّدٌ</mark> إلى المدرسة صباحًا مع صديقه أحمد ثم عاد <mark class="hit">مُحَمَّدٌ</mark> إلى البيت بعد الظهر وزار <mark class="hit">مُحَمَّدٌ</mark> جدّه في المساء</p></li></ul>`,
+    )
+
+    expect(own).toContain('const snippet = useSnippet(() => props.body, query, { radius: 40, maxMatches: 2 })')
+    const ownHtml = clean(await renderToString(createSSRApp({
+      setup: () => ({ snippet: useSnippet(body, 'محمد', { radius: 12, maxMatches: 2 }) }),
+      render: compile(templateOf(own!)),
+    })))
+    expect(ownHtml).toBe(
+      `<p dir="rtl">${dots}الأيام ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة ${dots} أحمد ثم عاد <mark>مُحَمَّدٌ</mark> إلى البيت بعد${dots}</p><small>+1</small>`,
+    )
   })
 
   it('documents the export button with useCsvExport in both languages', async () => {
