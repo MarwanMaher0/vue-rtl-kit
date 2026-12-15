@@ -196,6 +196,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['formatFileSize: Arabic file size units and digits', 'Format upload and download sizes with si and iec units, Arabic unit names and plural forms, Arabic-Indic or Western digits, and Latin IEC symbols that stay left to right inside RTL text.'],
     ar: ['تنسيق أحجام الملفات عبر formatFileSize', 'نسّق أحجام الرفع والتنزيل بوحدات si وiec وأسماء الوحدات العربية وصيغ جمعها وبالأرقام العربية الهندية أو الغربية، مع رموز IEC لاتينية تبقى من اليسار إلى اليمين داخل النص العربي.'],
   },
+  'guide/validation': {
+    en: ['Arabic and English form validation messages', 'Format form errors with the right Arabic plurals and digits, isolate Latin field labels, and connect Vue forms to Zod and vee-validate without extra dependencies.'],
+    ar: ['رسائل التحقق من صحة النماذج بالعربية والإنجليزية', 'اعرض أخطاء الحقول بصيغ الجمع والأرقام المناسبة واعزل أسماء الحقول اللاتينية، واربط نماذج Vue بمكتبتي Zod وvee-validate دون اعتماديات إضافية.'],
+  },
   'guide/filenames': {
     en: ['Safe file names for Arabic uploads and downloads', 'Stop right-to-left override spoofing, keep Arabic letters, avoid Windows reserved names and cut names by UTF-8 bytes with inspectFilename, sanitizeFilename, displayFilename and useFileName.'],
     ar: ['أسماء ملفات آمنة للرفع والتنزيل بالعربية', 'امنع تضليل الامتداد بمحارف تجاوز الاتجاه، واحتفظ بالحروف العربية، وتجنّب أسماء Windows المحجوزة، واقصص الأسماء ببايتات UTF-8 عبر inspectFilename وsanitizeFilename وdisplayFilename وuseFileName.'],

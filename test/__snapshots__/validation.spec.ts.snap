@@ -1,0 +1,43 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`validationMessage > renders every code in ar 1`] = `
+{
+  "between": "حقل <FSI>ID<PDI>: بين ١ و٢٫٥",
+  "email": "حقل <FSI>ID<PDI>: بريد إلكتروني غير صالح",
+  "exactLength": "حقل <FSI>ID<PDI>: حرفان بالضبط",
+  "fileTooLarge": "حقل <FSI>ID<PDI>: الحد الأقصى لحجم الملف ١٫٥ ميغابايت",
+  "integer": "حقل <FSI>ID<PDI>: أدخل عددًا صحيحًا",
+  "max": "حقل <FSI>ID<PDI>: الحد الأقصى ١٢٠٠",
+  "maxItems": "حقل <FSI>ID<PDI>: الحد الأقصى ١٠٠ عنصر",
+  "maxLength": "حقل <FSI>ID<PDI>: الحد الأقصى ١١ حرفًا",
+  "min": "حقل <FSI>ID<PDI>: الحد الأدنى <ALM>-٥",
+  "minItems": "حقل <FSI>ID<PDI>: الحد الأدنى عنصر واحد",
+  "minLength": "حقل <FSI>ID<PDI>: الحد الأدنى ٣ أحرف",
+  "mismatch": "حقل <FSI>ID<PDI>: القيم غير متطابقة",
+  "oneOf": "حقل <FSI>ID<PDI>: اختر من <FSI>A-1<PDI>، <FSI>ب<PDI>، <FSI>٣<PDI>",
+  "pattern": "حقل <FSI>ID<PDI>: صيغة غير صالحة",
+  "required": "حقل <FSI>ID<PDI>: مطلوب",
+  "url": "حقل <FSI>ID<PDI>: رابط غير صالح",
+}
+`;
+
+exports[`validationMessage > renders every code in en 1`] = `
+{
+  "between": "<FSI>ID<PDI>: Between 1 and 2.5",
+  "email": "<FSI>ID<PDI>: Invalid email",
+  "exactLength": "<FSI>ID<PDI>: Exactly 2 characters",
+  "fileTooLarge": "<FSI>ID<PDI>: Maximum file size: 1.5 megabytes",
+  "integer": "<FSI>ID<PDI>: Integer required",
+  "max": "<FSI>ID<PDI>: At most 1200",
+  "maxItems": "<FSI>ID<PDI>: At most 100 items",
+  "maxLength": "<FSI>ID<PDI>: At most 11 characters",
+  "min": "<FSI>ID<PDI>: At least -5",
+  "minItems": "<FSI>ID<PDI>: At least 1 item",
+  "minLength": "<FSI>ID<PDI>: At least 3 characters",
+  "mismatch": "<FSI>ID<PDI>: No match",
+  "oneOf": "<FSI>ID<PDI>: One of: <FSI>A-1<PDI>, <FSI>ب<PDI>, <FSI>3<PDI>",
+  "pattern": "<FSI>ID<PDI>: Invalid format",
+  "required": "<FSI>ID<PDI>: Required",
+  "url": "<FSI>ID<PDI>: Invalid URL",
+}
+`;
