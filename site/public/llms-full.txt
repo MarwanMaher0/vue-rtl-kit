@@ -187,6 +187,25 @@ Sources:
 - [BidiText بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/bidi-text)
 - [Bidirectional API](https://marwanmaher0.github.io/vue-rtl-kit/api#bidirectional-text)
 
+## Arabic punctuation
+
+localizePunctuation(text, options?) returns corrected plain text. PunctuationOptions defaults to { to: 'arabic', quotes: 'keep', ellipsis: false, spacing: true }. Replace comma, semicolon and question mark with ، ؛ ؟ when the preceding strong letter is Arabic script. Between Arabic-Indic digits, use ٫ for the decimal point and ٬ for the grouping comma; after those digits use ٪. 'latin' reverses these marks, not digits. Spacing removes spaces before Arabic sentence punctuation and inserts one if a letter immediately follows. Optional ellipsis folds three periods to …; 'guillemets', 'curly' or 'straight' convert balanced double quotes, including nested pairs, in logical order. Leave links, email, backtick code spans, Latin runs, times and Western decimals alone. Idempotent; null is empty.
+
+```ts
+import { localizePunctuation } from 'vue-rtl-kit'
+localizePunctuation('مرحبا ,كيف حالك?') // 'مرحبا، كيف حالك؟'
+```
+
+findPunctuationIssues(text, options?) returns sorted non-overlapping PunctuationIssue edits { code, index, length, found, suggestion } in original UTF-16 units. Codes are comma, semicolon, question, quote, ellipsis, percent, decimal (including grouping), spacing. Apply from right to left to reproduce localizePunctuation. useArabicPunctuation(writableRef, options?) exposes computed fixed, issues and hasIssues; apply() writes the preview to the source. Options may be an object, ref or getter. SSR-safe.
+
+تتبع علامات الجمل الحرف القوي السابق، وتتبع فواصل الأعداد شكل الأرقام. عاين التعديلات في Vue قبل تطبيقها على النص المنسوخ.
+
+Sources:
+- [Arabic punctuation](https://marwanmaher0.github.io/vue-rtl-kit/guide/punctuation)
+- [علامات الترقيم العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/punctuation)
+- [Punctuation API](https://marwanmaher0.github.io/vue-rtl-kit/api#punctuation)
+- [مرجع علامات الترقيم](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#punctuation)
+
 ## Arabic text cleanup
 
 Use findTextIssues(text, options?) for review, fixArabicText(text, options?) for the corrected string. Each TextIssue has a stable TextIssueCode, start, end, found and suggested. Ranges are sorted and non-overlapping; text.slice(start, end) equals found in the original UTF-16 string. An empty suggestion deletes the slice. Non-string input, including null, returns [] or '' respectively.

@@ -26,6 +26,7 @@ import {
 import { createRtl } from '../src/core'
 import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
+import { findPunctuationIssues, localizePunctuation } from '../src/punctuation'
 import { slugify } from '../src/slug'
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
@@ -673,6 +674,17 @@ describe('site guide examples', () => {
     }
     for (const { expression, actual, expected } of results) {
       expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('runs the punctuation examples and the original-offset edit recipe in both guides', async () => {
+    for (const path of ['guide/punctuation.md', 'ar/guide/punctuation.md']) {
+      const code = fencedBlocks(await readSite(path), 'ts').join('\n')
+      const results = await runDocumentedBlock(code, ['localizePunctuation', 'findPunctuationIssues'], [localizePunctuation, findPunctuationIssues])
+      expect(results).toHaveLength(7)
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
     }
   })
 

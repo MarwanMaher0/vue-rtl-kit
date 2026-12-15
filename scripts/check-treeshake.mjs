@@ -36,6 +36,8 @@ const CASES = [
   { spec: 'scrollToInline', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'directionOfLocale', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'findSearchMatches', maxGzip: MAX_GZIP, forbidVue: true },
+  { spec: 'localizePunctuation', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useArabicPunctuation', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'fixArabicText', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useArabicTextFix', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'diffText', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

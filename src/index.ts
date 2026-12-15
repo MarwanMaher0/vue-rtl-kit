@@ -272,6 +272,11 @@ export {
 } from './search'
 export type { SearchMatch, SearchOptions } from './search'
 
+export { findPunctuationIssues, localizePunctuation } from './punctuation'
+export type { PunctuationIssue, PunctuationIssueCode, PunctuationOptions } from './punctuation'
+export { useArabicPunctuation } from './composables/useArabicPunctuation'
+export type { UseArabicPunctuationReturn } from './composables/useArabicPunctuation'
+
 export { findTextIssues, fixArabicText } from './textfix'
 export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
 export { useArabicTextFix } from './composables/useArabicTextFix'
