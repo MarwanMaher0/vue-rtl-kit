@@ -342,6 +342,21 @@ Sources:
 - [وقت القراءة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/reading-time)
 - [Reading time API](https://marwanmaher0.github.io/vue-rtl-kit/api#reading-time)
 
+## Keywords for Arabic content
+
+Apps that tag, index or summarize Arabic text need word tokens with offsets into the original string, a stopword list, a cheap stem that groups `المعلم` / `المعلمون` / `المعلمين`, and a ranked keyword list. `tokenizeArabic(text, { keepNumbers?, minLength?, includeLatin? })`, `lightStem(word, { level? })`, `stopwordsFor(locale)`, and `extractKeywords(text, { limit?, minCount?, locale?, stopwords?, ngrams? })` in `src/keywords.ts` are pure, Vue-free, DOM-free, and SSR-safe (they import only `foldSearchText` and `stripBidiControls`); `useKeywords(source, options?)` wraps them in computed Vue refs. Both `{ extractKeywords }` and `{ useKeywords }` tree-shake under 3 kB gzip.
+
+- `tokenizeArabic`: uses `Intl.Segmenter` word granularity with a script-run regex fallback. Returns `{ text, folded, start, end }` tokens whose UTF-16 offsets index the original input; strips bidi controls and tatweel (U+0640) from the surface while keeping harakat; `folded` is `foldSearchText(text)`. The Arabic comma (U+060C), semicolon (U+061B) and question mark (U+061F) separate words even without spaces. Digit-only tokens are dropped unless `keepNumbers`, Latin words unless `includeLatin`, and tokens shorter than `minLength` (default 2) folded characters. Returns `[]` for empty or non-string input; never throws.
+- `lightStem`: works on the folded form and strips at most one prefix (`ال`, `وال`, `بال`, `كال`, `فال`, `لل`, `و`) and up to two suffixes (`ه`, `هم`, `هن`, `كم`, `نا`, `ي`, `ان`, `ين`, `ون`, `ات`, ta marbuta, `ية`) from one frozen code-point table, never leaving fewer than three letters. Latin words are returned lowercased; `level: 'none'` only folds. A heuristic, not a root extractor: broken plurals (`كتاب` / `كتب`) are not unified.
+- `stopwordsFor`: returns a frozen, immutable set (`add`/`delete`/`clear` throw) with at least 120 folded Arabic particles, pronouns, prepositions, conjunctions and question words for `ar`/`ar-*`, a folded English list for `en`, and an empty set otherwise. Sets are cached per language.
+- `extractKeywords`: removes stopwords, groups survivors by light stem, and reports the most frequent surface `term`, shared `stem`, `count`, `score` and ascending occurrence `positions`. `score = count * (1 + 1 / (1 + firstTokenIndex))` rounded to four decimals; results sort by score descending, then first position, then a locale-aware term comparison. `ngrams: 2` extracts only bigrams of adjacent non-stopword tokens in the same sentence.
+- `useKeywords`: accepts a value, ref, or getter for `source` and `options`, returns read-only computed `{ tokens, keywords }`, and holds only computed refs, so SSR and client hydration match.
+
+Sources:
+- [Keywords](https://marwanmaher0.github.io/vue-rtl-kit/guide/keywords)
+- [الكلمات المفتاحية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/keywords)
+- [Keywords API](https://marwanmaher0.github.io/vue-rtl-kit/api#keywords)
+
 ## Slugs for Arabic titles: slugify and useSlug
 
 A Latin-only slug helper (`title.toLowerCase().replace(/[^a-z0-9]+/g, '-')`) drops every Arabic letter, so `مرحبا بالعالم` gives an empty slug. Keeping the letters is not enough: pasted titles carry tashkeel, tatweel, bidi controls and Arabic-Indic digits, so one title gets a different address for each way of typing it. slugify(text, options?) is a pure Vue-free export with no DOM access. It reuses stripBidiControls and transliterateDigits.

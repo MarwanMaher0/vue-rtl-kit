@@ -792,6 +792,72 @@ interface UseReadingTimeReturn {
 }
 ```
 
+## الكلمات المفتاحية {#keywords}
+
+التقسيم إلى كلمات وقوائم كلمات التوقّف والتجذير الخفيف واستخراج الكلمات المفتاحية للمحتوى العربي (والمحتوى المختلط عربي/لاتيني). الدوال المستقلة لا تستورد Vue ولا تلمس DOM ولا تستخدم الشبكة؛ وهي لا تستورد سوى `foldSearchText` و`stripBidiControls`. هذا مجذّر خفيف ومرّتِب تكرارات، وليس محلّلًا صرفيًا. راجع [دليل الكلمات المفتاحية](/ar/guide/keywords) لقواعد التقسيم وجدول اللواصق والتسجيل والثنائيات وأمثلة Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `tokenizeArabic` | `(text: string \| null \| undefined, options?: TokenizeArabicOptions) => ArabicToken[]` | تعيد رموز كلمات `{ text, folded, start, end }` حيث `start` / `end` إزاحات UTF-16 داخل المدخل **الأصلي**. تستخدم `Intl.Segmenter` بدقة الكلمات مع بديل تعبير نمطي لمقاطع الخط؛ وتزيل محارف التحكم ثنائية الاتجاه والتطويل (`U+0640`) من `text` مع إبقاء الحركات؛ و`folded` هو `foldSearchText(text)`. وتفصل الفاصلة العربية (`،`) والفاصلة المنقوطة (`؛`) وعلامة الاستفهام (`؟`) الكلمات حتى دون مسافات. تحذف الرموز المكوّنة من أرقام فقط إلا مع `keepNumbers`، والكلمات اللاتينية إلا مع `includeLatin`، والرموز الأقصر من `minLength` من محارف الطيّ. تعيد `[]` للمدخل الفارغ أو غير النصي ولا ترمي خطأ أبدًا. |
+| `lightStem` | `(word: string \| null \| undefined, options?: LightStemOptions) => string` | جذر خفيف على الشكل المطويّ: يزيل بادئة واحدة على الأكثر (`ال`، `وال`، `بال`، `كال`، `فال`، `لل`، `و`) ولاحقتين على الأكثر (`ه`، `هم`، `هن`، `كم`، `نا`، `ي`، `ان`، `ين`، `ون`، `ات`، التاء المربوطة، `ية`) من جدول مجمّد واحد مكتوب بنقاط الترميز، ولا يترك أبدًا أقل من ثلاثة أحرف. تُعاد الكلمات اللاتينية بأحرف صغيرة؛ و`level: 'none'` يطوي فقط. إجراء تقريبي وليس مستخرجًا للجذور. |
+| `stopwordsFor` | `(locale: string) => ReadonlySet<string>` | مجموعة كلمات توقّف مجمّدة وغير قابلة للتغيير (`add` / `delete` / `clear` ترمي خطأ). و`'ar'` وأي وسم `ar-*` تعيد ما لا يقل عن 120 مدخلًا مطويًا من الأدوات والضمائر وحروف الجر والروابط وأدوات الاستفهام؛ و`'en'` قائمة إنجليزية مطوية؛ وأي لغة أخرى مجموعة فارغة. المجموعات مخبّأة، لذا `stopwordsFor('ar-EG') === stopwordsFor('ar')`. |
+| `extractKeywords` | `(text: string \| null \| undefined, options?: ExtractKeywordsOptions) => Keyword[]` | كلمات مفتاحية مرتّبة `{ term, stem, count, score, positions }`. تزيل كلمات التوقّف وتجمّع البواقي حسب الجذر الخفيف (فيتقاسم `المعلم` و`المعلمون` و`المعلمين` مدخلًا واحدًا) وتعيد أكثر شكل ظاهر تكرارًا في `term`. و`score = count * (1 + 1 / (1 + firstTokenIndex))` مقربًا إلى أربع خانات عشرية؛ وتُرتّب النتائج حسب score تنازليًا ثم أول ظهور ثم مقارنة واعية للغة بين المصطلحات. و`ngrams: 2` تستخرج فقط ثنائيات رموز متجاورة غير كلمات توقّف داخل الجملة نفسها. تعيد `[]` للمدخل الفارغ أو المكوّن من كلمات توقّف فقط. |
+| `useKeywords` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<ExtractKeywordsOptions \| undefined>) => UseKeywordsReturn` | تعيد المراجع المحسوبة للقراءة فقط `{ tokens, keywords }` التي تتبع المصدر والخيارات (قيمة أو ref أو getter). لا تحمل سوى مراجع computed، لذا فهي آمنة مع SSR. لا تُستورد تلقائيًا في Nuxt. |
+
+```ts
+interface ArabicToken {
+  text: string
+  folded: string
+  start: number
+  end: number
+}
+
+interface TokenizeArabicOptions {
+  keepNumbers?: boolean   // default false
+  minLength?: number      // default 2 (folded characters)
+  includeLatin?: boolean  // default true
+}
+
+type StemLevel = 'none' | 'light'
+
+interface LightStemOptions {
+  level?: StemLevel       // default 'light'
+}
+
+interface Keyword {
+  term: string
+  stem: string
+  count: number
+  score: number
+  positions: number[]
+}
+
+interface ExtractKeywordsOptions {
+  limit?: number              // default 10
+  minCount?: number           // default 1
+  locale?: string             // default 'ar'
+  stopwords?: Iterable<string>
+  ngrams?: 1 | 2              // default 1
+}
+
+interface UseKeywordsReturn {
+  tokens: ComputedRef<ArabicToken[]>
+  keywords: ComputedRef<Keyword[]>
+}
+```
+
+```ts
+import { extractKeywords, lightStem, stopwordsFor, tokenizeArabic } from 'vue-rtl-kit'
+
+tokenizeArabic('الْكِتَابُ، كِتَابٌ').length // 2
+lightStem('وَالْمُعَلِّمُونَ') // 'معلم'
+lightStem('الْمُعَلِّمِينَ') // 'معلم'
+lightStem('Hello') // 'hello'
+stopwordsFor('ar').has('في') // true
+extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // 'الكتاب'
+extractKeywords('الكتاب الجميل كتاب جميل', { ngrams: 2 })[0].stem // 'كتاب جميل'
+```
+
 ## الأسماء اللطيفة {#slugify}
 
 أسماء لطيفة للروابط تحتفظ بالحروف العربية. `slugify` دالة نقية دون أي استيراد من Vue: تطبّق تطبيع NFKC، وتحذف التشكيل (ومنه أشكال العرض الخاصة به مثل `U+FC5E`) والتطويل (`U+0640`) ومحارف التحكم في الاتجاه والمحارف عديمة العرض (أما ZWNJ وZWJ فيفصلان بين الكلمات)، وتوحّد `آ` و`أ` و`إ` و`ٱ` في `ا` و`ى` في `ي`، وتُبقي `ة`، وتحوّل المسافات البيضاء وعلامات الترقيم العربية واللاتينية والرموز التعبيرية وحروف الكتابات الأخرى إلى فاصل واحد. لا تحتوي النتيجة إلا على الحروف والأرقام المسموح بها والفاصل بعد تنقيته، و`slugify(slugify(x))` تساوي `slugify(x)`. راجع [الأسماء اللطيفة للعناوين العربية](/ar/guide/slugify) للاطلاع على كل قاعدة وعلى جداول `ascii`.

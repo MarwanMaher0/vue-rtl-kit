@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 241.98 kB / ≤ 242.23 kB | 81.00 kB / ≤ 81.10 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 182.52 kB / ≤ 182.77 kB | 71.50 kB / ≤ 71.60 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -135,6 +135,8 @@ result against the size and dependency limits below:
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ readingTime }` | 2.59 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useReadingTime }` | 2.90 kB / < 3.00 kB | components, directives, collation |
+| `{ extractKeywords }` | 2.91 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useKeywords }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ justifyLine }` | 0.66 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useKashidaJustify }` | 1.19 kB / < 1.50 kB | components, directives, collation |
 | `{ slugify }` | 1.24 kB / ≤ 1.50 kB | `vue`, components, directives, collation |
@@ -369,6 +371,7 @@ excluded from `ModuleOptions`.
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
+| `useKeywords(source, options?)` | `UseKeywordsReturn` (`tokens`, `keywords` computed refs) | Reactive [Arabic tokens and ranked keywords](#keywords) for tagging, indexing and summarizing content. Both arguments accept a value, ref or getter; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 
 ### Components
@@ -1280,6 +1283,30 @@ formatReadingTime(5, 'en')                                    // '5 min read'
 ```
 
 Default silent reading speeds (`DEFAULT_WORDS_PER_MINUTE`) depend on script: `180` WPM for Arabic script (`arab`: Arabic, Persian, Urdu — IReST 138 WPM aloud scaled by Brysbaert's 238/183 silent-to-oral ratio), `195` WPM for Hebrew (`hebr` — IReST 187/228 × 238), and `238` WPM for Latin (`latn` — Brysbaert 2019 meta-analysis mean for adult silent non-fiction reading). Mixed-script paragraphs weight each word by its script; pass `wordsPerMinute` to override. With `html: true`, a linear-time scanner strips tags, comments, `<script>`, `<style>`, `<code>`, and `<pre>` blocks without a DOM and decodes HTML entities after tag stripping. See the [reading time guide](./site/guide/reading-time.md) ([العربية](./site/ar/guide/reading-time.md)) for sources, plural forms, and Vue examples.
+
+### Keywords
+
+Apps that tag, index or summarize Arabic content need more than [search folding](#search-helpers): they need word tokens with offsets into the original string, a stopword list, a cheap stem that groups `المعلم` / `المعلمون` / `المعلمين`, and a ranked keyword list. `tokenizeArabic`, `lightStem`, `stopwordsFor`, and `extractKeywords` are pure, Vue-free, DOM-free helpers (they import only `foldSearchText` and `stripBidiControls`); `useKeywords` returns reactive computed `tokens` and `keywords`:
+
+```ts
+import { extractKeywords, lightStem, stopwordsFor, tokenizeArabic } from 'vue-rtl-kit'
+
+tokenizeArabic('الْكِتَابُ، كِتَابٌ')        // [{ text: 'الْكِتَابُ', folded: 'الكتاب', start: 0, end: 10 }, …]
+lightStem('وَالْمُعَلِّمُونَ')              // 'معلم'
+lightStem('الْمُعَلِّمِينَ')                // 'معلم'
+lightStem('Hello')                         // 'hello'
+stopwordsFor('ar').size                    // ≥ 120 folded entries
+extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // 'الكتاب'
+```
+
+| Function | Description |
+| --- | --- |
+| `tokenizeArabic(text, options?)` | Word tokens `{ text, folded, start, end }` whose UTF-16 offsets index the **original** input. Uses `Intl.Segmenter` word granularity with a script-run regex fallback; strips bidi controls and tatweel (`U+0640`) from `text` while keeping harakat, and sets `folded` to `foldSearchText(text)`. Splits at the Arabic comma (`U+060C`), semicolon (`U+061B`) and question mark (`U+061F`). `keepNumbers` (default `false`) keeps digit-only tokens, `includeLatin` (default `true`) keeps Latin words, and `minLength` (default `2`) drops shorter folded tokens. Returns `[]` for empty or non-string input; never throws. |
+| `lightStem(word, options?)` | Light stem on the folded form: strips at most one prefix (`ال`, `وال`, `بال`, `كال`, `فال`, `لل`, `و`) and up to two suffixes (`ه`, `هم`, `هن`, `كم`, `نا`, `ي`, `ان`, `ين`, `ون`, `ات`, ta marbuta, `ية`) from one frozen code-point table, never leaving fewer than three letters. Latin words are returned lowercased. `level: 'none'` only folds. A heuristic, not a root extractor. |
+| `stopwordsFor(locale)` | A frozen, immutable `ReadonlySet<string>` (`add`/`delete`/`clear` throw). `'ar'` / `ar-*` gives at least 120 folded particles, pronouns, prepositions, conjunctions and question words; `'en'` a folded English list; any other locale an empty set. |
+| `extractKeywords(text, options?)` | Ranked `{ term, stem, count, score, positions }` keywords. Removes stopwords, groups survivors by light stem, and reports the most frequent surface `term`. `score = count * (1 + 1 / (1 + firstTokenIndex))` rounded to four decimals; results sort by score descending, then first position, then a locale-aware term comparison. `limit` (default `10`), `minCount` (default `1`), `locale` (default `'ar'`), custom `stopwords`, and `ngrams: 2` for same-sentence bigrams of adjacent non-stopword tokens. |
+
+This is a *light* stemmer and frequency ranker, not a morphological analyser: it never extracts roots, so broken plurals (`كتاب` / `كتب`) are not unified, and it can over-strip a word whose initial `و` or final `ه` is part of the root. See the [keywords guide](./site/guide/keywords.md) ([العربية](./site/ar/guide/keywords.md)) for the affix table, scoring, bigrams, and a Vue example.
 
 ### Slugs
 

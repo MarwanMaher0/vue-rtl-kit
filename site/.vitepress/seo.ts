@@ -120,6 +120,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Reading time for Arabic and mixed-script content', 'Count Arabic, Persian, Urdu, Hebrew, and Latin words across tashkeel, tatweel, clitics, Arabic punctuation, numbers, URLs, and emails; strip HTML without a DOM; use script-based reading speeds and Arabic plural badges with useReadingTime.'],
     ar: ['وقت القراءة للنصوص العربية والمختلطة', 'عدّ الكلمات العربية والفارسية والأردية والعبرية واللاتينية مع التشكيل والتطويل واللواصق والترقيم العربي والأرقام والروابط، وجرّد HTML دون DOM، وقدّر وقت القراءة حسب الخط مع صيغ الجمع العربية عبر useReadingTime.'],
   },
+  'guide/keywords': {
+    en: ['Keywords for Arabic content', 'Tokenize Arabic text with offsets, strip clitics with a light stemmer, filter 120+ Arabic stopwords, and rank keywords by frequency and early occurrence with extractKeywords and the SSR-safe useKeywords.'],
+    ar: ['الكلمات المفتاحية للمحتوى العربي', 'قسّم النص العربي إلى كلمات بإزاحات داخل النص الأصلي، وأزل اللواصق بمجذّر خفيف، واستبعد أكثر من 120 كلمة توقّف عربية، ورتّب الكلمات المفتاحية حسب التكرار وبكارة الظهور عبر extractKeywords والدالة الآمنة مع SSR useKeywords.'],
+  },
   'guide/slugify': {
     en: ['slugify and useSlug: URL slugs for Arabic titles', 'Build URL slugs that keep Arabic letters: strip tashkeel, tatweel, and bidi controls, fold alef forms, unify digits, or write ASCII with a documented table.'],
     ar: ['أسماء لطيفة للعناوين العربية عبر slugify وuseSlug', 'أنشئ أسماء لطيفة للروابط تحتفظ بالحروف العربية: احذف التشكيل والتطويل ومحارف الاتجاه، ووحّد أشكال الألف والأرقام، أو اكتبها بحروف ASCII وفق جدول موثّق.'],
