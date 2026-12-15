@@ -512,6 +512,18 @@ export type {
   ZatcaQrProblemCode,
 } from './zatca'
 
+export { ARABIC_MESSAGES, ENGLISH_MESSAGES, createZodErrorMap, generateVeeMessage, validationMessage } from './validation'
+export type {
+  ValidationAdapterOptions,
+  ValidationCode,
+  ValidationMessageOptions,
+  ValidationParams,
+  VeeMessageContext,
+  ZodIssueLike,
+} from './validation'
+export { useValidationMessages } from './composables/useValidationMessages'
+export type { UseValidationMessagesOptions, UseValidationMessagesReturn } from './composables/useValidationMessages'
+
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 

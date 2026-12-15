@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | A reactive [layout hint](#layout) for a search box that received text typed on the wrong keyboard layout: `mistaken` and `suggestion` computed refs plus `apply()`; SSR-safe. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
+| `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | Bind [validation messages](#validation) to reactive locale and field labels; SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -1518,6 +1519,26 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | Zero and negative values | Zero is written in bytes (`0 bytes`, `٠ بايت`, `0 B`) and never carries a sign, `-0` included. A negative value keeps the locale's minus sign with its bidi mark, in front of the number. |
 | bigint | Scaled with bigint arithmetic, so the exact value survives above `Number.MAX_SAFE_INTEGER`; only the scaled value is converted to a number. |
 | Invalid input | A byte count that is not a finite `number` or a `bigint`, an unknown `standard` or `unitDisplay`, a `maximumFractionDigits` that is not an integer between 0 and 20, or a `locale` that is not a string: `TypeError` in development, `''` in production. A malformed locale tag falls back to its language subtag, then to `'en'`. |
+
+## Validation messages {#validation}
+
+`validationMessage(code: ValidationCode, params?: ValidationParams, options?: ValidationMessageOptions): string` renders a failed rule as text. The frozen `ENGLISH_MESSAGES` and `ARABIC_MESSAGES` map each code to its template. No Vue or validator import is needed. See [Validation messages](/guide/validation).
+
+| Code | Parameters |
+| --- | --- |
+| `required`, `email`, `url`, `pattern`, `integer`, `mismatch` | None |
+| `minLength`, `minItems`, `min` | `{ min: number }` |
+| `maxLength`, `maxItems`, `max` | `{ max: number }` |
+| `exactLength` | `{ length: number }` |
+| `between` | `{ min: number, max: number }` |
+| `oneOf` | `{ values: readonly (string \| number)[] }`, nonempty |
+| `fileTooLarge` | `{ maxBytes: number }` or `{ max: number }`, in bytes |
+
+Options: `locale` (default `'en'`), `numberingSystem` and `field`. Arabic tags use Arabic copy, six plural forms and Arabic-Indic digits by default; other tags use English copy and Western digits. A `-u-nu-` extension takes precedence. Field labels and choices are individually isolated after removing bidi controls. Unknown codes and negative or fractional counts throw `RangeError`; missing parameters and non-finite numbers throw `TypeError`. Numeric bounds may be negative.
+
+- `createZodErrorMap(options?: ValidationAdapterOptions)` returns `(issue: ZodIssueLike, ctx: { defaultError: string }) => { message: string }`. Uses dotted paths for labels and falls back to `ctx.defaultError` for unsupported issues.
+- `generateVeeMessage(options?: ValidationAdapterOptions)` returns `(context: VeeMessageContext) => string`. Takes `field` and `rule` with positional or named parameters. Both factories accept `{ locale?, labels? }` where `labels` maps field keys to display text.
+- `useValidationMessages({ locale?, labels? })` accepts values, refs or getters and returns `t(code, params?, field?)`, `errorMap` and `generateMessage`. All three read current options on each call. SSR-safe.
 
 ## File names {#filenames}
 

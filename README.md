@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 241.98 kB / ≤ 242.23 kB | 81.00 kB / ≤ 81.10 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 182.52 kB / ≤ 182.77 kB | 71.50 kB / ≤ 71.60 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 239.85 kB / ≤ 240.10 kB | 80.01 kB / ≤ 80.11 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 180.98 kB / ≤ 181.23 kB | 70.83 kB / ≤ 70.93 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -149,6 +149,8 @@ result against the size and dependency limits below:
 | `{ romanizeArabic }` | 1.77 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
 | `{ useRomanize }` | 1.82 kB / ≤ 2.00 kB | components, directives, collation |
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
+| `{ validationMessage }` | 2.48 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useValidationMessages }` | 3067 B / < 3.00 kB | components, directives, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
@@ -342,6 +344,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -2201,6 +2204,32 @@ unknown `standard` or `unitDisplay`, a `maximumFractionDigits` outside 0–20 �
 development and returns an empty string in production. The function is standalone: pass it the
 locale (it is not part of `useFormat()`), and import it explicitly in Nuxt. See the
 [Formatting file sizes guide](./site/guide/file-sizes.md).
+
+### Validation messages
+
+`validationMessage` turns a failed rule into plain text; it does not validate the input.
+Arabic has separate forms for one and two, not just a different digit. Labels and each
+`oneOf` choice are stripped of existing bidi controls and isolated before insertion.
+
+```ts
+import { useValidationMessages, validationMessage } from 'vue-rtl-kit'
+
+validationMessage('minLength', { min: 1 }, { locale: 'ar' }) // 'الحد الأدنى حرف واحد'
+validationMessage('minLength', { min: 2 }, { locale: 'ar' }) // 'الحد الأدنى حرفان'
+validationMessage('maxItems', { max: 11 }, { locale: 'ar-MA' }) // 'الحد الأقصى ١١ عنصرًا'
+
+const { t, errorMap, generateMessage } = useValidationMessages({ locale: 'ar', labels: { id: 'Order ID' } })
+t('required', {}, 'id') // 'حقل \u2068Order ID\u2069: مطلوب'
+```
+
+English is the default. Arabic uses all six plural forms and Arabic-Indic digits by default;
+pass `numberingSystem: 'latn'` to `validationMessage` for Western digits. `fileTooLarge`
+takes `{ maxBytes }` and calls `formatFileSize`. Without Vue, use `createZodErrorMap` for
+Zod 3 or `generateVeeMessage` for vee-validate. Neither validator is a dependency.
+
+**رسائل التحقق من صحة النماذج:** تختار `validationMessage` صيغة العدد المناسبة للحروف والعناصر،
+وتعزل اسم الحقل وكل خيار حتى تبقى الكلمات اللاتينية مرتبة داخل الرسالة العربية.
+راجع [الدليل بالعربية](./site/ar/guide/validation.md) أو [the English guide](./site/guide/validation.md).
 
 ### File names
 
