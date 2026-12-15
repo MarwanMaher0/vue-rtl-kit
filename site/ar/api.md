@@ -444,6 +444,18 @@ resolveDirection('ar-EG', { ar: 'rtl' }) // rtl
 
 راجع [دليل تنظيف النص العربي](/ar/guide/text-fix) لأمثلة على تحديد موضع التعديل ومعاينة التصحيح وتنظيف الحقل تلقائيًا.
 
+## علامات الترقيم العربية {#punctuation}
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `localizePunctuation` | `(text: string \| null \| undefined, options?: PunctuationOptions) => string` | تطبّق التعديلات دون الاعتماد على Vue. لا يتغيّر الناتج عند التكرار، وتعيد `''` للمدخل غير النصي. |
+| `findPunctuationIssues` | `(text: string \| null \| undefined, options?: PunctuationOptions) => PunctuationIssue[]` | تعيد التعديلات نفسها مرتبة دون تداخل، أو `[]` للمدخل غير النصي. |
+| `useArabicPunctuation` | `(text: Ref<string \| null \| undefined>, options?: MaybeRefOrGetter<PunctuationOptions \| undefined>) => UseArabicPunctuationReturn` | تعيد المراجع المحسوبة `fixed` و`issues` و`hasIssues`، وتكتب `apply(): void` المعاينة في المرجع الأصلي. آمنة مع SSR. |
+
+خيارات `PunctuationOptions`: القيمة الافتراضية لـ`to` هي `'arabic'` ويعكس `'latin'` التحويل. يحدّد الحرف القوي السابق علامات ترقيم الجملة، وتحدّد الأرقام العربية الهندية فواصل الأعداد وعلامة النسبة المئوية. القيمة الافتراضية لـ`quotes` هي `'keep'`، وتحوّل `'guillemets'` و`'curly'` و`'straight'` أزواج الاقتباس المتطابقة. القيمة الافتراضية لـ`ellipsis` هي `false` ولـ`spacing` هي `true` حول `،؛؟`. تبقى الروابط والبريد الإلكتروني والشيفرة بين علامات الاقتباس الخلفية والمقاطع اللاتينية كما هي.
+
+بنية `PunctuationIssue` هي `{ code, index, length, found, suggestion }`. قيم `PunctuationIssueCode` هي `'comma' | 'semicolon' | 'question' | 'quote' | 'ellipsis' | 'percent' | 'decimal' | 'spacing'` (تشمل `decimal` فاصل الآلاف). يُقاس الموضع `index` والطول `length` بوحدات UTF-16 في النص الأصلي. الطول صفر يعني الإدراج، والاقتراح الفارغ يعني الحذف. راجع [دليل علامات الترقيم](/ar/guide/punctuation).
+
 ## فروق النص {#text-diff}
 
 فروق نص عادي مقروءة لمراجعات أنظمة إدارة المحتوى وتدقيق الترجمة وتعديلات العقود. تنفّذ `diffText` خوارزمية Myers خطية المساحة فوق رموز آمنة على مستوى العناقيد: تقارن دقة الكلمات الكلمات ومقاطع المسافات ومقاطع الترقيم كرموز منفصلة، وتقارن دقة المحارف العناقيد الممتدة، ولا تقطع أي منهما حرفًا أساسيًا عن تشكيله ولا متتالية إيموجي ZWJ. خيارات التجاهل تطوي مفاتيح المقارنة فقط؛ والرمز الذي يطوى كليًا (تطويل أو علامة تشكيل وحيدة) لا يُحدث تغييرًا أبدًا. تحتفظ مقاطع `equal` و`insert` بنص `after` الأصلي ومقاطع `delete` بنص `before` الأصلي. لا DOM ولا شبكة؛ آمنة مع SSR. راجع [مراجعة التعديلات على النص العربي](/ar/guide/text-diff) للدليل الكامل.

@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 238.66 kB / ≤ 238.91 kB | 79.55 kB / ≤ 79.65 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 179.80 kB / ≤ 180.05 kB | 70.34 kB / ≤ 70.44 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -128,6 +128,8 @@ result against the size and dependency limits below:
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
+| `{ localizePunctuation }` | 1.35 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicPunctuation }` | 1.44 kB / < 3.00 kB | components, directives, collation |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -356,6 +358,7 @@ excluded from `ModuleOptions`.
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useArabicTextFix(source, options?)` | `issues`, `fixed`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic text cleanup](#arabic-text-cleanup) for a writable text ref before applying edits. Options accept an object, ref, or getter; SSR-safe. |
+| `useArabicPunctuation(text, options?)` | `fixed`, `issues`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic punctuation](#arabic-punctuation) and apply it to a writable text ref. Accepts options as an object, ref or getter; SSR-safe. |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
@@ -1020,6 +1023,22 @@ fixArabicText('می\u200Cروم', { locale: 'fa-IR' }) // 'می\u200Cروم'
 Cleanup keeps one medial tatweel between Arabic letters (combining marks do not break the pair) and removes stray tatweels at boundaries. ASCII spaces and nonbreaking spaces collapse to one ASCII space, even for a lone NBSP; use `spaces: false` to keep them. `letters` maps `ۀ` (U+06C0) to `ه` except in `fa` and `ur`. `lookalikes` corrects a single mapped Latin or Cyrillic letter at either edge of an Arabic word, or a whole run of mapped letters inside it; words like `hello` and `Python` are never partially rewritten.
 
 Issue ranges are sorted, non-overlapping `[start, end)` offsets in the original UTF-16 string. For a Vue form, `useArabicTextFix` previews the result; `apply()` writes it back. For automatic cleanup, import `vArabicClean` locally in `<script setup>` and use `v-arabic-clean` on blur or `v-arabic-clean.input` while typing. Both use the same options as the helpers. See the [rules and Vue examples](./site/guide/text-fix.md) ([العربية](./site/ar/guide/text-fix.md)).
+
+### Arabic punctuation
+
+Use `localizePunctuation` on plain text pasted from chat or a CMS. It follows the preceding strong letter, so English commas stay put. It skips links, email addresses, backtick code spans, times and Western decimals.
+
+```ts
+import { findPunctuationIssues, localizePunctuation } from 'vue-rtl-kit'
+
+localizePunctuation('مرحبا ,كيف حالك?') // 'مرحبا، كيف حالك؟'
+localizePunctuation('قال "الخصم ١,٢٣٤.٥%..."', { quotes: 'guillemets', ellipsis: true }) // 'قال «الخصم ١٬٢٣٤٫٥٪…»'
+findPunctuationIssues('هل وصلت?') // [{ code: 'question', index: 7, length: 1, found: '?', suggestion: '؟' }]
+```
+
+Defaults: `{ to: 'arabic', quotes: 'keep', ellipsis: false, spacing: true }`. Use `to: 'latin'` to reverse sentence and numeric punctuation without changing digits. Quote styles `'guillemets'`, `'curly'` and `'straight'` affect matched pairs only. Edits use original UTF-16 offsets. In Vue, `useArabicPunctuation` previews the same edits before `apply()` writes them back.
+
+**علامات الترقيم العربية:** صحّح ترقيم النص المنسوخ وفواصل الأعداد وعلامات الاقتباس دون تغيير الروابط والعبارات الإنجليزية. عاين التعديلات قبل حفظها في Vue. [الدليل بالعربية](./site/ar/guide/punctuation.md) · [English guide](./site/guide/punctuation.md)
 
 ### Text diffs
 
