@@ -804,6 +804,72 @@ interface UseReadingTimeReturn {
 }
 ```
 
+## Keywords {#keywords}
+
+Tokenisation, stopword lists, light stemming and keyword extraction for Arabic (and mixed Arabic / Latin) content. The standalone helpers do not import Vue, touch no DOM, and use no network; they import only `foldSearchText` and `stripBidiControls`. This is a light stemmer and frequency ranker, not a morphological analyser. See [Keywords](/guide/keywords) for the tokenisation rules, the affix table, scoring, bigrams, and Vue examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `tokenizeArabic` | `(text: string \| null \| undefined, options?: TokenizeArabicOptions) => ArabicToken[]` | Return `{ text, folded, start, end }` word tokens whose `start` / `end` are UTF-16 offsets into the **original** input. Uses `Intl.Segmenter` word granularity with a script-run regex fallback; strips bidi controls and tatweel (`U+0640`) from `text` while keeping harakat; `folded` is `foldSearchText(text)`. The Arabic comma (`،`), semicolon (`؛`) and question mark (`؟`) separate words even without spaces. Drops digit-only tokens unless `keepNumbers`, Latin words unless `includeLatin`, and tokens shorter than `minLength` folded characters. Returns `[]` for empty or non-string input; never throws. |
+| `lightStem` | `(word: string \| null \| undefined, options?: LightStemOptions) => string` | Light stem on the folded form: strips at most one prefix (`ال`, `وال`, `بال`, `كال`, `فال`, `لل`, `و`) and up to two suffixes (`ه`, `هم`, `هن`, `كم`, `نا`, `ي`, `ان`, `ين`, `ون`, `ات`, ta marbuta, `ية`) from one frozen code-point table, never leaving fewer than three letters. Latin words are returned lowercased; `level: 'none'` only folds. A heuristic, not a root extractor. |
+| `stopwordsFor` | `(locale: string) => ReadonlySet<string>` | A frozen, immutable stopword set (`add` / `delete` / `clear` throw). `'ar'` and any `ar-*` tag yield at least 120 folded particles, pronouns, prepositions, conjunctions and question words; `'en'` a folded English list; any other locale an empty set. Sets are cached, so `stopwordsFor('ar-EG') === stopwordsFor('ar')`. |
+| `extractKeywords` | `(text: string \| null \| undefined, options?: ExtractKeywordsOptions) => Keyword[]` | Ranked `{ term, stem, count, score, positions }` keywords. Removes stopwords, groups survivors by light stem (so `المعلم`, `المعلمون` and `المعلمين` share one entry) and reports the most frequent surface `term`. `score = count * (1 + 1 / (1 + firstTokenIndex))` rounded to four decimals; results sort by score descending, then first position, then a locale-aware term comparison. `ngrams: 2` extracts only bigrams of adjacent non-stopword tokens in the same sentence. Returns `[]` for empty or stopword-only input. |
+| `useKeywords` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<ExtractKeywordsOptions \| undefined>) => UseKeywordsReturn` | Return read-only computed `{ tokens, keywords }` following the source and options (value, ref or getter). Holds only computed refs, so it is SSR-safe. Not auto-imported in Nuxt. |
+
+```ts
+interface ArabicToken {
+  text: string
+  folded: string
+  start: number
+  end: number
+}
+
+interface TokenizeArabicOptions {
+  keepNumbers?: boolean   // default false
+  minLength?: number      // default 2 (folded characters)
+  includeLatin?: boolean  // default true
+}
+
+type StemLevel = 'none' | 'light'
+
+interface LightStemOptions {
+  level?: StemLevel       // default 'light'
+}
+
+interface Keyword {
+  term: string
+  stem: string
+  count: number
+  score: number
+  positions: number[]
+}
+
+interface ExtractKeywordsOptions {
+  limit?: number              // default 10
+  minCount?: number           // default 1
+  locale?: string             // default 'ar'
+  stopwords?: Iterable<string>
+  ngrams?: 1 | 2              // default 1
+}
+
+interface UseKeywordsReturn {
+  tokens: ComputedRef<ArabicToken[]>
+  keywords: ComputedRef<Keyword[]>
+}
+```
+
+```ts
+import { extractKeywords, lightStem, stopwordsFor, tokenizeArabic } from 'vue-rtl-kit'
+
+tokenizeArabic('الْكِتَابُ، كِتَابٌ').length // 2
+lightStem('وَالْمُعَلِّمُونَ') // 'معلم'
+lightStem('الْمُعَلِّمِينَ') // 'معلم'
+lightStem('Hello') // 'hello'
+stopwordsFor('ar').has('في') // true
+extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // 'الكتاب'
+extractKeywords('الكتاب الجميل كتاب جميل', { ngrams: 2 })[0].stem // 'كتاب جميل'
+```
+
 ## Slugs {#slugify}
 
 URL slugs that keep Arabic letters. `slugify` is pure and Vue-free: it applies NFKC, removes tashkeel (its Arabic presentation forms such as `U+FC5E` included), tatweel (`U+0640`), bidi controls and zero-width characters (ZWNJ and ZWJ separate words), folds `آ`, `أ`, `إ` and `ٱ` to `ا` and `ى` to `ي`, keeps `ة`, and turns whitespace, Arabic and Latin punctuation, emoji and other scripts into one separator. The result holds only the allowed letters and digits and the sanitised separator, and `slugify(slugify(x))` equals `slugify(x)`. See [Slugs for Arabic titles](/guide/slugify) for every rule and the `ascii` tables.

@@ -45,6 +45,8 @@ const CASES = [
   { spec: 'truncateText', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'readingTime', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useReadingTime', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'extractKeywords', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useKeywords', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'justifyLine', maxGzip: 1.5 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useKashidaJustify', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'slugify', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },

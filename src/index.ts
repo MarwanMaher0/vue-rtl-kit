@@ -86,6 +86,8 @@ export { usePluralize } from './composables/usePluralize'
 export type { UsePluralizeReturn } from './composables/usePluralize'
 export { useReadingTime } from './composables/useReadingTime'
 export type { UseReadingTimeReturn } from './composables/useReadingTime'
+export { useKeywords } from './composables/useKeywords'
+export type { UseKeywordsReturn } from './composables/useKeywords'
 export { useSmsCounter } from './composables/useSmsCounter'
 export type { UseSmsCounterOptions, UseSmsCounterReturn } from './composables/useSmsCounter'
 
@@ -276,6 +278,20 @@ export { findPunctuationIssues, localizePunctuation } from './punctuation'
 export type { PunctuationIssue, PunctuationIssueCode, PunctuationOptions } from './punctuation'
 export { useArabicPunctuation } from './composables/useArabicPunctuation'
 export type { UseArabicPunctuationReturn } from './composables/useArabicPunctuation'
+export {
+  extractKeywords,
+  lightStem,
+  stopwordsFor,
+  tokenizeArabic,
+} from './keywords'
+export type {
+  ArabicToken,
+  ExtractKeywordsOptions,
+  Keyword,
+  LightStemOptions,
+  StemLevel,
+  TokenizeArabicOptions,
+} from './keywords'
 
 export { findTextIssues, fixArabicText } from './textfix'
 export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
