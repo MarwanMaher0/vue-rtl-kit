@@ -40,6 +40,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLayoutFix` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<GuessLayoutMistakeOptions \| undefined>) => UseLayoutFixReturn` | تلميح [تخطيط لوحة المفاتيح](#layout) تفاعلي لمربع بحث استلم نصًا مكتوبًا بتخطيط خاطئ: مرجعان من نوع computed هما `mistaken` و`suggestion` مع `apply()`؛ وآمن مع SSR. |
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | تتابع كائن `File` من حقل اختيار ملف أو منطقة إفلات، أو اسمًا نصيًا، بمراجع [أسماء الملفات](#filenames) للقراءة فقط `name` و`safeName` و`display` و`risk` و`info`؛ آمنة مع SSR. |
+| `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | تربط [رسائل التحقق](#validation) باللغة وتسميات الحقول التفاعلية، وهي آمنة مع SSR. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
@@ -1440,6 +1441,26 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 | القيم الصفرية والسالبة | يُكتب الصفر بالبايت (`0 bytes`، `٠ بايت`، `0 B`) ولا يحمل إشارة أبدًا، حتى `-0`. وتحتفظ القيمة السالبة بعلامة السالب الخاصة باللغة مع محرف الاتجاه المصاحب لها، في بداية الرقم. |
 | bigint | يُحجم بحساب bigint، فتبقى القيمة الدقيقة فوق `Number.MAX_SAFE_INTEGER`؛ ولا تُحوَّل إلى عدد إلا القيمة المحجمة. |
 | المدخلات غير الصالحة | عدد بايتات ليس `number` منتهيًا ولا `bigint`، أو قيمة غير معروفة لـ `standard` أو `unitDisplay`، أو `maximumFractionDigits` ليس عددًا صحيحًا بين 0 و20، أو `locale` ليس سلسلة نصية: `TypeError` في التطوير و`''` في الإنتاج. أما وسم اللغة غير السليم فيعود إلى رمز اللغة فيه ثم إلى `'en'`. |
+
+## رسائل التحقق من صحة النماذج {#validation}
+
+تعرض `validationMessage(code: ValidationCode, params?: ValidationParams, options?: ValidationMessageOptions): string` سبب فشل القاعدة كنص. يربط الجدولان المجمّدان `ENGLISH_MESSAGES` و`ARABIC_MESSAGES` كل رمز بقالب رسالته. لا تحتاج إلى استيراد Vue أو أي مكتبة تحقق. راجع [رسائل التحقق](/ar/guide/validation).
+
+| الرمز | المعاملات |
+| --- | --- |
+| `required` و`email` و`url` و`pattern` و`integer` و`mismatch` | لا شيء |
+| `minLength` و`minItems` و`min` | `{ min: number }` |
+| `maxLength` و`maxItems` و`max` | `{ max: number }` |
+| `exactLength` | `{ length: number }` |
+| `between` | `{ min: number, max: number }` |
+| `oneOf` | `{ values: readonly (string \| number)[] }`، قائمة غير فارغة |
+| `fileTooLarge` | `{ maxBytes: number }` أو `{ max: number }` بالبايت |
+
+الخيارات هي `locale` (الافتراضي `'en'`) و`numberingSystem` و`field`. تستخدم اللغات العربية نصًا عربيًا وست صيغ للعدد وأرقامًا عربية هندية افتراضيًا، وتستخدم بقية اللغات نصًا إنجليزيًا وأرقامًا غربية. وللامتداد `-u-nu-` الأولوية. تُحذف محارف التحكم بالاتجاه من اسم الحقل والخيارات ثم يُعزل كل منها على حدة. يُرمى `RangeError` للرمز المجهول أو لعدد حروف أو عناصر سالب أو كسري، و`TypeError` للمعامل المفقود أو العدد غير المنتهي. يجوز أن تكون الحدود العددية سالبة.
+
+- تُعيد `createZodErrorMap(options?: ValidationAdapterOptions)` دالة بتوقيع `(issue: ZodIssueLike, ctx: { defaultError: string }) => { message: string }`. تستخدم مسارات مفصولة بنقاط لتحديد التسميات وتعود إلى `ctx.defaultError` للأخطاء غير المدعومة.
+- تُعيد `generateVeeMessage(options?: ValidationAdapterOptions)` دالة بتوقيع `(context: VeeMessageContext) => string`. تقرأ `field` و`rule` بمعاملات مرتبة أو مسمّاة. تقبل الدالتان `{ locale?, labels? }` حيث تربط `labels` مفاتيح الحقول بتسمياتها.
+- تقبل `useValidationMessages({ locale?, labels? })` قيمًا أو مراجع أو دوال قراءة وتعيد `t(code, params?, field?)` و`errorMap` و`generateMessage`. تقرأ الدوال الثلاث الخيارات عند كل استدعاء، وهي آمنة مع SSR.
 
 ## أسماء الملفات {#filenames}
 

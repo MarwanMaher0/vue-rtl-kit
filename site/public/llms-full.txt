@@ -863,6 +863,28 @@ Sources:
 - [أسماء ملفات آمنة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/filenames)
 - [File names API](https://marwanmaher0.github.io/vue-rtl-kit/api#filenames)
 
+## Validation messages: validationMessage, createZodErrorMap, generateVeeMessage and useValidationMessages
+
+`validationMessage(code, params, { locale = 'en', field?, numberingSystem? })` renders plain text, not HTML. It uses the frozen `ARABIC_MESSAGES` for ar locales (including ar-MA) and `ENGLISH_MESSAGES` otherwise. Counts use all six Arabic plural categories through pickForm, numbers follow pageLabel digit defaults and file limits use formatFileSize. Field labels and individual oneOf choices have incoming bidi controls removed and are isolated independently.
+
+- No parameters: required, email, url, pattern, integer, mismatch.
+- Use `{ min }` for minLength, minItems and min; `{ max }` for maxLength, maxItems and max; `{ length }` for exactLength; `{ min, max }` for between; `{ values }` for oneOf; `{ maxBytes }` for fileTooLarge. Unknown codes throw RangeError. Missing or non-finite parameters throw TypeError.
+- `createZodErrorMap({ locale, labels })` maps Zod 3 too_small, too_big, invalid_string, invalid_type (undefined), invalid_enum_value and custom issues. Use dotted paths in labels. Unrecognized issues use ctx.defaultError. `generateVeeMessage({ locale, labels })` handles required, min, max, email, url, regex, confirmed and numeric. Neither library is imported.
+- `useValidationMessages({ locale, labels })` takes values, refs or getters and returns `t(code, params, field)`, `errorMap` and `generateMessage`. It is safe on the server.
+
+```ts
+validationMessage('minLength', { min: 2 }, { locale: 'ar' }) // 'الحد الأدنى حرفان'
+validationMessage('minItems', { min: 11 }, { locale: 'ar' }) // 'الحد الأدنى ١١ عنصرًا'
+```
+
+تعرض `validationMessage` رسائل التحقق بالعربية والإنجليزية. تختار صيغة العدد من ست صيغ للحروف والعناصر وتنسّق حجم الملف وتعزل اسم الحقل وكل خيار على حدة. تعيد `useValidationMessages` الدوال `t` و`errorMap` و`generateMessage`، وتقرأ اللغة والتسميات عند كل استدعاء حتى على الخادم.
+
+Sources:
+- [Validation messages](https://marwanmaher0.github.io/vue-rtl-kit/guide/validation)
+- [رسائل التحقق من صحة النماذج](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/validation)
+- [Validation API](https://marwanmaher0.github.io/vue-rtl-kit/api#validation)
+- [واجهة رسائل التحقق](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#validation)
+
 ## CSV import from Arabic spreadsheets: decodeCsvBytes, parseArabicCsv, matchHeaders, toNumber, and useCsvImport
 
 An import screen that calls `file.text()` and splits on commas fails on the files Arabic users have: Arabic Excel saves "CSV (Comma delimited)" in Windows-1256, the separator is a semicolon, a tab, or the Arabic comma, headers carry tashkeel, tatweel, alef variants and bidi marks, and amounts are written `١٬٢٥٠٫٥٠`. `decodeCsvBytes(bytes, options?)`, `parseArabicCsv(text, options?)`, `matchHeaders(headers, schema)`, and `toNumber(cell)` in `src/csvimport.ts` are pure, Vue-free helpers (no DOM access, no network, no dependency), and the composable `useCsvImport(schema, options?)` in `src/composables/useCsvImport.ts` runs them over a `File` or `Blob`. None of them throws on bad input.
