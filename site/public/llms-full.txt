@@ -1116,6 +1116,22 @@ Sources:
 - [Pagination API](https://marwanmaher0.github.io/vue-rtl-kit/api#pagination)
 - [مرجع التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#pagination)
 
+## RTL star ratings: RatingStars and useRating
+
+Import `RatingStars` locally from `vue-rtl-kit`; it is not registered globally. Bind a number with `<RatingStars v-model="score" :step="0.5" label="Product rating" />`. Defaults are `max=5`, `step=1`, and `readonly=false`. The `#star="{ index, fill }"` slot replaces star content. Keep the stars in logical order: `dir` on the inline-flex row places index 0 on the right in RTL. The component and composable inherit direction and locale from the nearest `RtlProvider` or `createRtl()` context, falling back to LTR and English. Setting `dir="rtl"` alone does not select Arabic.
+
+`useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` requires a writable `Ref<number>` for `value`. A change updates the ref and calls `onChange(value)` if supplied. `max`, `step`, `readonly`, `dir`, and `label` accept plain values, refs, or getters. `hover` is a `Ref<number | null>`; `preview` computes the hovered or committed rating. Bind computed `rootProps` to the row for direction, tabindex, ARIA and handlers. Bind `starProps(index)` to the filled layer over each empty star for `aria-hidden`, `data-fill`, and `style`.
+
+`ratingFromPointer(clientX, { left, width, right? }, { max=5, step=1, dir='ltr' }={})` rounds up from the logical start to the containing step. The exact start, invalid geometry and NaN yield zero. Use a positive step (1 or 0.5), capped at max. `ratingKeyboard(key, { value, max=5, step=1, dir='ltr', min=0 })` increases on Up or the forward arrow (Left in RTL, Right in LTR), decreases on the opposite arrows, and jumps to min/max on Home/End. Latin, Arabic-Indic and Persian digits select a value; out-of-range digits and unhandled keys return null.
+
+`starFill(index, value)` returns 0, 0.5 or 1 for a zero-based index. `starFillStyle(index, value, dir='ltr')` returns `{ clipPath }` using CSS inset() to reveal the correct half. `formatRatingText(3.5, 5)` gives `3.5 of 5`; `formatRatingText(3.5, 5, 'ar')` gives `٣٫٥ من ٥ نجوم`. Arabic noun forms follow the maximum. Arabic defaults to Arabic-Indic digits; `ar-u-nu-latn` requests Latin digits. `ratingAria({ value, max=5, label?, readonly=false, locale='en' })` returns role `slider` (`img` when read-only), `aria-label`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`, and `aria-readonly`.
+
+Sources:
+- [RTL star ratings](https://marwanmaher0.github.io/vue-rtl-kit/guide/rating)
+- [التقييم بالنجوم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/rating)
+- [Rating API](https://marwanmaher0.github.io/vue-rtl-kit/api#rating)
+- [مرجع التقييم بالنجوم](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#rating)
+
 ## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
 
 Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.

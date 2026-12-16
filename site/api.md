@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
+| `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | Bind a writable number ref to a custom [star rating](#rating) with hover preview and RTL-aware controls. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -62,6 +63,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
+| `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | Locally imported [star rating](#rating) with whole or half stars and a scoped `#star` slot. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -192,6 +194,40 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Star ratings {#rating}
+
+Import the helpers, `useRating`, and `RatingStars` from `vue-rtl-kit`. See the [star rating guide](/guide/rating) for component and custom-markup examples.
+
+### Rating helpers
+
+| Helper | Call | Result |
+| --- | --- | --- |
+| `ratingFromPointer` | `ratingFromPointer(clientX, { left, width, right? }, { max = 5, step = 1, dir = 'ltr' } = {})` | Rating from the row's bounding rectangle, measured from the left in LTR or the right in RTL. Rounds up to the containing step. The exact start, invalid geometry, or `NaN` gives `0`. |
+| `ratingKeyboard` | `ratingKeyboard(key, { value, max = 5, step = 1, dir = 'ltr', min = 0 })` | Next value or `null` for an unhandled key or out-of-range digit. Up increases and Down decreases. Right increases in LTR, Left in RTL; the opposite arrow decreases. Home/End select `min`/`max`. Latin, Arabic-Indic and Persian digits select a value directly. |
+| `starFill` | `starFill(index, value)` | `0 \| 0.5 \| 1` for a zero-based star. For example, `starFill(3, 3.5)` returns `0.5`. |
+| `starFillStyle` | `starFillStyle(index, value, dir = 'ltr')` | `{ clipPath: string }` using CSS `inset()` to reveal the filled portion from the logical start. |
+| `formatRatingText` | `formatRatingText(value, max, locale = 'en')` | Localized value text such as `3.5 of 5` or `٣٫٥ من ٥ نجوم`. The Arabic noun form agrees with `max`. Arabic defaults to Arabic-Indic digits; use `ar-u-nu-latn` for Latin digits. |
+| `ratingAria` | `ratingAria({ value, max = 5, label?, readonly = false, locale = 'en' })` | `role` (`slider` or `img` when read-only), `aria-label`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`, and `aria-readonly`. |
+
+`step` is a positive number capped at `max`. Use `1` for whole stars or `0.5` for half stars. Pass the pointer's `clientX` and the **entire row's** `getBoundingClientRect()`, not the individual star's bounds.
+
+### `useRating`
+
+Pass `value: Ref<number>` (writable). On a changed selection, the composable updates the ref and calls the optional `onChange(value: number)` callback. The optional `max` (default `5`), `step` (`1`), `readonly` (`false`), `dir` (`'ltr'` or `'rtl'`), and `label` (string) each accept a plain value, ref, or getter.
+
+Both the composable and component inherit direction and locale from the nearest `RtlProvider` or `createRtl()` scope, falling back to `'ltr'` and `'en'`. An explicit `dir` overrides direction only, not locale.
+
+| Returned member | Usage |
+| --- | --- |
+| `hover` | `Ref<number \| null>` holding the pointer rating or `null` when not hovering. |
+| `preview` | `ComputedRef<number>` showing the hovered rating, otherwise the committed value. |
+| `rootProps` | Computed props for `v-bind="rootProps"` on the row: `dir`, `tabindex`, role, ARIA attributes, and event handlers. |
+| `starProps(index)` | Bind to the filled layer of a zero-based star for `aria-hidden`, `data-fill`, and `style`. |
+
+### `RatingStars`
+
+Local import only. Bind a numeric `v-model` (`modelValue` and `update:modelValue`). Optional props are `max`, `step`, `readonly`, `dir`, and `label`, with the same defaults as `useRating`. The `#star="{ index, fill }"` slot replaces the star content. `index` starts at `0` and `fill` is the result of `starFill`. The `inline-flex` row uses `dir` to position stars without reversing the list.
 
 ## Typeahead {#typeahead}
 

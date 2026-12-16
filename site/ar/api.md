@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
+| `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | تربط مرجعًا عدديًا قابلًا للكتابة بأداة [تقييم بالنجوم](#rating) تراعي الاتجاه وتعرض معاينة عند تمرير المؤشر. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -62,6 +63,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
+| `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | مكوّن [تقييم بالنجوم](#rating) يُستورد محليًا ويدعم أنصاف النجوم ومنفذ `#star` ذا النطاق. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -192,6 +194,40 @@ export interface RovingFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## التقييم بالنجوم {#rating}
+
+استورد الدوال المساعدة و`useRating` و`RatingStars` من `vue-rtl-kit`. راجع [دليل التقييم بالنجوم](/ar/guide/rating) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال التقييم المساعدة
+
+| الدالة | الاستدعاء | النتيجة |
+| --- | --- | --- |
+| `ratingFromPointer` | `ratingFromPointer(clientX, { left, width, right? }, { max = 5, step = 1, dir = 'ltr' } = {})` | تحسب التقييم من حدود الصف بدءًا من اليسار في LTR أو اليمين في RTL. تقرّب القيمة إلى أعلى حتى نهاية الخطوة التي يقع فيها المؤشر. تعيد `0` عند حافة البداية تمامًا أو إذا كانت الأبعاد غير صالحة أو كانت القيمة `NaN`. |
+| `ratingKeyboard` | `ratingKeyboard(key, { value, max = 5, step = 1, dir = 'ltr', min = 0 })` | القيمة التالية أو `null` لمفتاح غير مدعوم أو رقم خارج النطاق. يزيد السهم لأعلى القيمة وينقصها السهم لأسفل. يزيدها السهم الأيمن في LTR والأيسر في RTL، وينقصها السهم المعاكس. يختار Home الحد `min` وEnd الحد `max`. تختار الأرقام اللاتينية والعربية الهندية والفارسية القيمة مباشرةً. |
+| `starFill` | `starFill(index, value)` | `0 \| 0.5 \| 1` لنجمة يبدأ فهرسها من الصفر. مثلًا تعيد `starFill(3, 3.5)` القيمة `0.5`. |
+| `starFillStyle` | `starFillStyle(index, value, dir = 'ltr')` | كائن `{ clipPath: string }` يستخدم `inset()` في CSS لإظهار الجزء الممتلئ من جهة البداية بحسب الاتجاه. |
+| `formatRatingText` | `formatRatingText(value, max, locale = 'en')` | نص موطّن مثل `3.5 of 5` أو `٣٫٥ من ٥ نجوم`. تتبع صيغة كلمة «نجمة» الحد الأقصى `max`. تستخدم العربية الأرقام العربية الهندية افتراضيًا؛ استخدم `ar-u-nu-latn` للأرقام اللاتينية. |
+| `ratingAria` | `ratingAria({ value, max = 5, label?, readonly = false, locale = 'en' })` | الدور `role` بقيمة `slider` أو `img` عند القراءة فقط، والسمات `aria-label` و`aria-valuemin` و`aria-valuemax` و`aria-valuenow` و`aria-valuetext` و`aria-readonly`. |
+
+قيمة `step` عدد موجب لا يتجاوز `max`. استخدم `1` للنجوم الكاملة أو `0.5` لأنصاف النجوم. مرّر إحداثي المؤشر `clientX` ونتيجة `getBoundingClientRect()` **للصف بأكمله** لا لنجمة واحدة.
+
+### `useRating`
+
+مرّر `value: Ref<number>` قابلًا للكتابة. عند تغيّر الاختيار، تحدّث الدالة التركيبية المرجع وتستدعي `onChange(value: number)` إن مرّرتها. تقبل الخيارات `max` (افتراضيًا `5`) و`step` (`1`) و`readonly` (`false`) و`dir` (`'ltr'` أو `'rtl'`) و`label` (نص) قيمة عادية أو مرجعًا أو دالة جالبة لكل منها.
+
+يرث المكوّن والدالة التركيبية الاتجاه واللغة من أقرب نطاق `RtlProvider` أو `createRtl()`، ويستخدمان `'ltr'` و`'en'` عند غيابه. يغيّر `dir` الصريح الاتجاه فقط، لا اللغة.
+
+| العضو المُعاد | الاستخدام |
+| --- | --- |
+| `hover` | مرجع `Ref<number \| null>` يحمل التقييم تحت المؤشر أو `null` عند غياب المؤشر. |
+| `preview` | قيمة محسوبة `ComputedRef<number>` تعرض التقييم تحت المؤشر أو القيمة المعتمدة عند غيابه. |
+| `rootProps` | خصائص محسوبة تُربط بالصف عبر `v-bind="rootProps"` وتشمل `dir` و`tabindex` والدور وسمات ARIA ومعالجات الأحداث. |
+| `starProps(index)` | اربط الناتج بطبقة التعبئة للنجمة للحصول على `aria-hidden` و`data-fill` و`style`. يبدأ الفهرس من الصفر. |
+
+### `RatingStars`
+
+يُستورد محليًا فقط. اربط `v-model` بقيمة عددية (`modelValue` و`update:modelValue`). الخصائص الاختيارية هي `max` و`step` و`readonly` و`dir` و`label`، وقيمها الافتراضية مثل نظيراتها في `useRating`. يستبدل المنفذ `#star="{ index, fill }"` محتوى النجمة. يبدأ `index` من `0` وتساوي `fill` نتيجة `starFill`. يحدّد `dir` مواضع النجوم في صفّ `inline-flex` دون عكس القائمة.
 
 ## البحث بالكتابة {#typeahead}
 
