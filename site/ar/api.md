@@ -41,6 +41,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | تفقيط تفاعلي للأرقام والمبالغ عبر [تفقيط الأرقام والمبالغ](#arabic-words)؛ تعيد `''` عند فراغ المدخل أو عدم صلاحيته، وهي آمنة مع SSR. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | تتابع كائن `File` من حقل اختيار ملف أو منطقة إفلات، أو اسمًا نصيًا، بمراجع [أسماء الملفات](#filenames) للقراءة فقط `name` و`safeName` و`display` و`risk` و`info`؛ آمنة مع SSR. |
 | `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | تربط [رسائل التحقق](#validation) باللغة وتسميات الحقول التفاعلية، وهي آمنة مع SSR. |
+| `useMoney` | `(currency: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<FormatMoneyOptions \| undefined>) => UseMoneyReturn` | تربط `format` و`parse` و`info` من [المبالغ](#money) بعملة وبلغة سياق الاتجاه ونظام أرقامه، وهي آمنة مع SSR. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | ربط مرجع `v-model` رقمي بحقل [إدخال أرقام موطّن](#number-input) مع تجميع الآلاف، وحفظ المؤشر، وتنظيف اللصق، والحصر عند `blur`، وعزل الاتجاه؛ آمنة مع SSR. |
@@ -1539,6 +1540,24 @@ formatFileSize(0, { locale: 'ar-EG', numberingSystem: 'arab' }) // '٠ بايت'
 - تُعيد `createZodErrorMap(options?: ValidationAdapterOptions)` دالة بتوقيع `(issue: ZodIssueLike, ctx: { defaultError: string }) => { message: string }`. تستخدم مسارات مفصولة بنقاط لتحديد التسميات وتعود إلى `ctx.defaultError` للأخطاء غير المدعومة.
 - تُعيد `generateVeeMessage(options?: ValidationAdapterOptions)` دالة بتوقيع `(context: VeeMessageContext) => string`. تقرأ `field` و`rule` بمعاملات مرتبة أو مسمّاة. تقبل الدالتان `{ locale?, labels? }` حيث تربط `labels` مفاتيح الحقول بتسمياتها.
 - تقبل `useValidationMessages({ locale?, labels? })` قيمًا أو مراجع أو دوال قراءة وتعيد `t(code, params?, field?)` و`errorMap` و`generateMessage`. تقرأ الدوال الثلاث الخيارات عند كل استدعاء، وهي آمنة مع SSR.
+
+## المبالغ {#money}
+
+معلومات العملات ودوالها في `src/money.ts` دون Vue، ولا ترمي أي دالة منها خطأ. راجع [المبالغ بالعملات العربية](/ar/guide/money).
+
+| التصدير | التوقيع | ملاحظات |
+| --- | --- | --- |
+| `ARAB_CURRENCIES` | `Readonly<Record<string, CurrencyInfo>>` | جدول مجمّد للعملات SAR وAED وEGP وKWD وBHD وOMR وQAR وJOD وIQD وLBP وMAD وDZD وTND وLYD وSDG وYER وSYP وMRU وUSD وEUR. |
+| `currencyInfo` | `(code: string) => CurrencyInfo \| null` | بحث لا يميّز حالة الأحرف. |
+| `splitMoney` | `(amount: number \| string, code: string) => SplitMoney \| null` | `{ negative, units, subunits }` بأعداد صحيحة من أصغر وحدة، مع تقريب النصف بعيدًا عن الصفر. |
+| `roundCash` | `(amount: number \| string, code: string) => number \| null` | تقريب إلى `cashStep` مع تقريب النصف بعيدًا عن الصفر. |
+| `formatMoney` | `(amount: number \| string, code: string, options?: FormatMoneyOptions) => string` | تعيد `''` للمبلغ غير الصالح. |
+| `parseMoney` | `(text: string, options?: ParseMoneyOptions) => ParsedMoney \| null` | `{ amount, currency, minor, ambiguous }`، و`minor` من النوع `bigint`. |
+
+- `CurrencyInfo`: `{ code, digits, symbolAr, name, subunit, subunitPerUnit, cashStep }`. و`name` و`subunit` من النوع `MoneyNameForms` `{ one, two, few, many }`: المفرد والمثنى والجمع (3–10) والمفرد المنصوب (11–99). تحدد آخر خانتين من العدد الصيغة، وتأخذ المئات المفرد.
+- `FormatMoneyOptions`: `locale` (الافتراضي `'ar'`) و`style` (`'symbol'` أو `'code'` أو `'name'` أو `'words'`، والافتراضي `'symbol'`) و`numerals` (`'auto'` أو `'latn'` أو `'arab'`، والافتراضي `'auto'`) و`cash` (الافتراضي `false`). يستخدم `symbol` و`code` الدالة `Intl.NumberFormat` بخانات الجدول. وتُنسَّق العملات المجهولة بخانتين ويعود `name` و`words` فيها إلى `code`.
+- `ParseMoneyOptions`: `currency` (تُفترض حين لا يذكر النص عملة أو يذكر اسمًا مشتركًا) و`locale` (الافتراضي `'ar'`، ويحدد معنى `.` أو `,` المنفردة قبل ثلاث خانات). تكون `ambiguous` مساوية `true` حين يخفي اسم مشترك كالريال أو الدينار أو الجنيه أو الليرة أو الدرهم، أو علامة ﷼، البلد؛ ويفضّل التخمين `currency` ثم منطقة اللغة.
+- تعيد `useMoney(currency, options?)` الكائن `{ format(amount, options?), parse(text, options?), info, locale }`، و`info` و`locale` قيم computed. تأتي اللغة من `options.locale` أو أقرب `<RtlProvider>` أو `createRtl()` أو `'ar'`، ويُطبَّق نظام الأرقام `latn` أو `arab` المضبوط حين لا تحدد `numerals`. آمنة مع SSR.
 
 ## أسماء الملفات {#filenames}
 

@@ -41,6 +41,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useArabicWords` | `(value: MaybeRefOrGetter<ArabicWordsInput>, options?: MaybeRefOrGetter<UseArabicWordsOptions \| undefined>) => ComputedRef<string>` | Reactively spell a number or monetary amount in [Arabic words (tafqit)](#arabic-words); returns `''` on empty or invalid input; SSR-safe. |
 | `useFileName` | `(source: MaybeRefOrGetter<FileNameSource>, options?: MaybeRefOrGetter<SanitizeFilenameOptions \| undefined>) => UseFileNameReturn` | Follow a `File` from a file input or drop zone, or a name, with read-only [file name](#filenames) refs `name`, `safeName`, `display`, `risk` and `info`; SSR-safe. |
 | `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | Bind [validation messages](#validation) to reactive locale and field labels; SSR-safe. |
+| `useMoney` | `(currency: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<FormatMoneyOptions \| undefined>) => UseMoneyReturn` | Bind [money](#money) `format`, `parse` and `info` to a currency and to the direction context's locale and numbering system; SSR-safe. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useNumberInput` | `(model: NumberInputModel, options?: MaybeRefOrGetter<UseNumberInputOptions \| undefined>) => UseNumberInputReturn` | Bind a numeric `v-model` ref to a [localized number input](#number-input) with live grouping, caret preservation, paste sanitization, `min`/`max` clamping on blur, and LTR isolation; SSR-safe. |
@@ -1539,6 +1540,24 @@ Options: `locale` (default `'en'`), `numberingSystem` and `field`. Arabic tags u
 - `createZodErrorMap(options?: ValidationAdapterOptions)` returns `(issue: ZodIssueLike, ctx: { defaultError: string }) => { message: string }`. Uses dotted paths for labels and falls back to `ctx.defaultError` for unsupported issues.
 - `generateVeeMessage(options?: ValidationAdapterOptions)` returns `(context: VeeMessageContext) => string`. Takes `field` and `rule` with positional or named parameters. Both factories accept `{ locale?, labels? }` where `labels` maps field keys to display text.
 - `useValidationMessages({ locale?, labels? })` accepts values, refs or getters and returns `t(code, params?, field?)`, `errorMap` and `generateMessage`. All three read current options on each call. SSR-safe.
+
+## Money {#money}
+
+Vue-free currency facts and helpers in `src/money.ts`; nothing throws. See [Money in Arab currencies](/guide/money).
+
+| Export | Signature | Notes |
+| --- | --- | --- |
+| `ARAB_CURRENCIES` | `Readonly<Record<string, CurrencyInfo>>` | Frozen table for SAR, AED, EGP, KWD, BHD, OMR, QAR, JOD, IQD, LBP, MAD, DZD, TND, LYD, SDG, YER, SYP, MRU, USD and EUR. |
+| `currencyInfo` | `(code: string) => CurrencyInfo \| null` | Case-insensitive lookup. |
+| `splitMoney` | `(amount: number \| string, code: string) => SplitMoney \| null` | `{ negative, units, subunits }` in integer minor units, half away from zero. |
+| `roundCash` | `(amount: number \| string, code: string) => number \| null` | Rounds to `cashStep`, half away from zero. |
+| `formatMoney` | `(amount: number \| string, code: string, options?: FormatMoneyOptions) => string` | `''` for invalid amounts. |
+| `parseMoney` | `(text: string, options?: ParseMoneyOptions) => ParsedMoney \| null` | `{ amount, currency, minor, ambiguous }`; `minor` is a `bigint`. |
+
+- `CurrencyInfo`: `{ code, digits, symbolAr, name, subunit, subunitPerUnit, cashStep }`. `name` and `subunit` are `MoneyNameForms` `{ one, two, few, many }`: singular, dual, plural (3–10) and accusative singular (11–99). The last two digits of the count select the form; hundreds take the singular.
+- `FormatMoneyOptions`: `locale` (default `'ar'`), `style` (`'symbol'`, `'code'`, `'name'` or `'words'`; default `'symbol'`), `numerals` (`'auto'`, `'latn'` or `'arab'`; default `'auto'`) and `cash` (default `false`). `symbol` and `code` use `Intl.NumberFormat` with the table digits. Unknown codes use 2 digits, and `name` and `words` fall back to `code` for them.
+- `ParseMoneyOptions`: `currency` (assumed when the text names none or only a shared name) and `locale` (default `'ar'`, decides a single `.` or `,` before three digits). `ambiguous` is `true` when a shared riyal, dinar, pound, lira or dirham name or the ﷼ sign hides the country; the guess prefers `currency`, then the locale region.
+- `useMoney(currency, options?)` returns `{ format(amount, options?), parse(text, options?), info, locale }`. `info` and `locale` are computed refs. The locale comes from `options.locale`, the nearest `<RtlProvider>`, `createRtl()` or `'ar'`; a configured `latn` or `arab` numbering system applies when `numerals` is unset. SSR-safe.
 
 ## File names {#filenames}
 

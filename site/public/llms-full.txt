@@ -919,6 +919,30 @@ Sources:
 - [Validation API](https://marwanmaher0.github.io/vue-rtl-kit/api#validation)
 - [واجهة رسائل التحقق](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#validation)
 
+## Money in Arab currencies: ARAB_CURRENCIES, currencyInfo, splitMoney, roundCash, formatMoney, parseMoney and useMoney
+
+`formatCurrency` wraps Intl, which has no Arabic unit names in their number forms, no subunit names and no cash rounding, and uses ISO digits where practice differs. `src/money.ts` imports nothing but types and never throws. `ARAB_CURRENCIES` is a frozen table for SAR, AED, EGP, KWD, BHD, OMR, QAR, JOD, IQD, LBP, MAD, DZD, TND, LYD, SDG, YER, SYP, MRU, USD and EUR with `{ code, digits, symbolAr, name, subunit, subunitPerUnit, cashStep }`. KWD, BHD, OMR, JOD, TND and LYD use 3 digits; IQD and LBP use 0; unknown codes use 2. `currencyInfo(code)` returns the entry or null.
+
+- `splitMoney(amount, code)` returns `{ negative, units, subunits }` from a number or decimal string in integer minor units, rounding half away from zero through the decimal text (1.005 SAR is 1 riyal and 1 halala), or null for NaN, Infinity, malformed text or units above Number.MAX_SAFE_INTEGER.
+- `roundCash(amount, code)` rounds to `cashStep`, the smallest coin or note in use (0.05 SAR, 0.005 KWD, 250 IQD), half away from zero.
+- `formatMoney(amount, code, { locale = 'ar', style = 'symbol', numerals = 'auto', cash = false })`: `symbol` and `code` use Intl with the table digits; `name` writes the amount and the Arabic noun; `words` joins units and subunits with و. The last two digits pick the noun: 1 singular with واحد, 2 dual, 3–10 plural, 11–99 accusative singular, hundreds singular. Negative amounts start with سالب in name and words. Invalid amounts return ''.
+- `parseMoney(text, { currency, locale })` reads symbols, ISO codes, the noun forms, Arabic-Indic and Persian digits, ٫ and ٬ and bidi marks, and returns `{ amount, currency, minor, ambiguous }` (minor is a bigint) or null. A shared riyal, dinar, pound, lira or dirham name sets ambiguous to true and guesses `currency`, then the locale region, then the first table match. A subunit name such as baisa settles it.
+- `useMoney(currency, options)` takes values, refs or getters and returns `format`, `parse`, computed `info` and `locale`, bound to the nearest RtlProvider or createRtl locale and configured latn or arab numbering system. It is SSR-safe.
+
+```ts
+formatMoney(11, 'SAR', { style: 'name', numerals: 'arab' }) // '١١ ريالًا'
+formatMoney(12.5, 'SAR', { style: 'words', numerals: 'arab' }) // '١٢ ريالًا و٥٠ هللةً'
+parseMoney('١١ ريالًا', { currency: 'QAR' }) // { amount: 11, currency: 'QAR', minor: 1100n, ambiguous: false }
+```
+
+تكتب `formatMoney` اسم العملة وجزأها بالعربية في صيغة العدد الصحيحة، وتستخدم خانات الدينار الثلاث والتقريب النقدي. وتقرأ `parseMoney` الأرقام العربية والفاصلتين العربيتين وأسماء العملات، وتنبّه حين يخفي اسم مشترك مثل الريال أو الدينار البلد. وتربط `useMoney` الدوال بعملة وبلغة التطبيق، وهي آمنة على الخادم.
+
+Sources:
+- [Money in Arab currencies](https://marwanmaher0.github.io/vue-rtl-kit/guide/money)
+- [المبالغ بالعملات العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/money)
+- [Money API](https://marwanmaher0.github.io/vue-rtl-kit/api#money)
+- [واجهة المبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#money)
+
 ## CSV import from Arabic spreadsheets: decodeCsvBytes, parseArabicCsv, matchHeaders, toNumber, and useCsvImport
 
 An import screen that calls `file.text()` and splits on commas fails on the files Arabic users have: Arabic Excel saves "CSV (Comma delimited)" in Windows-1256, the separator is a semicolon, a tab, or the Arabic comma, headers carry tashkeel, tatweel, alef variants and bidi marks, and amounts are written `١٬٢٥٠٫٥٠`. `decodeCsvBytes(bytes, options?)`, `parseArabicCsv(text, options?)`, `matchHeaders(headers, schema)`, and `toNumber(cell)` in `src/csvimport.ts` are pure, Vue-free helpers (no DOM access, no network, no dependency), and the composable `useCsvImport(schema, options?)` in `src/composables/useCsvImport.ts` runs them over a `File` or `Blob`. None of them throws on bad input.

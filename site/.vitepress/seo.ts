@@ -208,6 +208,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic and English form validation messages', 'Format form errors with the right Arabic plurals and digits, isolate Latin field labels, and connect Vue forms to Zod and vee-validate without extra dependencies.'],
     ar: ['رسائل التحقق من صحة النماذج بالعربية والإنجليزية', 'اعرض أخطاء الحقول بصيغ الجمع والأرقام المناسبة واعزل أسماء الحقول اللاتينية، واربط نماذج Vue بمكتبتي Zod وvee-validate دون اعتماديات إضافية.'],
   },
+  'guide/money': {
+    en: ['Money in Arab currencies: Arabic names, minor digits and cash rounding', 'Format and parse SAR, KWD, EGP, IQD and 16 more currencies with Arabic unit and subunit names in the right number form, 3-digit dinars, cash rounding and exact minor units with formatMoney, parseMoney and useMoney.'],
+    ar: ['المبالغ بالعملات العربية: الأسماء والخانات العشرية والتقريب النقدي', 'نسّق المبالغ واقرأها بالريال والدينار والجنيه وست عشرة عملة أخرى، بأسماء الوحدات والأجزاء في صيغة العدد الصحيحة وخانات الدينار الثلاث والتقريب النقدي ووحدات صغرى دقيقة عبر formatMoney وparseMoney وuseMoney.'],
+  },
   'guide/filenames': {
     en: ['Safe file names for Arabic uploads and downloads', 'Stop right-to-left override spoofing, keep Arabic letters, avoid Windows reserved names and cut names by UTF-8 bytes with inspectFilename, sanitizeFilename, displayFilename and useFileName.'],
     ar: ['أسماء ملفات آمنة للرفع والتنزيل بالعربية', 'امنع تضليل الامتداد بمحارف تجاوز الاتجاه، واحتفظ بالحروف العربية، وتجنّب أسماء Windows المحجوزة، واقصص الأسماء ببايتات UTF-8 عبر inspectFilename وsanitizeFilename وdisplayFilename وuseFileName.'],
