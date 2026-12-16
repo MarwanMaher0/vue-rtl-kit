@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 258.29 kB / ≤ 258.54 kB | 86.28 kB / ≤ 86.38 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 194.71 kB / ≤ 194.96 kB | 76.17 kB / ≤ 76.27 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -128,6 +128,8 @@ result against the size and dependency limits below:
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
 | `{ directionOfLocale }` | 0.62 kB / ≤ 2.00 kB | `vue` |
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
+| `{ arabicDistance, fuzzyMatch }` | 2.35 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useFuzzyMatch }` | 2.40 kB / < 3.00 kB | components, directives, collation |
 | `{ localizePunctuation }` | 1.35 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicPunctuation }` | 1.44 kB / < 3.00 kB | components, directives, collation |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -379,6 +381,7 @@ excluded from `ModuleOptions`.
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 | `useKeywords(source, options?)` | `UseKeywordsReturn` (`tokens`, `keywords` computed refs) | Reactive [Arabic tokens and ranked keywords](#keywords) for tagging, indexing and summarizing content. Both arguments accept a value, ref or getter; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useFuzzyMatch(items, query, options?)` | `ComputedRef<FuzzyMatchResult<T>[]>` | Reactive [fuzzy ranking](#fuzzy-matching) of a list against a query. Items, query and options accept a value, ref, or getter; holds only a computed ref, so it is SSR-safe. |
 
 ### Components
 
@@ -1329,6 +1332,35 @@ extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // '
 | `extractKeywords(text, options?)` | Ranked `{ term, stem, count, score, positions }` keywords. Removes stopwords, groups survivors by light stem, and reports the most frequent surface `term`. `score = count * (1 + 1 / (1 + firstTokenIndex))` rounded to four decimals; results sort by score descending, then first position, then a locale-aware term comparison. `limit` (default `10`), `minCount` (default `1`), `locale` (default `'ar'`), custom `stopwords`, and `ngrams: 2` for same-sentence bigrams of adjacent non-stopword tokens. |
 
 This is a *light* stemmer and frequency ranker, not a morphological analyser: it never extracts roots, so broken plurals (`كتاب` / `كتب`) are not unified, and it can over-strip a word whose initial `و` or final `ه` is part of the root. See the [keywords guide](./site/guide/keywords.md) ([العربية](./site/ar/guide/keywords.md)) for the affix table, scoring, bigrams, and a Vue example.
+
+### Fuzzy matching
+
+[Search folding](#search-helpers) answers exact folded substring questions, so one wrong letter loses the row, and plain edit distance charges a full substitution for differences Arabic readers do not consider differences at all: alef forms, hamza seats, yeh against alef maqsura, ta marbuta against heh, dropped harakat, tatweel, Arabic-Indic digits. `arabicDistance`, `fuzzyScore`, `fuzzyMatch` and `suggestClosest` are pure, Vue-free, DOM-free helpers that import nothing from the rest of `src/` (the folding rules are copied inside the module); `useFuzzyMatch` returns a reactive computed ranking:
+
+```ts
+import { arabicDistance, fuzzyMatch, fuzzyScore, suggestClosest } from 'vue-rtl-kit'
+
+arabicDistance('محمد', 'محمود')                       // 1
+arabicDistance('احمد', 'أحمد')                        // 0.2 (confusable group)
+arabicDistance('مُحَمَّدٌ', 'محمد')                    // 0 (harakat and tatweel are free)
+arabicDistance('احمد', 'احدم')                        // 1 (adjacent swap)
+arabicDistance('محمد', 'محمود', { maxDistance: 0.5 }) // Infinity (stopped early)
+fuzzyScore('محمد', 'مُحَمَّدٌ')                       // 1
+fuzzyScore('محمود', 'محمد')                           // 0.8
+fuzzyMatch('محمود', ['محمد', 'خالد'])
+// [{ item: 'محمد', score: 0.8, index: 0, ranges: [{ start: 0, end: 4 }] }]
+fuzzyMatch('محمد', ['مرحبا مُحَمَّدٌ!'])[0].ranges    // [{ start: 6, end: 15 }]
+suggestClosest('محمود', ['خالد', 'محمد'])             // 'محمد'
+```
+
+| Function | Description |
+| --- | --- |
+| `arabicDistance(a, b, options?)` | Weighted Damerau-Levenshtein distance over code points after `NFKC` and Latin case folding. A substitution inside a confusable group (alef forms `آ` `أ` `إ` `ا`, `ي` against `ى`, `ة` against `ه`) costs `0.2`; a diacritic or tatweel costs `0` to insert, delete or substitute; an adjacent swap costs `1`; anything else costs `1`. `maxDistance` stops early and returns `Infinity` above the bound; `costs` overrides any of `insert`, `delete`, `substitute`, `swap`, `confusable`, `ignorable`. Non-string input is read as an empty string; never throws. |
+| `fuzzyScore(query, text)` | Relevance in `0..1`. Folds both sides, takes the distance against the best candidate (the whole text or any single word), normalises it by the longer side, scales it by how much of the text the query covers, and adds a `0.15` prefix bonus and a `0.10` word-start bonus before clamping. `0` for an empty query or text; never throws. |
+| `fuzzyMatch(query, items, options?)` | `[{ item, score, index, ranges }]` sorted by score descending then original order, with highlight ranges in UTF-16 offsets of each item's original text. `getText` reads the searchable text (default: the item itself, then `text`, `name`, `label`), `threshold` defaults to `0.6`, `limit` to `10`, `minLength` to `2`. Queries over 64 characters are truncated, `null` items are skipped, an empty or too-short query returns `[]`; never throws. |
+| `suggestClosest(word, dictionary, options?)` | The closest entry of any iterable of strings within `maxDistance` (default `2`) after folding both sides, or `null`. Ties keep the first candidate in dictionary order; never throws. |
+
+This is character-level typo tolerance, not a morphological analyser: there is no stemming, root extraction or phonetic matching, so `كتاب` and `كتب` stay one edit apart. See the [fuzzy matching guide](./site/guide/fuzzy.md) ([العربية](./site/ar/guide/fuzzy.md)) for the cost table, the scoring formula, and a Vue example.
 
 ### Slugs
 
