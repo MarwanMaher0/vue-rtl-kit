@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 260.16 kB / ≤ 260.41 kB | 87.17 kB / ≤ 87.26 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 196.62 kB / ≤ 196.87 kB | 77.14 kB / ≤ 77.24 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -151,6 +151,8 @@ result against the size and dependency limits below:
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ validationMessage }` | 2.48 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useValidationMessages }` | 3067 B / < 3.00 kB | components, directives, collation |
+| `{ formatMoney }` | 2.00 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useMoney }` | 3.71 kB / < 4.00 kB | components, directives, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
@@ -345,6 +347,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
+| `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -2230,6 +2233,36 @@ Zod 3 or `generateVeeMessage` for vee-validate. Neither validator is a dependenc
 **رسائل التحقق من صحة النماذج:** تختار `validationMessage` صيغة العدد المناسبة للحروف والعناصر،
 وتعزل اسم الحقل وكل خيار حتى تبقى الكلمات اللاتينية مرتبة داخل الرسالة العربية.
 راجع [الدليل بالعربية](./site/ar/guide/validation.md) أو [the English guide](./site/guide/validation.md).
+
+### Money in Arab currencies
+
+`formatCurrency` wraps `Intl`, which lacks Arabic unit names, subunit names, everyday digits
+and cash rounding. `src/money.ts` adds `ARAB_CURRENCIES` for 18 Arab currencies plus USD and
+EUR, and works in exact integer minor units, rounding half away from zero.
+
+```ts
+import { formatMoney, parseMoney, roundCash, splitMoney, useMoney } from 'vue-rtl-kit'
+
+formatMoney(11, 'SAR', { style: 'name', numerals: 'arab' }) // '١١ ريالًا'
+formatMoney(2.02, 'SAR', { style: 'words' }) // 'ريالان وهللتان'
+formatMoney(1234.5, 'IQD', { locale: 'en', style: 'code' }) // 'IQD 1,235'
+splitMoney('12.345', 'KWD') // { negative: false, units: 12, subunits: 345 }
+roundCash(374, 'IQD') // 250
+parseMoney('١٬٢٣٤٫٥٠ ر.س') // { amount: 1234.5, currency: 'SAR', minor: 123450n, ambiguous: false }
+parseMoney('١١ ريالًا').ambiguous // true: riyal is also used in Oman, Qatar and Yemen
+
+const { format, parse, info } = useMoney(() => order.currency, { style: 'words' })
+```
+
+KWD, BHD, OMR, JOD, TND and LYD use 3 digits; IQD and LBP use 0. Unknown codes use 2. Nouns
+follow the count's last two digits: singular for 1, dual for 2, plural for 3–10 and accusative
+singular for 11–99. `formatMoney` returns `''` and the other helpers return `null` for NaN,
+Infinity or malformed input; none of them throws. See the [money guide](./site/guide/money.md).
+
+**المبالغ بالعملات العربية:** تكتب `formatMoney` اسم العملة وجزأها في صيغة العدد الصحيحة
+وتستخدم خانات الدينار الثلاث والتقريب النقدي، وتقرأ `parseMoney` الأرقام العربية والفواصل
+العربية وتنبّه حين يخفي اسم مشترك مثل الريال أو الدينار البلد.
+راجع [الدليل بالعربية](./site/ar/guide/money.md) أو [the English guide](./site/guide/money.md).
 
 ### File names
 
