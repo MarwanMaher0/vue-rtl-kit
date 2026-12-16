@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 255.62 kB / ≤ 255.87 kB | 85.69 kB / ≤ 85.79 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 193.11 kB / ≤ 193.36 kB | 75.85 kB / ≤ 75.95 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -151,6 +151,8 @@ result against the size and dependency limits below:
 | `{ formatDuration }` | 1.71 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ validationMessage }` | 2.48 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useValidationMessages }` | 3067 B / < 3.00 kB | components, directives, collation |
+| `{ parseArabicName }` | 1.51 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicName }` | 2.28 kB / < 3.00 kB | components, directives, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
@@ -376,6 +378,7 @@ excluded from `ModuleOptions`.
 | `useSmsCounter(text, options?)` | `UseSmsCounterReturn` (`info`, `overLimit`, `label` computed refs) | Estimate [SMS segments](#sms-segment-counter) and show a locale-aware label and optional limit for a reactive draft. |
 | `usePluralize(forms)` | `UsePluralizeReturn` | A callable bound [`formatCount`](#plural-counts) plus `pickForm`, a computed `form` helper and the bound `numberingSystem`. Follows the nearest `<RtlProvider>` locale and the `createRtl()` numbering system; holds only computed refs and closures, so it is SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Follow a name field with the [initials](#initials) `getInitials` picks and a stable colour from `initialsColor`. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useArabicName(full, options?)` | `UseArabicNameReturn` (`parsed`, `formatted`, `sortKey` computed refs) | Split an [Arabic full name](#arabic-full-names) into given, father, grandfather and family name, rebuild it in any order and key it for sorting by family name. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 | `useKeywords(source, options?)` | `UseKeywordsReturn` (`tokens`, `keywords` computed refs) | Reactive [Arabic tokens and ranked keywords](#keywords) for tagging, indexing and summarizing content. Both arguments accept a value, ref or getter; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
@@ -1588,6 +1591,50 @@ dir.value // 'ltr'
 
 See the [initials guide](./site/guide/initials.md) ([العربية](./site/ar/guide/initials.md)) for the
 article and compound rules, the options table and a complete avatar example.
+
+### Arabic full names
+
+Forms for Arab users often take the whole name in one field, then need its parts: the given name
+for a greeting, the family name for a sorted directory, a short form for a badge. Splitting on
+spaces fails: `عبد الرحمن` is one name, `بن سلمان` is the father, `أبو أحمد` is a kunya, and
+`آل سعود` and `Al Harbi` are one family name each. `parseArabicName(full, { style })` groups the
+words first (`عبد`/`Abd`/`Abdul`/`Abdel` plus the next word and a name plus `الدين`/`ad-Din` stay
+one name, `بن`/`ibn`/`bint` link the next name as nasab, `أبو`/`أم`/`Abu`/`Umm` start a kunya,
+`ال`/`آل`/`al`/`el` written apart glue to the next word), then takes the first unit as the given
+name, the last as the family name and the rest as father, grandfather and further ancestors.
+`src/personname.ts` imports nothing at runtime, touches no DOM and never throws.
+
+```ts
+import { formatArabicName, nameSortKey, parseArabicName } from 'vue-rtl-kit'
+
+const name = parseArabicName('أبو فهد محمد بن سلمان آل سعود')
+name.given // 'محمد'
+name.middle // ['بن سلمان']
+name.family // 'آل سعود'
+name.kunya // 'أبو فهد'
+parseArabicName('Mohamed Ben Ali').family // 'Ben Ali'
+parseArabicName('يوسف بن علي', { style: 'maghreb' }).family // 'بن علي'
+formatArabicName(name, { order: 'family-given' }) // 'آل سعود، محمد بن سلمان'
+formatArabicName(name, { short: true }) // 'محمد آل سعود'
+formatArabicName(name, { initials: true }) // 'م. س. آل سعود'
+nameSortKey(parseArabicName('أَحْمَد الْحَرْبِيّ')) === nameSortKey(parseArabicName('احمد آل حربي')) // true
+```
+
+Text in brackets, tatweel, bidi controls and ZWNJ at word edges are dropped, a hyphen keeps a
+double family name whole, and harakat and Persian `ی` and `ک` are kept as typed. `style` is
+`'auto'` (default), `'gulf'`, `'levant'`, `'egypt'` or `'maghreb'`; the Gulf style adds the `بو`
+kunya and the Maghreb style reads `بن`, `ben`, `ould` and `ولد` before the last word as part of the
+family name. `confidence` (0 to 1) tells a form when to ask the user to confirm the split.
+`formatArabicName` wraps each part in FSI … PDI only when Arabic and Latin parts are mixed, so
+`Ali Hassan الحربي` keeps its reading order in a `dir="rtl"` list. `nameSortKey` folds case,
+harakat, tatweel, alef and hamza forms, Persian letters, ta marbuta and the article, so variant
+spellings get equal keys that sort with `<` by family name, then given name. `useArabicName(full,
+options?)` returns computed `parsed`, `formatted` and `sortKey` refs and is SSR-safe.
+
+**الأسماء العربية الكاملة:** تقسّم `parseArabicName` الاسم الكامل إلى الاسم الأول والأب والجد
+واسم العائلة مع قواعد `بن` و`أبو` و`أم` و`عبد` و`ال`، وتعيد `formatArabicName` بناءه بالترتيب
+المطلوب، وتعطي `nameSortKey` مفتاح ترتيب باسم العائلة يتساوى للكتابات المختلفة للاسم نفسه.
+See the [Arabic full names guide](./site/guide/personname.md) ([العربية](./site/ar/guide/personname.md)).
 
 ### Durations
 

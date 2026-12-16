@@ -15,6 +15,7 @@ import { getInitial, groupByInitial } from '../src/alphaindex'
 import { buildMonthGrid, moveFocus, useCalendarGrid } from '../src/calendargrid'
 import { fromHijri } from '../src/hijri'
 import { initialsColor, getInitials } from '../src/initials'
+import { formatArabicName, nameSortKey, parseArabicName } from '../src/personname'
 import {
   detectDirection,
   hasRtlCharacters,
@@ -420,8 +421,27 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented parseArabicName, formatArabicName and nameSortKey result', async () => {
+    for (const path of ['guide/personname.md', 'ar/guide/personname.md']) {
+      const blocks = fencedBlocks(await readSite(path), 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(
+          block,
+          ['parseArabicName', 'formatArabicName', 'nameSortKey'],
+          [parseArabicName, formatArabicName, nameSortKey],
+        ))
+      }
+      expect(blocks.length, path).toBe(7)
+      expect(results.length, path).toBe(37)
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
+    }
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/personname.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

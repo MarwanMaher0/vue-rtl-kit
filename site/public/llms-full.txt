@@ -624,6 +624,41 @@ Sources:
 - [الحروف الأولى للصور الرمزية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/initials)
 - [Initials API](https://marwanmaher0.github.io/vue-rtl-kit/api#initials)
 
+## Arabic full names: parseArabicName, formatArabicName, nameSortKey, and useArabicName
+
+Forms for Arab users take the whole name in one field and then need its parts. Splitting on spaces fails for Arabic: `عبد الرحمن` is one name, `بن سلمان` is the father, `أبو أحمد` is a kunya, and `آل سعود` and `Al Harbi` are one family name each. src/personname.ts is pure, has no runtime import (not even Vue), touches no DOM and never throws.
+
+parseArabicName(full, { style? }) returns { given, middle, family, particles, kunya, confidence, parts }. Words are grouped into units first: `عبد` / `Abd` / `Abdul` / `Abdel` plus the next word stays one name (`عبد الرحمن`, `Abd Allah`), as does a name plus `الدين` / `ad-Din` / `El Din` / `العابدين`; `بن`, `ابن`, `بنت`, `bin`, `ibn`, `bint` link the next name as nasab; `أبو`, `أم`, `Abu`, `Abou`, `Umm` start a kunya, which is the family name when it ends the name (`محمد أبو زيد`); `ال`, `آل`, `al`, `el`, `Ait`, `آيت` written apart glue to the next word. The first unit is the given name, the last the family name, and the units between are father, grandfather and further ancestors (each with its `بن` when written). A lone word is the given name only. A name ending in a nasab (`خالد بن الوليد`) has family `''`. Particles carry kind 'nasab' | 'kunya' | 'prefix' | 'compound'. Text in brackets, tatweel, bidi controls and ZWNJ at word edges are dropped, spaces around a hyphen are closed up so a double family name stays whole, and harakat, Persian `ی` and `ک` and an inner ZWNJ are kept as typed. Latin names parse with the same rules.
+
+style is 'auto' (default) | 'gulf' | 'levant' | 'egypt' | 'maghreb'. 'gulf' adds the `بو` / `Bu` kunya; 'maghreb' reads `بن`, `ben`, `ould` and `ولد` before the last word as part of the family name (`بن كيران`) and glues `بو` / `Bou`; 'auto' does that for the Latin `Ben` and `Ould` only; 'levant' and 'egypt' raise confidence to 0.95 for three and four plain parts. confidence is 0 for empty input, 0.5 for one unit, 0.8 for two, 0.9 for three to six, 0.7 above; +0.1 when particles confirm the split, -0.2 when Arabic and Latin parts mix.
+
+formatArabicName(parsed, { order?, short?, initials? }) rebuilds the name: 'given-family' (default) is given, middle, family; 'family-given' is family, a comma (`،` after an Arabic family name), then given and middle; 'full' is every part as written, kunya included. short keeps given and family; initials writes given and middle names as `م.` / `A.` and drops the kunya. Each part is wrapped in FSI (U+2068) ... PDI (U+2069) only when Arabic and Latin parts are mixed, so `Ali Hassan الحربي` keeps its reading order in a dir="rtl" list.
+
+nameSortKey(parsed, { locale? }) returns a string compared with `<`: family name, then given name, then middle names, each folded (case, harakat, tatweel, alef and hamza forms, `ى`, Persian `ی` and `ک`, ta marbuta, spaces, hyphens, a leading `بن`, and the article `ال` / `آل` / `al-` / `el-` / `ad-`; Latin `Abdul` / `Abdel` / `Abd al-` share one key). Variant spellings get equal keys. A name without a family name sorts by its given name. With an `ar` locale (default) Arabic family names sort first, otherwise last; Latin letters are lower-cased with the locale's rules, and a malformed tag falls back to 'ar'.
+
+useArabicName(full, options?) returns read-only `parsed`, `formatted` and `sortKey` computed refs; full and options accept a value, ref or getter, options combine style, order, short, initials and locale. SSR-safe. `{ parseArabicName }` tree-shakes to about 1.5 kB gzip without Vue and `{ useArabicName }` to about 2.3 kB.
+
+```ts
+import { formatArabicName, nameSortKey, parseArabicName } from 'vue-rtl-kit'
+
+const name = parseArabicName('أبو فهد محمد بن سلمان آل سعود')
+name.given // 'محمد'
+name.middle // ['بن سلمان']
+name.family // 'آل سعود'
+name.kunya // 'أبو فهد'
+parseArabicName('عبد الرحمن خالد العتيبي').given // 'عبد الرحمن'
+parseArabicName('Mohamed Ben Ali').family // 'Ben Ali'
+parseArabicName('يوسف بن علي', { style: 'maghreb' }).family // 'بن علي'
+formatArabicName(name, { order: 'family-given' }) // 'آل سعود، محمد بن سلمان'
+formatArabicName(name, { initials: true }) // 'م. س. آل سعود'
+nameSortKey(parseArabicName('أحمد الحربي')) // '0حربي احمد'
+```
+
+Sources:
+- [Arabic full names](https://marwanmaher0.github.io/vue-rtl-kit/guide/personname)
+- [الأسماء العربية الكاملة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/personname)
+- [Arabic full names API](https://marwanmaher0.github.io/vue-rtl-kit/api#personname)
+
 ## Locale-aware durations
 
 Video lengths, delivery estimates and timers built as `hours + ' ساعة و ' + minutes + ' دقيقة'` are wrong in Arabic: two hours is the dual `ساعتان` with no number, 3 to 10 take one plural (`3 ساعات`), 11 and up take the singular again (`11 ساعة`, `11 يومًا`), the conjunction `و` attaches to the next word, and the digits may be `٠١٢٣`. formatDuration(duration, options?) is a pure Vue-free export that returns those forms from Intl.DurationFormat. duration is an object of units (years, months, weeks, days, hours, minutes, seconds, milliseconds; every field optional) or a number of milliseconds.
@@ -1969,6 +2004,7 @@ Core types:
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
 - SlugMode is 'unicode' | 'ascii'; SlugDigits is 'latin' | 'native'; SlugOptions contains optional mode, separator (default '-'), maxLength (default 80), lowercase (default true), digits, and fallback (default '') for slugify; UseSlugReturn contains slug (ComputedRef<string>), setManual(value), reset(), and isManual (ComputedRef<boolean>).
 - InitialsResult contains text, letters, and dir ('rtl' | 'ltr'); InitialsOptions contains optional max (default 2), separator (default the zero width non-joiner between Arabic letters, '' otherwise), and skipWords (default INITIALS_SKIP_WORDS); UseInitialsOptions<T> extends InitialsOptions with optional palette (readonly T[]); UseInitialsReturn<T> contains initials, dir, and color computed refs; INITIALS_COLOR_BUCKETS is 8.
+- ArabicNameStyle is 'auto' | 'gulf' | 'levant' | 'egypt' | 'maghreb'; ParsedArabicName contains given, middle (string[]), family, particles ({ text, kind: 'nasab' | 'kunya' | 'prefix' | 'compound' }[]), kunya, confidence (0 to 1) and parts; FormatArabicNameOptions contains optional order ('given-family' | 'family-given' | 'full'), short and initials; NameSortKeyOptions contains optional locale (default 'ar'); UseArabicNameReturn contains parsed, formatted and sortKey computed refs.
 - DurationInput is a partial record of DurationUnit ('years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds') to number; DurationStyle is 'long' | 'short' | 'narrow' | 'digital'; FormatDurationOptions contains optional locale, style, numberingSystem, largestUnit, smallestUnit, and maxUnits for formatDuration.
 - PhoneRegion = 'SA' | 'AE' | 'KW' | 'QA' | 'BH' | 'OM' | 'EG' | 'JO'; PhoneType = 'mobile' | 'fixed'; PhoneInvalidReason = 'empty' | 'letters' | 'length' | 'prefix' | 'region'; NormalizePhoneOptions contains optional defaultRegion; ValidatePhoneOptions contains optional regions, mobileOnly, and defaultRegion; PhoneValidationResult contains valid, e164, and optional region, type, and reason; FormatPhoneOptions contains optional locale, numberingSystem, and isolate (default true).
 - NationalIdCountry = 'SA' | 'AE' | 'EG' | 'KW'; NationalIdInvalidReason = 'length' | 'characters' | 'checksum' | 'date' | 'region' | 'prefix'; NationalIdHolderType = 'citizen' | 'resident'; NationalIdGender = 'male' | 'female'; NationalIdValidationResult contains valid, normalized, and optional reason; NationalIdInfoMap maps each country to SaudiNationalIdInfo, EmiratesNationalIdInfo, EgyptianNationalIdInfo, or KuwaitiNationalIdInfo (union NationalIdInfo); FormatNationalIdOptions contains optional isolate (default true); UseNationalIdReturn exposes computed valid, normalized, formatted, info, and reason.
@@ -2029,5 +2065,7 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 للبحث بالكتابة داخل قوائم الاختيار والقوائم والأشجار، استخدم `createTypeahead` أو `useTypeahead`. يطوي البحث المخزن المكتوب وكل عنوان عبر `foldSearchText`، فيطابق `احمد` العنوان `أَحْمَد` و`فاطمه` العنوان `فَاطِمَة` و`مصطفي` العنوان `مُصْطَفَى` و`123` العنوان `١٢٣`، ويتنقّل بالحرف المكرّر بين العناصر التي تبدأ به، ويتجاوز العناصر المعطّلة والمخفية، ويضبط `tabindex` بالطريقة نفسها التي يستخدمها التركيز المتنقل.
 
 تدعم وحدة Nuxt سمات dir وlang في العرض على الخادم. تعطيل components يوقف تسجيل Nuxt وقت البناء فقط؛ اضبط registerGlobals: false أيضًا لإيقاف التسجيل العام من إضافة التشغيل. راجع الدليل العربي لكل واجهة قبل افتراض سلوك غير موثق.
+
+تقسّم `parseArabicName` الاسم العربي الكامل إلى الاسم الأول والأب والجد واسم العائلة: يبقى `عبد` مع الكلمة التالية اسمًا واحدًا، وتربط `بن` و`ابن` و`بنت` الاسم التالي نسبًا، وتبدأ `أبو` و`أم` كنية، وتلتصق `ال` و`آل` المفصولتان بالكلمة التالية، مع أنماط `gulf` و`levant` و`egypt` و`maghreb`. وتعيد `formatArabicName` بناء الاسم بالترتيب المطلوب وتعزل الأجزاء بـ FSI … PDI عند اختلاط العربية واللاتينية فقط، وتعطي `nameSortKey` مفتاح ترتيب باسم العائلة ثم الاسم الأول يتساوى للكتابات المختلفة، و`useArabicName` تتابع حقل الاسم وهي آمنة مع SSR.
 
 تعطي `getInitials` حرفين أوليين صحيحين للاسم العربي: تسقط أداة التعريف من كل كلمة بكل صيغها — العربية `ال` واللاتينية `al-` و`ad-` و`el-` مع الشطبة أو بدونها، فـ`el-Sayed` كالقاعدة نفسها التي يخضع لها `al-Rahman` بينما `Elena` و`Elias` اسمان — وتُطوي `عبد` و`أبو` مع الكلمة التالية واسمًا مع `الدين` في وحدة واحدة، وتتخطى `بن` و`ابن` و`بنت`، وتحذف التشكيل والتطويل ومحارف الاتجاه، وترفع كل حرف لاتيني مختار إلى حرف كبير أثناء اختياره (تعطي `john smith` قيمة `JS`)، وتنضم الحروف بـU+200C لتصير حرفين منفصلين على الشاشة، وتأخذ `dir` من أول حرف مختار: `محمد Ali` ذات `rtl` و`Ali محمد` ذات `ltr`. وتعطي `initialsColor` لونًا ثابتًا لنفس الاسم المطبّع، و`useInitials` متابعة تفاعلية لحقل الاسم بمراجع محسوبة تعمل عند التصيير على الخادم.
