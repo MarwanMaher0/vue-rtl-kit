@@ -136,6 +136,49 @@ export interface RovingFocusController {
 
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist. `ArrowLeft` and `ArrowRight` route through `logicalArrow` using the container's live computed direction (re-read on every key press unless `direction` is pinned). `ArrowUp` and `ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home` and `End` jump to the first/last eligible item, and `Tab`, `Ctrl`/`Alt`/`Meta` combos, IME composition keys, and inputs nested inside items are ignored. A bubbling `roving-change` `CustomEvent<RovingChangeDetail>` is dispatched whenever the active item changes.
 
+## Grid focus {#grid-focus}
+
+Two-dimensional direction-aware roving `tabindex` navigation for data tables, calendars, and image grids. `nextGridCell` and `createGridFocus` are Vue-free and SSR-safe; `useGridFocus` queries cells by `data-row` and `data-col`; `v-grid-focus` handles a table or grid element. See the [grid focus guide](/guide/gridfocus) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `nextGridCell` | `(cell: GridCell, key: GridKey, options: GridNavigationOptions) => GridCell` | Return the next cell or the same cell at an edge. ArrowLeft/ArrowRight swap in `'rtl'`, ArrowUp/ArrowDown move rows, Home/End go to the row start/end in reading order, Ctrl+Home/Ctrl+End go to the first/last cell, and PageUp/PageDown move by `pageSize` rows. |
+| `createGridFocus` | `(options: GridFocusOptions) => GridFocusController` | Headless controller returning `{ active, move(key, event?), set(cell), onKeydown(event), tabIndexFor(cell), attrs(cell), update(options) }` with one roving tab stop. |
+| `useGridFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options: MaybeRefOrGetter<UseGridFocusOptions \| undefined>) => UseGridFocusReturn` | Vue composable with reactive `dir` and options; queries `[data-row][data-col]`, focuses the active element, re-syncs when rows shrink, and returns no-ops during SSR. |
+| `vGridFocus` | `ObjectDirective<HTMLElement, GridFocusDirectiveValue>` | Vue directive for a table or grid element; options `{ dir?, wrap? }`. Alias `gridFocusDirective`. Removes listeners and its observer on unmount. |
+
+```ts
+export type GridWrap = 'none' | 'row' | 'grid'
+export interface GridCell { row: number; col: number }
+export interface GridSpan { rowSpan?: number; colSpan?: number; rows?: number; cols?: number }
+export interface GridNavigationOptions {
+  rows: number
+  cols: number
+  dir?: Direction
+  wrap?: GridWrap
+  skip?: (cell: GridCell) => boolean
+  rowLengths?: readonly number[] | ((row: number) => number)
+  pageSize?: number
+  spans?: ((cell: GridCell) => GridSpan | null | undefined) | Record<string, GridSpan | null | undefined>
+}
+export interface GridFocusOptions extends GridNavigationOptions {
+  initial?: GridCell
+  onChange?: (cell: GridCell) => void
+}
+export interface GridFocusAttrs { tabindex: 0 | -1; 'data-row': number; 'data-col': number }
+export interface GridFocusController {
+  readonly active: GridCell
+  move: (key: GridKey, event?: GridKeyEventLike) => GridCell
+  set: (cell: GridCell) => GridCell
+  onKeydown: (event: GridKeyEventLike) => boolean
+  tabIndexFor: (cell: GridCell) => 0 | -1
+  attrs: (cell: GridCell) => GridFocusAttrs
+  update: (options: GridFocusOptions) => GridCell
+}
+```
+
+`dir` defaults to `'ltr'` in `nextGridCell` and `createGridFocus`; the composable and directive read the closest `dir` attribute when no dir is given. `skip` marks disabled cells and disabled whole rows are passed over. Rows may be ragged with `rowLengths`, and merged cells via `spans` are skipped like disabled cells. Other `Ctrl`/`Meta`/`Alt`/`Shift` combinations and IME composition (`isComposing`, `'Process'`, `keyCode === 229`) are ignored. `0` rows, a `1x1` grid, and rows shrinking while focused are handled safely.
+
 ## Pagination {#pagination}
 
 Import `paginationRange`, `pageLabel`, `usePagination`, and `PaginationNav` from `vue-rtl-kit`. All work during SSR. See the [pagination guide](/guide/pagination) for component and custom-markup examples.

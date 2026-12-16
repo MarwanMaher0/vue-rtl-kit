@@ -136,6 +136,49 @@ export interface RovingFocusController {
 
 تُختار العناصر افتراضيًا عبر `[data-roving]`، وإذا لم توجد فعبر `[role="tab"], [role="menuitem"], [role="radio"]`. يمرّ مفتاحا `ArrowLeft` و`ArrowRight` عبر `logicalArrow` وفق اتجاه الحاوي المحسوب لحظة الضغط ما لم يُحدَّد `direction` صراحةً. ويتحرك `ArrowUp` و`ArrowDown` حين تكون `orientation` هي `'vertical'` أو `'both'`، بينما يقفز `Home` و`End` إلى أول وآخر عنصر متاح، وتُتجاهل مفاتيح `Tab` واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME وحقول الإدخال داخل العناصر. ويُطلق الحدث الصاعد `roving-change` من نوع `CustomEvent<RovingChangeDetail>` كلما تغيّر العنصر النشط.
 
+## التركيز داخل الشبكات {#grid-focus}
+
+تنقّل ثنائي الأبعاد متكيّف مع الاتجاه بنمط `tabindex` المتنقل لجداول البيانات والتقاويم وشبكات الصور. لا تعتمد `nextGridCell` ولا `createGridFocus` على Vue وآمنتان مع SSR؛ وتستعلم `useGridFocus` عن الخلايا عبر `data-row` و`data-col`؛ ويتعامل `v-grid-focus` مع جدول أو عنصر شبكة. راجع [دليل التنقّل داخل الشبكات](/ar/guide/gridfocus) للأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `nextGridCell` | `(cell: GridCell, key: GridKey, options: GridNavigationOptions) => GridCell` | تعيد الخلية التالية أو الخلية نفسها عند الطرف. يتبادل `ArrowLeft` و`ArrowRight` في `'rtl'`، وينقل `ArrowUp` و`ArrowDown` بين الصفوف، ويقفز `Home` و`End` إلى بداية الصف ونهايته وفق ترتيب القراءة، وينقل `Ctrl+Home` و`Ctrl+End` إلى أول وآخر خلية، ويقفز `PageUp` و`PageDown` بمقدار `pageSize` صفًا. |
+| `createGridFocus` | `(options: GridFocusOptions) => GridFocusController` | متحكّم بلا واجهة يعيد `{ active, move(key, event?), set(cell), onKeydown(event), tabIndexFor(cell), attrs(cell), update(options) }` مع محطة Tab واحدة متنقلة. |
+| `useGridFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options: MaybeRefOrGetter<UseGridFocusOptions \| undefined>) => UseGridFocusReturn` | دالة تركيبية لـ Vue ذات `dir` وخيارات تفاعلية؛ تستعلم عبر `[data-row][data-col]` وتركّز على العنصر النشط وتعيد المزامنة عند تقلّص الصفوف وتعيد دوال فارغة أثناء SSR. |
+| `vGridFocus` | `ObjectDirective<HTMLElement, GridFocusDirectiveValue>` | توجيه Vue لجدول أو عنصر شبكة بخيارات `{ dir?, wrap? }`. والاسم البديل `gridFocusDirective`. يزيل المستمعات والمراقب عند إلغاء التركيب. |
+
+```ts
+export type GridWrap = 'none' | 'row' | 'grid'
+export interface GridCell { row: number; col: number }
+export interface GridSpan { rowSpan?: number; colSpan?: number; rows?: number; cols?: number }
+export interface GridNavigationOptions {
+  rows: number
+  cols: number
+  dir?: Direction
+  wrap?: GridWrap
+  skip?: (cell: GridCell) => boolean
+  rowLengths?: readonly number[] | ((row: number) => number)
+  pageSize?: number
+  spans?: ((cell: GridCell) => GridSpan | null | undefined) | Record<string, GridSpan | null | undefined>
+}
+export interface GridFocusOptions extends GridNavigationOptions {
+  initial?: GridCell
+  onChange?: (cell: GridCell) => void
+}
+export interface GridFocusAttrs { tabindex: 0 | -1; 'data-row': number; 'data-col': number }
+export interface GridFocusController {
+  readonly active: GridCell
+  move: (key: GridKey, event?: GridKeyEventLike) => GridCell
+  set: (cell: GridCell) => GridCell
+  onKeydown: (event: GridKeyEventLike) => boolean
+  tabIndexFor: (cell: GridCell) => 0 | -1
+  attrs: (cell: GridCell) => GridFocusAttrs
+  update: (options: GridFocusOptions) => GridCell
+}
+```
+
+القيمة الافتراضية لـ`dir` هي `'ltr'` في `nextGridCell` و`createGridFocus`، بينما تقرأ الدالة التركيبية والتوجيه أقرب سمة `dir` عند عدم تمرير اتجاه. تحدد `skip` الخلايا المعطّلة وتُتخطّى الصفوف المعطّلة كاملة، وتدعم `rowLengths` الصفوف غير المتساوية، وتُتخطّى الخلايا المغطّاة بـ`spans` مثل الخلايا المعطّلة. وتُتجاهل تركيبات `Ctrl`/`Meta`/`Alt`/`Shift` الأخرى وتركيب IME (`isComposing` و`'Process'` و`keyCode === 229`). وتُعالج الحالات `0` صفوف وشبكة `1x1` وتقلّص الصفوف أثناء التركيز بأمان.
+
 ## التنقّل بين الصفحات {#pagination}
 
 استورد `paginationRange` و`pageLabel` و`usePagination` و`PaginationNav` من `vue-rtl-kit`. كلها تعمل عند العرض على الخادم. راجع [دليل التنقّل بين الصفحات](/ar/guide/pagination) لأمثلة على المكوّن والوسوم المخصّصة.

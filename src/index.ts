@@ -118,6 +118,8 @@ export { digitsDirective, vDigits } from './directives/vDigits'
 export type { DigitsDirectiveValue } from './directives/vDigits'
 export { rovingDirective, vRoving } from './directives/vRoving'
 export type { RovingDirectiveValue } from './directives/vRoving'
+export { gridFocusDirective, vGridFocus } from './directives/vGridFocus'
+export type { GridFocusDirectiveValue } from './directives/vGridFocus'
 export { rtlDirective, vRtl } from './directives/vRtl'
 export type { RtlDirectiveValue } from './directives/vRtl'
 
@@ -160,6 +162,21 @@ export type {
   RovingFocusOptions,
   RovingOrientation,
 } from './roving'
+export { createGridFocus, nextGridCell } from './gridfocus'
+export type {
+  GridCell,
+  GridFocusAttrs,
+  GridFocusController,
+  GridFocusOptions,
+  GridKey,
+  GridKeyEventLike,
+  GridNavigationOptions,
+  GridSpan,
+  GridSpans,
+  GridWrap,
+} from './gridfocus'
+export { useGridFocus } from './composables/useGridFocus'
+export type { UseGridFocusOptions, UseGridFocusReturn } from './composables/useGridFocus'
 
 export { createTypeahead } from './typeahead'
 export type {

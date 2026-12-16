@@ -236,6 +236,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/gridfocus': {
+    en: ['Two-dimensional RTL grid focus navigation', 'Navigate data tables, calendars, and image grids with nextGridCell, createGridFocus, useGridFocus, and v-grid-focus: arrow keys follow the reading direction, Home/End, PageUp/PageDown, spans, ragged rows, and disabled cells are supported.'],
+    ar: ['التنقّل ثنائي الأبعاد داخل الشبكات مع RTL', 'تنقّل داخل جداول البيانات والتقاويم وشبكات الصور عبر nextGridCell وcreateGridFocus وuseGridFocus وv-grid-focus: تتبع مفاتيح الأسهم اتجاه القراءة وتُدعم Home/End وPageUp/PageDown والخلايا المدموجة والصفوف غير المتساوية والخلايا المعطّلة.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],

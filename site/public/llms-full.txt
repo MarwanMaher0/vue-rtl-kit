@@ -1100,6 +1100,23 @@ Sources:
 - [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
 - [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
 
+## Grid focus: nextGridCell, createGridFocus, useGridFocus, and v-grid-focus
+
+Two-dimensional direction-aware roving `tabindex` navigation for data tables, calendars, and image grids. `nextGridCell(cell, key, options)` is a pure Vue-free function returning the next `{ row, col }` cell or the same cell at an edge. `createGridFocus({ rows, cols, dir, wrap, skip, rowLengths, pageSize, spans })` returns `{ active, move(key, event?), set(cell), onKeydown(event), tabIndexFor(cell), attrs(cell) }` following the one-tab-stop roving tabindex pattern; `attrs(cell)` returns `{ tabindex, 'data-row', 'data-col' }`. `useGridFocus(containerRef, options)` is an SSR-safe Vue composable with reactive direction, options as values/refs/getters, cells queried by `[data-row][data-col]`, element focus, and re-sync when rows shrink. `v-grid-focus` (`vGridFocus` / `gridFocusDirective`) attaches to a table or grid element, accepts `{ dir?, wrap? }`, infers coordinates on a plain table, and removes listeners and its observer on unmount.
+
+- ArrowLeft and ArrowRight follow `dir` (they swap in `'rtl'`); ArrowUp and ArrowDown move rows, keeping the column when the row has it.
+- Home and End go to the row start and end in reading order; Ctrl+Home and Ctrl+End go to the first and last cell; PageUp and PageDown move by `pageSize` rows.
+- `wrap` is `'none'` (default stop at edges), `'row'` (wrap within a row), or `'grid'` (wrap both rows and columns).
+- `skip(cell)` marks disabled cells, including a whole disabled row; `rowLengths` supports ragged rows; `spans` supports merged cells as `{ rowSpan?, colSpan? }` and covered cells are skipped.
+- Other Ctrl/Meta/Alt/Shift combinations and IME composition (`isComposing`, `'Process'`, `keyCode === 229`) are ignored. When `dir` is not given, the composable and directive read the closest `dir` attribute; `nextGridCell` defaults to `'ltr'`.
+- 0 rows, 1x1 grids, disabled whole rows, and rows shrinking while focused are handled without throwing. `{ nextGridCell }` has no Vue import and both `{ nextGridCell }` and `{ useGridFocus }` tree-shake under 3 kB gzip.
+
+Sources:
+- [Grid focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/gridfocus)
+- [التنقّل داخل الشبكات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/gridfocus)
+- [Grid focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#grid-focus)
+- [مرجع التنقّل داخل الشبكات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#grid-focus)
+
 ## RTL pagination: paginationRange, pageLabel, usePagination, and PaginationNav
 
 `paginationRange({ page, pageCount, siblings?, boundaries? })` is Vue-free. It returns a logically ascending array of `{ type: 'page', page, key }` and `{ type: 'ellipsis', key }` items. Use the keys as supplied: page keys follow the page number, and ellipsis keys follow their logical side. Finite inputs are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. `pageCount`, `siblings`, and `boundaries` are clamped to zero or more, and non-finite inputs fall back to `page: 1`, `pageCount: 0`, `siblings: 1`, `boundaries: 1`. With zero pages, the normalized page is `0` and the returned range is empty. Otherwise `page` is clamped to `1..pageCount`. The range length is `min(pageCount, 2 * boundaries + 2 * siblings + 3)` with normalized options.
