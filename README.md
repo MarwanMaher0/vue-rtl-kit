@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 235.52 kB / ≤ 235.77 kB | 78.48 kB / ≤ 78.58 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 177.48 kB / ≤ 177.73 kB | 69.37 kB / ≤ 69.47 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 240.68 kB / ≤ 240.93 kB | 80.39 kB / ≤ 80.49 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 181.38 kB / ≤ 181.63 kB | 70.94 kB / ≤ 71.04 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -121,6 +121,8 @@ result against the size and dependency limits below:
 | `{ logicalArrow }` | 0.18 kB / ≤ 2.00 kB | `vue` |
 | `{ matchShortcut }` | 0.98 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
+| `{ niceTicks }` | 0.75 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useChartAxis }` | 2.67 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
@@ -338,6 +340,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -505,6 +508,23 @@ const typeahead = createTypeahead(list, {
 ```
 
 Options: `selector` (default `[data-typeahead]`, else `[role="option"]`, `[role="menuitem"]`, `[role="treeitem"]`, `[role="tab"]`), `label` (default `aria-label`, else `textContent`), `timeout` (`500` ms between keys before the buffer resets), `skipDisabled` (`true`; skips `disabled`, `aria-disabled`, and hidden items), `wrap` (`true`), and `onMatch`. Search starts after the focused item; repeating one character cycles through the items that start with it. Printable keys move focus and call `preventDefault()` only when a match moves it; already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), spaces with an empty buffer, and typing inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets one `tabindex="0"` and the rest to `-1`, and dispatches a bubbling `typeahead-match` `CustomEvent` with `{ index, element, query }`. A `MutationObserver` refreshes the items. Use `useTypeahead(containerRef, options)` in Vue or pure, Vue-free `createTypeahead(root, options)` in plain DOM. See the [typeahead guide](./site/guide/typeahead.md) ([العربية](./site/ar/guide/typeahead.md)).
+
+### RTL chart axes
+
+Keep data in ascending order and mirror the pixels instead. The first tick sits on the right in RTL, and `invert` maps a tooltip position back to the same data value:
+
+```ts
+import { formatTick, useChartAxis } from 'vue-rtl-kit'
+
+const { ticks, labels, scale, invert } = useChartAxis({
+  domain: [0, 4000], width: 320, dir: 'rtl', locale: 'ar',
+})
+scale(ticks.value[0]!) // 320
+invert(200) // 1500
+formatTick(1500) // ١٫٥ ألف (numeric run isolated)
+```
+
+`niceTicks` and `formatTicks` work without Vue or a chart library. Format the entire tick array at once for consistent precision and digits. `mirrorScale`, `mirrorBand`, `mirrorAnchor`, `axisSide` and `legendOrder` adapt an existing renderer. See the [SVG example](./site/guide/chart-axis.md) ([العربية](./site/ar/guide/chart-axis.md)).
 
 ### RTL pagination
 
