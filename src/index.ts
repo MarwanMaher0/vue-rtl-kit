@@ -97,6 +97,20 @@ export { useShortcut } from './composables/useShortcut'
 export type { UseShortcutOptions } from './composables/useShortcut'
 export { ShortcutHint } from './components/ShortcutHint'
 
+export { formatRatingText, ratingAria, ratingFromPointer, ratingKeyboard, starFill, starFillStyle } from './rating'
+export type {
+  RatingAria,
+  RatingAriaOptions,
+  RatingKeyboardOptions,
+  RatingPointerOptions,
+  RatingRect,
+  StarFill,
+} from './rating'
+export { useRating } from './composables/useRating'
+export type { RatingRootProps, RatingStarProps, UseRatingOptions, UseRatingReturn } from './composables/useRating'
+export { RatingStars } from './components/RatingStars'
+export type { RatingStarSlotProps } from './components/RatingStars'
+
 export { paginationRange, pageLabel, usePagination } from './pagination'
 export type {
   PageLabelOptions,

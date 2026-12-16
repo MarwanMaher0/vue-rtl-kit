@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 255.43 kB / ≤ 255.68 kB | 85.36 kB / ≤ 85.46 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 192.92 kB / ≤ 193.17 kB | 75.58 kB / ≤ 75.67 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -123,6 +123,8 @@ result against the size and dependency limits below:
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ ratingFromPointer }` | 0.27 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ RatingStars }` | 2.10 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -346,6 +348,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useRating(options)` | `UseRatingReturn` | [Star rating](#rtl-star-ratings) bindings for custom markup with a hover preview, keyboard controls and localized ARIA values. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
@@ -388,6 +391,7 @@ excluded from `ModuleOptions`.
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
+| `<RatingStars>` | `v-model`, `max` (`5`), `step` (`1`), `readonly`, `dir`, `label` | [RTL star ratings](#rtl-star-ratings) with whole or half stars and a scoped `#star` slot. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -514,6 +518,31 @@ const typeahead = createTypeahead(list, {
 ```
 
 Options: `selector` (default `[data-typeahead]`, else `[role="option"]`, `[role="menuitem"]`, `[role="treeitem"]`, `[role="tab"]`), `label` (default `aria-label`, else `textContent`), `timeout` (`500` ms between keys before the buffer resets), `skipDisabled` (`true`; skips `disabled`, `aria-disabled`, and hidden items), `wrap` (`true`), and `onMatch`. Search starts after the focused item; repeating one character cycles through the items that start with it. Printable keys move focus and call `preventDefault()` only when a match moves it; already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), spaces with an empty buffer, and typing inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets one `tabindex="0"` and the rest to `-1`, and dispatches a bubbling `typeahead-match` `CustomEvent` with `{ index, element, query }`. A `MutationObserver` refreshes the items. Use `useTypeahead(containerRef, options)` in Vue or pure, Vue-free `createTypeahead(root, options)` in plain DOM. See the [typeahead guide](./site/guide/typeahead.md) ([العربية](./site/ar/guide/typeahead.md)).
+
+### RTL star ratings
+
+Import `RatingStars` locally. Keep the model in logical order: `3.5` always means three full stars and half of the fourth, starting on the right in RTL.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RatingStars, RtlProvider } from 'vue-rtl-kit'
+
+const score = ref(3.5)
+</script>
+
+<template>
+  <RtlProvider locale="ar">
+    <RatingStars v-model="score" :step="0.5" label="تقييم المنتج" />
+  </RtlProvider>
+</template>
+```
+
+With half stars enabled, clicking the right half of the first star sets `0.5` in RTL and `1` in LTR. Up and the arrow toward inline end increase the score. Down and the opposite arrow decrease it. Home clears it, End selects `max`, and `3`, `٣` or `۳` select three stars. Use `readonly` for display only, or `#star="{ index, fill }"` for custom icons.
+
+For your own markup, `useRating({ value: score, step: 0.5 })` provides `hover`, `preview`, `rootProps` and `starProps(index)`. The Vue-free `ratingFromPointer`, `ratingKeyboard`, `starFill`, `starFillStyle`, `ratingAria` and `formatRatingText` also work on the server. See the [star rating guide](./site/guide/rating.md).
+
+**التقييم بالنجوم:** يبدأ الملء من اليمين في واجهة RTL. عند تفعيل أنصاف النجوم، يختار النقر على النصف الأيمن من النجمة الأولى نصف نجمة. يعرض قارئ الشاشة القيمة بالعربية مثل «٣٫٥ من ٥ نجوم» عند ضبط اللغة على `ar`. [دليل التقييم بالنجوم](./site/ar/guide/rating.md).
 
 ### RTL pagination
 
