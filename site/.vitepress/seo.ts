@@ -236,6 +236,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/rtlicon': {
+    en: ['RtlIcon: mirror directional icons in RTL', 'Flip back arrows, chevrons, undo and reply icons in right-to-left layouts while clocks, logos, checkmarks and media controls stay as drawn, with RtlIcon, useIconMirror and shouldMirrorIcon.'],
+    ar: ['RtlIcon: عكس الأيقونات الاتجاهية في RTL', 'اعكس أسهم الرجوع والشيفرونات وأيقونات التراجع والرد في الواجهات من اليمين إلى اليسار، وأبقِ الساعات والشعارات وعلامات الصح وأزرار الوسائط كما رُسمت، عبر RtlIcon وuseIconMirror وshouldMirrorIcon.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],

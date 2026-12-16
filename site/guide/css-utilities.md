@@ -86,4 +86,4 @@ These utilities key off the element's own direction with `:dir(rtl)` / `:dir(ltr
 
 This behavior requires Chrome 120+, Firefox 72+, or Safari 16.4+ (`:dir()` and `scale`). Browsers without `:dir()` use the previous ancestor selectors and `transform: scaleX(-1)` inside `@supports not selector(:dir(rtl))`; this fallback needs an explicit `dir`, can match distant ancestors across direction islands, and overwrites an existing `transform`. With `:dir()`, `.rtl-only` also hides on pages without `dir`, since HTML defaults to LTR.
 
-Only mirror directional glyphs such as arrows and chevrons. Do not mirror logos, clocks, checkmarks, or media controls.
+Only mirror directional glyphs such as arrows and chevrons. Do not mirror logos, clocks, checkmarks, or media controls. To take that decision from the icon's name, use [RtlIcon](/guide/rtlicon) or `iconMirrorClass`.

@@ -15,6 +15,7 @@ import { getInitial, groupByInitial } from '../src/alphaindex'
 import { buildMonthGrid, moveFocus, useCalendarGrid } from '../src/calendargrid'
 import { fromHijri } from '../src/hijri'
 import { initialsColor, getInitials } from '../src/initials'
+import { iconMirrorClass, iconMirrorStyle, shouldMirrorIcon, UnknownIconError } from '../src/icons'
 import {
   detectDirection,
   hasRtlCharacters,
@@ -35,6 +36,7 @@ import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
 import { diffStats, diffText } from '../src/textdiff'
 import { useInitials } from '../src/composables/useInitials'
+import { RtlIcon } from '../src/components/RtlIcon'
 import { amountToArabicWords, numberToArabicWords } from '../src/words'
 import { formatAddressText, parseSaudiShortAddress, validatePostalCode } from '../src/address'
 import { formatPlate, isSamePlate, normalizePlate } from '../src/plates'
@@ -420,8 +422,49 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented shouldMirrorIcon, iconMirrorStyle and iconMirrorClass result', async () => {
+    const markdown = await readSite('guide/rtlicon.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['shouldMirrorIcon', 'iconMirrorStyle', 'iconMirrorClass', 'UnknownIconError'],
+          [shouldMirrorIcon, iconMirrorStyle, iconMirrorClass, UnknownIconError],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(2)
+    expect(results).toHaveLength(21)
+    for (const name of ['shouldMirrorIcon(', 'iconMirrorStyle(', 'iconMirrorClass(']) {
+      expect(results.some(result => result.expression.includes(name)), name).toBe(true)
+    }
+    // The strict-mode loop reports the one icon that has no rule.
+    expect(results.filter(result => result.expression === 'missing')).toHaveLength(1)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('renders the documented RtlIcon markup in an RTL scope and without a flip in LTR', async () => {
+    const markdown = await readSite('guide/rtlicon.md')
+    const [example] = fencedBlocks(markdown, 'vue')
+    const template = /<template>\n([\s\S]*)<\/template>/.exec(example!)![1]!
+    const documented = /renders `(<span [^`]+>)` around the slot/.exec(markdown)![1]!
+    const render = async (dir: 'rtl' | 'ltr') => {
+      const app = createSSRApp({ components: { RtlIcon }, render: compile(template) })
+      app.use(createRtl({ locales: ['en', 'ar'], defaultLocale: dir === 'rtl' ? 'ar' : 'en' }))
+      return await renderToString(app)
+    }
+    expect(documented).toBe('<span aria-hidden="true" style="display:inline-flex;transform:scaleX(-1);">')
+    expect(await render('rtl')).toContain(`<button type="button">${documented}<svg `)
+    expect(await render('ltr')).toContain('<button type="button"><span aria-hidden="true" style="display:inline-flex;"><svg ')
+  })
+
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/rtlicon.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
