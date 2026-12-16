@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 255.53 kB / ≤ 255.78 kB | 85.50 kB / ≤ 85.60 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 192.83 kB / ≤ 193.08 kB | 75.65 kB / ≤ 75.75 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -170,6 +170,8 @@ result against the size and dependency limits below:
 | `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
 | `{ createRovingFocus }` | 1.42 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
+| `{ treeKeyboard }` | 0.51 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ TreeView }` | 2.03 kB / < 3.00 kB | collation |
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
@@ -343,6 +345,7 @@ excluded from `ModuleOptions`.
 | `useFormat()` | `ComputedRef<BoundFormatters>` | `formatNumber` / `formatCurrency` / `formatDate` / `formatList` / `formatRelativeTime` / `formatPlural` / `formatDisplayName` / `parseNumber` bound to the current locale and numbering system, plus `compareText` / `sortByLocale` bound to the current locale; they follow `setLocale()`, and the formatters and parser also use the `numberingSystem` configured in `createRtl()`. |
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
+| `useTreeFocus(options)` | `UseTreeFocusReturn` | [Tree views](#tree-views) with mirrored expand/collapse keys, ARIA attributes and one tab stop. Use `TreeView` for ready-made markup. |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
@@ -496,6 +499,31 @@ Composite widgets — toolbars, tab lists, menus, and radio groups — use a sin
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when none exist (or pass a custom `selector`). Options: `orientation` (`'horizontal' | 'vertical' | 'both'`, default `'horizontal'`), `loop` (`true`), `direction` (default: container's computed direction, re-read on every key press), `skipDisabled` (`true`, skips `disabled`, `aria-disabled="true"`, and hidden items), and `activateOnFocus` (`false`).
 
 `ArrowLeft`/`ArrowRight` map through `logicalArrow`, `ArrowUp`/`ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home`/`End` jump to first/last, and `Tab`, modifier combos (`Ctrl`/`Alt`/`Meta`), IME keys, and inputs nested inside an item are never hijacked. A `MutationObserver` keeps `tabindex` synchronized and moves focus to the nearest neighbour if the focused item is removed or disabled, dispatching a bubbling `roving-change` `CustomEvent` with `{ index, element }`. Use `useRovingFocus(containerRef, options)` in Vue or pure, Vue-free `createRovingFocus(root, options)` in plain DOM. See the [roving focus guide](./site/guide/roving-focus.md) ([العربية](./site/ar/guide/roving-focus.md)).
+
+#### Tree views
+
+Use `TreeView` instead of flat roving focus for nested folders. `ArrowRight` expands in LTR and `ArrowLeft` expands in RTL. Press the same key again to enter the first child. The opposite key collapses or moves to the parent.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TreeView } from 'vue-rtl-kit'
+
+const nodes = [{ id: 'ملفات', children: [{ id: 'تقرير' }] }]
+const expanded = ref<string[]>([])
+const active = ref<string | null>(null)
+</script>
+
+<template>
+  <TreeView :nodes="nodes" v-model:expanded="expanded" v-model:active="active" dir="rtl" aria-label="المستندات">
+    <template #label="{ row }">{{ row.id }}</template>
+  </TreeView>
+</template>
+```
+
+For custom markup, bind `useTreeFocus({ nodes, expanded, active, dir, onSelect })` to refs. Outside Vue, `treeFlatten`, `treeKeyboard` and `treeAria` give you the visible rows, keyboard actions and treeitem attributes. See the [tree guide](./site/guide/tree.md).
+
+**عرض الشجرة:** يفتح السهم الأيسر الفرع في RTL والأيمن في LTR. اضغط السهم نفسه مرة أخرى للانتقال إلى أول عنصر تحته، أو السهم المعاكس لطيّ الفرع أو الصعود إلى الأب. راجع [دليل الشجرة](./site/ar/guide/tree.md).
 
 #### Typeahead: `createTypeahead` and `useTypeahead`
 

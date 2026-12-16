@@ -161,6 +161,21 @@ export type {
   RovingOrientation,
 } from './roving'
 
+export { treeAria, treeFlatten, treeKeyboard } from './tree'
+export type {
+  TreeAriaAttrs,
+  TreeAriaOptions,
+  TreeExpanded,
+  TreeId,
+  TreeKeyboardOptions,
+  TreeKeyboardResult,
+  TreeNode,
+  TreeRow,
+} from './tree'
+export { useTreeFocus } from './composables/useTreeFocus'
+export type { TreeContainerProps, TreeItemProps, UseTreeFocusOptions, UseTreeFocusReturn } from './composables/useTreeFocus'
+export { TreeView } from './components/TreeView'
+
 export { createTypeahead } from './typeahead'
 export type {
   TypeaheadController,

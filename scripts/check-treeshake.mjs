@@ -15,6 +15,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"SmsCounter"', // Match the component name, not the useSmsCounter export.
   '"ShortcutHint"',
   '"PaginationNav"',
+  '"TreeView"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -77,6 +78,8 @@ const CASES = [
   { spec: 'vCopy', maxGzip: 1.5 * 1024, forbidVue: true },
   { spec: 'createRovingFocus', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true },
   { spec: 'vRoving', maxGzip: 1.5 * 1024, forbidVue: true },
+  { spec: 'treeKeyboard', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'TreeView', maxGzip: 3 * 1024 - 1, forbidCollation: true },
   { spec: 'createTypeahead', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true },
   { spec: 'useTypeahead', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
   { spec: 'formatDateRange', maxGzip: MAX_GZIP, forbidVue: true },

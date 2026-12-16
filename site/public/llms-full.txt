@@ -1100,6 +1100,17 @@ Sources:
 - [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
 - [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
 
+## Tree views: TreeView, useTreeFocus, treeFlatten, treeKeyboard and treeAria
+
+Import `TreeView` locally. Pass `nodes` with unique string or number IDs and optional `children`, `v-model:expanded` (array or Set of IDs), `v-model:active` (ID or null), and optionally `dir`. Supply an accessible name and use `#label="{ row }"` for row text. Indentation uses padding-inline-start. For custom markup, `useTreeFocus({ nodes, expanded, active, dir?, onSelect? })` takes three refs and an optional direction ref or getter, falling back to the nearest RTL kit context. Bind `containerProps` on the tree (includes `onKeydown`) and `itemProps(row.id)` for each computed visible row. One item has tabindex 0. Focus follows active after rendering, moving to a closing ancestor or the first row after removal. Safe for SSR.
+
+Without Vue, `treeFlatten(nodes, expanded)` returns visible rows in depth-first order, skipping repeated IDs. `treeKeyboard(key, { rows, activeId, dir = 'ltr', selectionMode = 'single' })` returns `{ activeId, expand, collapse, select, toggle, none }` or null for unrelated keys or no rows. Left in RTL and Right in LTR expand a closed branch or enter its first child. The other arrow collapses or goes to the parent. Up/Down move through visible rows, Home/End jump to the ends, * opens sibling branches, Enter and Space select (Space toggles in multiple mode). `treeAria(row, { selected, label? })` gives treeitem attributes, omitting aria-expanded for leaves.
+
+Sources:
+- [Tree views](https://marwanmaher0.github.io/vue-rtl-kit/guide/tree)
+- [عرض الشجرة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tree)
+- [Tree API](https://marwanmaher0.github.io/vue-rtl-kit/api#tree)
+
 ## RTL pagination: paginationRange, pageLabel, usePagination, and PaginationNav
 
 `paginationRange({ page, pageCount, siblings?, boundaries? })` is Vue-free. It returns a logically ascending array of `{ type: 'page', page, key }` and `{ type: 'ellipsis', key }` items. Use the keys as supplied: page keys follow the page number, and ellipsis keys follow their logical side. Finite inputs are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. `pageCount`, `siblings`, and `boundaries` are clamped to zero or more, and non-finite inputs fall back to `page: 1`, `pageCount: 0`, `siblings: 1`, `boundaries: 1`. With zero pages, the normalized page is `0` and the returned range is empty. Otherwise `page` is clamped to `1..pageCount`. The range length is `min(pageCount, 2 * boundaries + 2 * siblings + 3)` with normalized options.
