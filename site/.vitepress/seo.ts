@@ -224,6 +224,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/chart-axis': {
+    en: ['RTL chart axes in Vue with useChartAxis', 'Place the first tick on the right, format compact Arabic labels with consistent digits, and convert tooltip coordinates back to values in SVG or canvas charts.'],
+    ar: ['محاور الرسوم البيانية في Vue مع useChartAxis', 'ضع أول تدريجة على اليمين، واختصر التسميات العربية بنظام أرقام موحّد، وحوّل إحداثيات المؤشر إلى قيم في رسوم SVG أو Canvas.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],

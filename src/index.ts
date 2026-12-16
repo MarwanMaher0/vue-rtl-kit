@@ -95,6 +95,11 @@ export { useShortcut } from './composables/useShortcut'
 export type { UseShortcutOptions } from './composables/useShortcut'
 export { ShortcutHint } from './components/ShortcutHint'
 
+export { axisSide, formatTick, formatTicks, legendOrder, mirrorAnchor, mirrorBand, mirrorScale, niceTicks } from './chartaxis'
+export type { AxisAnchor, FormatTickOptions, MirrorOptions, NiceTicksOptions, NiceTicksResult } from './chartaxis'
+export { useChartAxis } from './composables/useChartAxis'
+export type { UseChartAxisOptions, UseChartAxisReturn } from './composables/useChartAxis'
+
 export { paginationRange, pageLabel, usePagination } from './pagination'
 export type {
   PageLabelOptions,
