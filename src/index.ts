@@ -274,6 +274,22 @@ export {
 } from './search'
 export type { SearchMatch, SearchOptions } from './search'
 
+export {
+  arabicDistance,
+  fuzzyMatch,
+  fuzzyScore,
+  suggestClosest,
+} from './fuzzy'
+export type {
+  ArabicDistanceCosts,
+  ArabicDistanceOptions,
+  FuzzyMatchOptions,
+  FuzzyMatchResult,
+  FuzzyRange,
+  SuggestClosestOptions,
+} from './fuzzy'
+export { useFuzzyMatch } from './composables/useFuzzyMatch'
+
 export { findPunctuationIssues, localizePunctuation } from './punctuation'
 export type { PunctuationIssue, PunctuationIssueCode, PunctuationOptions } from './punctuation'
 export { useArabicPunctuation } from './composables/useArabicPunctuation'

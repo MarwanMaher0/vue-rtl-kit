@@ -49,6 +49,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` for a readable [text diff](#text-diff) following both texts and the options; SSR-safe. |
+| `useFuzzyMatch` | `<T>(items: MaybeRefOrGetter<readonly T[] \| null \| undefined>, query: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<FuzzyMatchOptions<T> \| null \| undefined>) => ComputedRef<FuzzyMatchResult<T>[]>` | Read-only computed [fuzzy ranking](#fuzzy) of a list against a query; items, query and options accept a value, ref or getter, and it holds only a computed ref, so it is SSR-safe. Not auto-imported in Nuxt. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -869,6 +870,67 @@ lightStem('Hello') // 'hello'
 stopwordsFor('ar').has('في') // true
 extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // 'الكتاب'
 extractKeywords('الكتاب الجميل كتاب جميل', { ngrams: 2 })[0].stem // 'كتاب جميل'
+```
+
+## Fuzzy matching {#fuzzy}
+
+Typo-tolerant matching for Arabic (and mixed Arabic / Latin) search boxes, name lookups and did-you-mean hints. The standalone helpers do not import Vue, touch no DOM, use no network, and import nothing from the rest of the library; the folding rules of `foldSearchText` are copied inside `src/fuzzy.ts`. This is character-level typo tolerance, not stemming, root extraction or phonetic matching. See [Fuzzy matching](/guide/fuzzy) for the cost table, the scoring formula and Vue examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `arabicDistance` | `(a: string \| null \| undefined, b: string \| null \| undefined, options?: ArabicDistanceOptions \| null) => number` | Weighted Damerau-Levenshtein distance over code points after `NFKC` and Latin case folding. A substitution inside a confusable group (alef forms `آ` `أ` `إ` `ا`, `ي` against `ى`, `ة` against `ه`) costs `0.2`; inserting, deleting or substituting a diacritic or tatweel costs `0`; an adjacent swap costs `1`; anything else costs `1`. `maxDistance` stops early and returns `Infinity` above the bound, and `costs` overrides any edit cost. Non-string input is read as an empty string; never throws. |
+| `fuzzyScore` | `(query: string \| null \| undefined, text: string \| null \| undefined) => number` | Relevance in `0..1`. Folds both sides, takes the distance against the best candidate (the whole text or any single word), normalises it by the longer side, scales it by how much of the text the query covers, and adds a `0.15` prefix bonus and a `0.10` word-start bonus before clamping. Returns `0` for an empty query or text; never throws. |
+| `fuzzyMatch` | `<T>(query: string \| null \| undefined, items: readonly T[] \| null \| undefined, options?: FuzzyMatchOptions<T> \| null) => FuzzyMatchResult<T>[]` | Rank items against a query: `[{ item, score, index, ranges }]` sorted by score descending and then original order, with highlight ranges in UTF-16 offsets of each item's original text. `getText` reads the searchable text (default: the item itself, then `text`, `name`, `label`), `threshold` defaults to `0.6`, `limit` to `10` and `minLength` to `2`. Queries over 64 characters are truncated, `null` items are skipped, and an empty or too-short query returns `[]`; never throws. |
+| `suggestClosest` | `(word: string \| null \| undefined, dictionary: Iterable<string> \| null \| undefined, options?: SuggestClosestOptions \| null) => string \| null` | The closest dictionary entry within `maxDistance` (default `2`) after folding both sides, or `null`. Ties keep the first candidate in dictionary order; never throws. |
+| `useFuzzyMatch` | `<T>(items: MaybeRefOrGetter<readonly T[] \| null \| undefined>, query: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<FuzzyMatchOptions<T> \| null \| undefined>) => ComputedRef<FuzzyMatchResult<T>[]>` | Return a read-only computed ranking following items, query and options (value, ref or getter). Holds only a computed ref, so it is SSR-safe. Not auto-imported in Nuxt. |
+
+```ts
+interface ArabicDistanceCosts {
+  insert?: number      // default 1
+  delete?: number      // default 1
+  substitute?: number  // default 1
+  swap?: number        // default 1
+  confusable?: number  // default 0.2
+  ignorable?: number   // default 0
+}
+
+interface ArabicDistanceOptions {
+  maxDistance?: number
+  costs?: ArabicDistanceCosts
+}
+
+interface FuzzyRange {
+  start: number
+  end: number
+}
+
+interface FuzzyMatchResult<T> {
+  item: T
+  score: number
+  index: number
+  ranges: FuzzyRange[]
+}
+
+interface FuzzyMatchOptions<T> {
+  getText?: (item: T, index: number) => string | null | undefined
+  threshold?: number   // default 0.6
+  limit?: number       // default 10
+  minLength?: number   // default 2
+}
+
+interface SuggestClosestOptions {
+  maxDistance?: number // default 2
+}
+```
+
+```ts
+import { arabicDistance, fuzzyMatch, fuzzyScore, suggestClosest } from 'vue-rtl-kit'
+
+arabicDistance('محمد', 'محمود') // 1
+arabicDistance('احمد', 'أحمد') // 0.2
+fuzzyScore('محمد', 'مُحَمَّدٌ') // 1
+fuzzyMatch('محمد', ['مرحبا مُحَمَّدٌ!'])[0].ranges // [{ start: 6, end: 15 }]
+suggestClosest('محمود', ['خالد', 'محمد']) // 'محمد'
 ```
 
 ## Slugs {#slugify}
