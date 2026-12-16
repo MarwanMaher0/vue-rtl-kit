@@ -49,6 +49,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) لـ[فروق نص](#text-diff) مقروءة يتابعان النصين والخيارات؛ آمنة مع SSR. |
+| `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | مراجع محسوبة للقراءة فقط (`stripped` و`normalized` و`coverage` و`issues`) لـ[التشكيل والحركات العربية](#harakat)؛ آمنة مع SSR. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -444,6 +445,20 @@ resolveDirection('ar-EG', { ar: 'rtl' }) // rtl
 | `zeroWidth` | `zero-width` | يحذف U+200B–200D وU+2060 وU+FEFF، مع إبقاء U+200C للفارسية ومحرف الوصل U+200D في سلاسل الرموز التعبيرية. |
 
 راجع [دليل تنظيف النص العربي](/ar/guide/text-fix) لأمثلة على تحديد موضع التعديل ومعاينة التصحيح وتنظيف الحقل تلقائيًا.
+
+## التشكيل والحركات العربية {#harakat}
+
+إزالة التشكيل العربي وفحصه وتوحيد ترتيبه دون تغيير الحروف الأصلية أو محارف التحكم بالاتجاه أو محرفَي الوصل والمنع أو التطويل (إلا بطلب) أو علامات الضبط القرآني (إلا بطلب). دوال نقية ومستقلة عن Vue وآمنة مع SSR.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `hasHarakat` | `(text: string) => boolean` | تعيد `true` عند احتواء النص على حركة أساسية واحدة على الأقل (`U+064B–U+0652`) أو ألف خنجرية (`U+0670`). |
+| `stripHarakat` | `(text: string, options?: StripHarakatOptions) => string` | تزيل الفتحة والضمة والكسرة والسكون والشدّة والتنوين والألف الخنجرية (ما لم يكن `daggerAlef: false`)، وتزيل العلامات القرآنية عند `quranic: true` والتطويل عند `tatweel: true`، مع الإبقاء على محارف `keep`. |
+| `inspectHarakat` | `(text: string) => HarakatInspection` | تعيد `{ letters, marked, coverage, words, issues }` بإزاحات بوحدات UTF-16 في النص الأصلي. |
+| `normalizeHarakat` | `(text: string, options?: NormalizeHarakatOptions) => string` | توحّد ترتيب الحركات وفق `'shadda-first'` (افتراضيًا) أو `'vowel-first'`، وتحذف الحركات المكررة عند `dedupe: true` والحركات اليتيمة أو الواقعة على غير الحروف عند `dropOrphans: true` دون المساس بالحروف الأصلية. |
+| `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | مراجع محسوبة للقراءة فقط `stripped` و`normalized` و`coverage` و`issues`؛ آمنة مع SSR. |
+
+بنية `HarakatWordInfo` هي `{ text, start, end, marked, missingShadda }` حيث `start` و`end` إزاحتان بوحدات UTF-16 (`text === input.slice(start, end)`)، و`marked` عدد الحروف العربية المشكولة في الكلمة، و`missingShadda` تساوي `true` في الكلمات المشكولة التي تبدأ بـ`ال` الشمسية قبل حرف شمسي ينقصه تشديد. وبنية `HarakatIssue` هي `{ code: HarakatIssueCode, start, end }` حيث `HarakatIssueCode = 'orphan-mark' | 'double-vowel' | 'order' | 'mark-on-non-letter'`. راجع [دليل الحركات والتشكيل العربي](/ar/guide/harakat).
 
 ## علامات الترقيم العربية {#punctuation}
 

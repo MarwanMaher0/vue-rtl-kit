@@ -231,6 +231,30 @@ Sources:
 - [تنظيف النص العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/text-fix)
 - [Text cleanup API](https://marwanmaher0.github.io/vue-rtl-kit/api#text-fix)
 
+## Arabic harakat (diacritics)
+
+stripHarakat, inspectHarakat, normalizeHarakat and hasHarakat in src/harakat.ts are pure, Vue-free, DOM-free and SSR-safe helpers with zero internal module imports. Base letters, bidi controls, ZWJ/ZWNJ joiners, Latin text and emoji are never altered.
+
+- hasHarakat(text): returns true when text contains any core haraka (U+064B–U+0652) or dagger alef (U+0670).
+- stripHarakat(text, { keep = [], quranic = false, tatweel = false, daggerAlef = true }): removes fatha, damma, kasra, sukun, shadda, tanwin and optional dagger alef; removes Quranic annotation marks (U+0610–U+061A, U+0653, U+0656–U+065F, U+06D6–U+06ED) only when quranic is true and tatweel (U+0640) only when tatweel is true; preserves any characters in keep.
+- inspectHarakat(text): returns { letters, marked, coverage, words, issues } with UTF-16 code unit offsets. Each word is { text, start, end, marked, missingShadda } where missingShadda flags vowelled definite sun-letter words missing shadda. Issues use codes 'orphan-mark', 'double-vowel', 'order' and 'mark-on-non-letter'.
+- normalizeHarakat(text, { order = 'shadda-first', dedupe = true, dropOrphans = true }): canonicalizes combining mark order ('shadda-first' or 'vowel-first'), drops duplicate vowels and marks after spaces or digits, and guarantees stripHarakat(normalizeHarakat(x)) === stripHarakat(x).
+- useHarakat(text, options?): SSR-safe Vue composable accepting a ref, getter or string and optional reactive options, returning computed stripped, normalized, coverage and issues refs.
+
+```ts
+import { inspectHarakat, normalizeHarakat, stripHarakat } from 'vue-rtl-kit'
+
+stripHarakat('مُـحَمَّدٌ قَالَ\u06D6') // 'مـحمد قال\u06D6'
+normalizeHarakat('رَب\u0650\u0651') === normalizeHarakat('رَب\u0651\u0650') // true
+inspectHarakat('الشَمسُ').words[0]?.missingShadda // true
+```
+
+Sources:
+- [Arabic harakat](https://marwanmaher0.github.io/vue-rtl-kit/guide/harakat)
+- [الحركات والتشكيل العربي](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/harakat)
+- [Arabic harakat API](https://marwanmaher0.github.io/vue-rtl-kit/api#harakat)
+- [مرجع التشكيل والحركات العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#harakat)
+
 ## Text diffs: review edits to Arabic text
 
 A generic character diff splits Arabic words between their joined letters, reports added tashkeel as a full word replacement, and renders insertions and deletions in the wrong visual order inside RTL paragraphs. diffText(before, after, options?) in src/textdiff.ts is a pure, Vue-free, DOM-free export that runs a linear-space Myers diff (middle-snake divide and conquer with common prefix/suffix trimming) over grapheme-safe tokens and returns ordered { type: 'equal' | 'insert' | 'delete', text } segments. Adjacent same-type segments are merged; concatenating equal + insert text rebuilds after exactly, and with no ignore options equal + delete rebuilds before. Equal and insert segments keep the original after spelling; delete segments keep the original before spelling. Non-string input is treated as ''; identical inputs give one equal segment; two empty inputs give []. The function never throws and is SSR-safe.

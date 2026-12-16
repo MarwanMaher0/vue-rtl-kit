@@ -297,6 +297,18 @@ export { findTextIssues, fixArabicText } from './textfix'
 export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'
 export { useArabicTextFix } from './composables/useArabicTextFix'
 export type { UseArabicTextFixReturn } from './composables/useArabicTextFix'
+export { hasHarakat, inspectHarakat, normalizeHarakat, stripHarakat } from './harakat'
+export type {
+  HarakatInspection,
+  HarakatIssue,
+  HarakatIssueCode,
+  HarakatOrder,
+  HarakatWordInfo,
+  NormalizeHarakatOptions,
+  StripHarakatOptions,
+} from './harakat'
+export { useHarakat } from './composables/useHarakat'
+export type { UseHarakatOptions, UseHarakatReturn } from './composables/useHarakat'
 export { arabicCleanDirective, vArabicClean } from './directives/vArabicClean'
 export { arabicListDirective, vArabicList } from './directives/vArabicList'
 export type { ArabicListDirectiveValue } from './directives/vArabicList'

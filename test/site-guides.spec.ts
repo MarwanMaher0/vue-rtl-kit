@@ -27,6 +27,7 @@ import { createRtl } from '../src/core'
 import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
 import { findPunctuationIssues, localizePunctuation } from '../src/punctuation'
+import { hasHarakat, inspectHarakat, normalizeHarakat, stripHarakat } from '../src/harakat'
 import { slugify } from '../src/slug'
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
@@ -421,7 +422,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/harakat.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -719,6 +720,26 @@ describe('site guide examples', () => {
       expect(vue[0]).toContain('useCsvExport(rows, {')
       expect(vue[0]).toContain('تصدير CSV')
       expect(vue[0]).toContain('<section dir="rtl" lang="ar"')
+    }
+  })
+
+  it('matches every documented harakat example in both languages', async () => {
+    for (const path of ['guide/harakat.md', 'ar/guide/harakat.md']) {
+      const markdown = await readSite(path)
+      const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(
+          block,
+          ['hasHarakat', 'stripHarakat', 'inspectHarakat', 'normalizeHarakat'],
+          [hasHarakat, stripHarakat, inspectHarakat, normalizeHarakat],
+        ))
+      }
+      expect({ path, blocks: blocks.length }).toEqual({ path, blocks: 2 })
+      expect({ path, results: results.length }).toEqual({ path, results: 10 })
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
     }
   })
 

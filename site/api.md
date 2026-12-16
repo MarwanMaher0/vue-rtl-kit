@@ -49,6 +49,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` for a readable [text diff](#text-diff) following both texts and the options; SSR-safe. |
+| `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | Read-only computed `stripped`, `normalized`, `coverage` and `issues` refs for [Arabic harakat](#harakat); SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -444,6 +445,20 @@ Use these helpers on text intended for display or storage, not as a [folded sear
 | `zeroWidth` | `zero-width` | Remove U+200B–200D, U+2060 and U+FEFF, preserving U+200C for `fa` and emoji-sequence ZWJs. |
 
 See the [text cleanup guide](/guide/text-fix) for examples of inspecting a range, previewing corrections and cleaning a field automatically.
+
+## Arabic harakat {#harakat}
+
+Strip, inspect and canonically normalize Arabic diacritics without altering base letters, bidi controls, joiners, tatweel (unless requested) or Quranic annotation marks (unless requested). Pure, Vue-free, DOM-free and SSR-safe.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `hasHarakat` | `(text: string) => boolean` | Return `true` when `text` contains at least one core haraka (`U+064B–U+0652`) or dagger alef (`U+0670`). |
+| `stripHarakat` | `(text: string, options?: StripHarakatOptions) => string` | Remove fatha, damma, kasra, sukun, shadda, tanwin and dagger alef (unless `daggerAlef: false`), plus Quranic annotation marks when `quranic: true` and tatweel when `tatweel: true`, preserving any character in `keep`. |
+| `inspectHarakat` | `(text: string) => HarakatInspection` | Return `{ letters, marked, coverage, words, issues }` with UTF-16 code unit offsets into `text`. |
+| `normalizeHarakat` | `(text: string, options?: NormalizeHarakatOptions) => string` | Reorder combining marks to `'shadda-first'` (default) or `'vowel-first'`, drop duplicate vowels when `dedupe: true` and drop orphan/non-letter marks when `dropOrphans: true`, never changing base letters. |
+| `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | Reactive computed `stripped`, `normalized`, `coverage` and `issues` refs; SSR-safe. |
+
+`HarakatWordInfo` is `{ text, start, end, marked, missingShadda }` where `start` and `end` are UTF-16 code unit offsets (`text === input.slice(start, end)`), `marked` is the count of marked Arabic letters in the word, and `missingShadda` is `true` for vowelled words with an assimilated definite article before a sun letter lacking shadda. `HarakatIssue` is `{ code: HarakatIssueCode, start, end }` with `HarakatIssueCode = 'orphan-mark' | 'double-vowel' | 'order' | 'mark-on-non-letter'`. See the [Arabic harakat guide](/guide/harakat).
 
 ## Arabic punctuation {#punctuation}
 
