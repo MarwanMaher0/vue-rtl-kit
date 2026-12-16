@@ -107,6 +107,8 @@ const CASES = [
   { spec: 'useBusinessDays', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'toHijri', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useHijriDate', maxGzip: 1.5 * 1024, forbidComponents: true, forbidCollation: true },
+  { spec: 'occasionsInYear', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useOccasions', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'buildMonthGrid', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useCalendarGrid', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'parseArabicDatePhrase', maxGzip: 5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },

@@ -32,6 +32,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePrayerTimes` | `(options: MaybeRefOrGetter<PrayerOptions>)` | مراجع محسوبة تعرض [مواقيت اليوم](#prayer) والصلاة التالية وعدد الثواني المتبقية. لا يبدأ المؤقّت عند العرض على الخادم. |
 | `useBusinessDays` | `(options?: MaybeRefOrGetter<UseBusinessDaysOptions \| undefined>) => UseBusinessDaysReturn` | مرجعان محسوبان (`weekend` و`firstDayOfWeek`) مع دوال [أيام العمل والعطلات الأسبوعية](#workweek) المربوطة تفاعليًا بـ `country` و`weekend` و`holidays` و`timeZone`؛ آمنة مع SSR. |
 | `useHijriDate` | `(date: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseHijriDateOptions \| undefined>) => UseHijriDateReturn` | أجزاء [التاريخ الهجري والنص المنسّق](#hijri) تفاعليًا مع التاريخ واللغة النشطة ونظام الأرقام المهيّأ في `createRtl()` (ويفوز الخيار الصريح) وخيارات التقويم والنمط؛ تعيد أجزاء `null` للتاريخ غير الصالح أو خارج النطاق؛ آمنة مع SSR. |
+| `useOccasions` | `(date?: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseOccasionsOptions \| null \| undefined>) => UseOccasionsReturn` | [المناسبات الإسلامية](#occasions) ليوم معيّن تفاعليًا: المراجع المحسوبة `today` و`next` و`ramadan`، تُقرأ من جديد عند منتصف الليل المحلي؛ يُلغى المؤقّت مع النطاق ولا يبدأ على الخادم أبدًا. |
 | `useArabicDatePhrase` | `(text: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<UseArabicDatePhraseOptions \| undefined>) => UseArabicDatePhraseReturn` | مراجع محسوبة للقراءة فقط تعرض نتيجة [عبارة التاريخ](#date-phrases) وتاريخ بدايتها ومعاينتها باللغة المطلوبة؛ آمنة مع SSR. |
 | `useZatcaQr` | `(source: MaybeRefOrGetter<ZatcaInvoiceInput \| null \| undefined>) => UseZatcaQrReturn` | [حالة رمز QR للفاتورة الضريبية](#zatca) للقراءة فقط (`payload` و`valid` و`problems`)، وتتابع كائن فاتورة تفاعليًا أو مرجعًا أو دالة جالبة. تبقى `payload` سلسلة فارغة `''` إلى أن تصير كل الحقول قابلة للكتابة، وهي آمنة مع SSR. |
 | `useCsvImport` | `<S extends CsvSchema>(schema: MaybeRefOrGetter<S>, options?: MaybeRefOrGetter<UseCsvImportOptions \| undefined>) => UseCsvImportReturn<S>` | تقرأ ملف CSV من جدول بيانات عربي على صورة `File` أو `Blob` وتعرض [حالة الاستيراد](#csv-import) للقراءة فقط (`status` و`encoding` و`delimiter` و`headers` و`mapping` و`preview` و`rows` و`errors`) إضافة إلى `load(file)` و`reset()`؛ آمنة مع SSR. |
@@ -1312,7 +1313,7 @@ interface UsePlateInputReturn {
 
 ## أيام العمل والعطلات الأسبوعية {#workweek}
 
-جداول العطلات الأسبوعية وبداية الأسبوع وحسابات أيام العمل الآمنة عبر المناطق الزمنية للدول `SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA` (مع قيمة احتياطية `[6, 0]` ويوم الإثنين لبداية الأسبوع). لا تستورد الدوال الثماني المستقلة أي شيء من Vue ولا تمس DOM أو الشبكة؛ وتعمل `useBusinessDays` بأمان مع SSR وتتابع تغيّر `country` و`weekend` و`holidays` و`timeZone`. لا تُضمَّن جداول هجرية أو قمرية ثابتة لأن مواعيد الأعياد وفترات الإجازات الرسمية تتحدد بإعلانات رؤية الهلال والقرارات الحكومية سنويًا؛ مرّر التواريخ أو النطاقات المعتمدة عبر `options.holidays`. راجع [دليل أيام العمل والعطلات الأسبوعية](/ar/guide/workweek) للاطلاع على جداول الدول ومثال تقدير موعد التسليم.
+جداول العطلات الأسبوعية وبداية الأسبوع وحسابات أيام العمل الآمنة عبر المناطق الزمنية للدول `SA` و`AE` و`EG` و`JO` و`KW` و`QA` و`BH` و`OM` و`MA` (مع قيمة احتياطية `[6, 0]` ويوم الإثنين لبداية الأسبوع). لا تستورد الدوال الثماني المستقلة أي شيء من Vue ولا تمس DOM أو الشبكة؛ وتعمل `useBusinessDays` بأمان مع SSR وتتابع تغيّر `country` و`weekend` و`holidays` و`timeZone`. لا تُضمَّن جداول هجرية أو قمرية ثابتة في دوال أيام العمل (جدول [المناسبات الإسلامية](#occasions) يعطي تواريخ محسوبة للّافتات لا إجازات مؤكَّدة) لأن مواعيد الأعياد وفترات الإجازات الرسمية تتحدد بإعلانات رؤية الهلال والقرارات الحكومية سنويًا؛ مرّر التواريخ أو النطاقات المعتمدة عبر `options.holidays`. راجع [دليل أيام العمل والعطلات الأسبوعية](/ar/guide/workweek) للاطلاع على جداول الدول ومثال تقدير موعد التسليم.
 
 | التصدير | التوقيع | الوصف |
 | --- | --- | --- |
@@ -1997,6 +1998,112 @@ fromHijri(1445, 9, 1) // 11 مارس 2024 عند منتصف الليل المح�
 fromHijri(1446, 1, 1) // 7 يوليو 2024
 hijriMonthLength(1445, 8) // 29
 formatHijri(new Date(2024, 2, 11), { locale: 'ar', style: 'long' }) // '١ رمضان ١٤٤٥ هـ'
+```
+
+## المناسبات الإسلامية {#occasions}
+
+تعطي `occasionsInYear` و`occasionOn` و`nextOccasion` و`ramadanInfo` التواريخ الميلادية لرمضان والعيدين وسبع مناسبات أخرى من جدول مجمّد واحد، وتضيف `useOccasions` مراجع محسوبة تتغيّر عند منتصف الليل المحلي. كل تاريخ محسوب عبر `toHijri` و`fromHijri` و`hijriMonthLength`. الدوال الأربع نقية وخالية من Vue ولا تمس DOM ولا ترمي خطأً أبدًا. التواريخ محسوبة وقد تختلف بيوم عن رؤية الهلال المحلية؛ ويتابع `offsetDays` الإعلان الرسمي. راجع [دليل المناسبات الإسلامية](/ar/guide/occasions).
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `ISLAMIC_OCCASIONS` | `readonly IslamicOccasion[]` | الجدول المجمّد للمناسبات العشر، مرتّبًا بحسب التاريخ الهجري. |
+| `occasionsInYear` | `(gregorianYear: number, options?: OccasionOptions \| null) => OccasionRange[]` | كل مناسبة يقع يوم واحد منها على الأقل في السنة الميلادية، مرتّبة بحسب `start`، من كل السنوات الهجرية المتقاطعة معها. قد تحمل السنة المناسبة نفسها مرتين، والنطاق الذي يعبر 1 يناير يُعاد كاملًا في السنتين. تعيد `[]` لسنة ليست عددًا صحيحًا أو لا يمثّلها التقويم. |
+| `occasionOn` | `(date: HijriDateInput \| null \| undefined, options?: OccasionOptions \| null) => OccasionRange[]` | المناسبات التي تشمل اليوم المحلي، بترتيب الجدول. تعيد `[]` للتاريخ غير الصالح. |
+| `nextOccasion` | `(date: HijriDateInput \| null \| undefined, options?: NextOccasionOptions \| null) => NextOccasion \| null` | أقرب مناسبة تبدأ في اليوم نفسه أو بعده، مع عدد الأيام الكاملة حتى `start`. تُتخطّى المناسبة الجارية؛ ويتخطّى `includeToday: false` المناسبة التي تبدأ في اليوم نفسه أيضًا. تعيد `null` للتاريخ غير الصالح أو إذا لم يبقَ ما يُعاد. |
+| `ramadanInfo` | `(date: HijriDateInput \| null \| undefined, options?: OccasionOptions \| null) => RamadanInfo \| null` | يوم رمضان والأيام الباقية والعشر الأواخر وأيام عيد الفطر الثلاثة. لا تستخدم `ids`. تعيد `null` للتاريخ غير الصالح. |
+| `useOccasions` | `(date?: MaybeRefOrGetter<HijriDateInput \| null \| undefined>, options?: MaybeRefOrGetter<UseOccasionsOptions \| null \| undefined>) => UseOccasionsReturn` | المراجع المحسوبة `today` و`next` و`ramadan` لتاريخ يأتي من مرجع أو دالة جالبة. تُقرأ الدالة الجالبة من جديد عند منتصف الليل المحلي بمؤقّت لا يبدأ إلا في المتصفح داخل نطاق تأثيرات ويُلغى عند التخلص من النطاق. ومن دون `date` تتابع ساعة الجهاز. |
+
+| `id` | `hijriMonth` | `hijriDay` | `days` | `nameAr` | `nameEn` | `kind` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `hijri-new-year` | 1 | 1 | 1 | رأس السنة الهجرية | Islamic New Year | `holiday` |
+| `ashura` | 1 | 10 | 1 | عاشوراء | Ashura | `fasting` |
+| `mawlid` | 3 | 12 | 1 | المولد النبوي | Mawlid | `holiday` |
+| `isra-miraj` | 7 | 27 | 1 | الإسراء والمعراج | Isra and Miraj | `religious` |
+| `mid-shaaban` | 8 | 15 | 1 | ليلة النصف من شعبان | Mid-Shaaban | `religious` |
+| `ramadan` | 9 | 1 | 30 | رمضان | Ramadan | `fasting` |
+| `laylat-al-qadr` | 9 | 27 | 1 | ليلة القدر | Laylat al-Qadr | `religious` |
+| `eid-al-fitr` | 10 | 1 | 3 | عيد الفطر | Eid al-Fitr | `holiday` |
+| `arafat` | 12 | 9 | 1 | يوم عرفة | Day of Arafat | `holiday` |
+| `eid-al-adha` | 12 | 10 | 4 | عيد الأضحى | Eid al-Adha | `holiday` |
+
+```ts
+export type OccasionId =
+  | 'hijri-new-year' | 'ashura' | 'mawlid' | 'isra-miraj' | 'mid-shaaban'
+  | 'ramadan' | 'laylat-al-qadr' | 'eid-al-fitr' | 'arafat' | 'eid-al-adha'
+export type OccasionKind = 'religious' | 'holiday' | 'fasting'
+
+export interface IslamicOccasion {
+  readonly id: OccasionId
+  readonly hijriMonth: number // 1 to 12
+  readonly hijriDay: number // First day in that month
+  readonly days: number // Length in days; a range never leaves its Hijri month
+  readonly nameAr: string
+  readonly nameEn: string
+  readonly kind: OccasionKind
+}
+
+export interface OccasionOptions {
+  calendar?: HijriCalendar // Default: 'islamic-umalqura'; any other value falls back to it
+  offsetDays?: number // Default: 0; rounded and clamped to -2 through 2
+  ids?: readonly OccasionId[] // Default: every occasion
+}
+
+export interface NextOccasionOptions extends OccasionOptions {
+  includeToday?: boolean // Default: true
+}
+
+export interface OccasionNames {
+  ar: string
+  en: string
+}
+
+export interface OccasionRange {
+  id: OccasionId
+  start: Date // First day, at local noon
+  end: Date // Last day, at local noon
+  hijriYear: number
+  names: OccasionNames
+}
+
+export interface NextOccasion {
+  occasion: OccasionRange
+  daysUntil: number // 0 when the occasion starts on the given day
+}
+
+export interface RamadanInfo {
+  isRamadan: boolean
+  day: number | null // 1 to 30; null outside Ramadan
+  daysLeft: number | null // 0 on the last day; null outside Ramadan
+  isLastTen: boolean // From 21 Ramadan to the end of the month
+  isEidWindow: boolean // 1 to 3 Shawwal
+}
+
+export type UseOccasionsOptions = NextOccasionOptions
+
+export interface UseOccasionsReturn {
+  today: ComputedRef<OccasionRange[]>
+  next: ComputedRef<NextOccasion | null>
+  ramadan: ComputedRef<RamadanInfo | null>
+}
+```
+
+القيمتان `start` و`end` عند الظهر المحلي، فلا يغيّر التوقيت الصيفي اليوم، و`end` هو اليوم الأخير نفسه. يحرّك `offsetDays` التقويم كله ولا يغيّر طول الشهر. يغطي التقويم الافتراضي `islamic-umalqura` السنوات 1300 إلى 1600 هـ (نوفمبر 1882 إلى نوفمبر 2174)، وخارجها تعيد الدوال `[]` أو `null`.
+
+```ts
+import { nextOccasion, occasionOn, occasionsInYear, ramadanInfo } from 'vue-rtl-kit'
+
+const [ramadan, eid] = occasionsInYear(2025, { ids: ['ramadan', 'eid-al-fitr'] })
+ramadan.start.toDateString() // 'Sat Mar 01 2025'
+ramadan.end.toDateString() // 'Sat Mar 29 2025'
+eid.start.toDateString() // 'Sun Mar 30 2025'
+occasionsInYear(2025, { ids: ['eid-al-fitr'], offsetDays: 1 })[0].start.toDateString() // 'Mon Mar 31 2025'
+occasionsInYear(2030, { ids: ['ramadan'] }).length // 2
+
+occasionOn(new Date(2025, 2, 27)).map(item => item.names.ar) // ['رمضان', 'ليلة القدر']
+nextOccasion(new Date(2025, 2, 20))?.daysUntil // 7
+ramadanInfo(new Date(2025, 2, 21))
+// { isRamadan: true, day: 21, daysLeft: 8, isLastTen: true, isEidWindow: false }
+ramadanInfo(new Date(2025, 2, 30))?.isEidWindow // true
 ```
 
 ## شبكة التقويم {#calendar-grid}

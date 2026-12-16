@@ -1638,7 +1638,7 @@ Pure, Vue-free Arab-region workweek schedules and time-zone-safe business-day ca
 - `getWeekend(country?, options?)` returns `Weekday[]` (`0` = Sunday … `6` = Saturday): `[5, 6]` (Friday–Saturday) for `SA`, `EG`, `JO`, `KW`, `QA`, `BH`, and `OM`; `[6, 0]` (Saturday–Sunday) for `AE` (since Jan 2022), `MA`, and unlisted/omitted countries; or a fresh copy of `options.weekend`.
 - `getFirstDayOfWeek(country?)` returns `Weekday` (`0` = Sunday, `1` = Monday, `6` = Saturday), preferring `Intl.Locale` (`getWeekInfo()` or `weekInfo`) on `und-${country}` and falling back to the built-in CLDR table (`0` for `SA`; `6` for `EG`, `JO`, `KW`, `QA`, `BH`, `OM`; `1` for `AE`, `MA`, and fallback).
 - `isWeekend(date, countryOrOptions?, options?)` and `isBusinessDay(date, options?)` accept `Date`, `number`, or ISO 8601 `string` inputs and resolve calendar days in `options.timeZone` (defaulting to the runtime zone).
-- `options.holidays` accepts `'YYYY-MM-DD'` strings and inclusive `{ start, end }` ranges. Built-in Hijri / lunar holiday tables are intentionally omitted because Eid and lunar holiday dates depend on official crescent-sighting announcements and cabinet decrees that differ by country, sector, and year.
+- `options.holidays` accepts `'YYYY-MM-DD'` strings and inclusive `{ start, end }` ranges. The business-day helpers intentionally apply no built-in Hijri / lunar holiday table (the Islamic occasions table gives calculated dates for banners, not confirmed holidays) because Eid and lunar holiday dates depend on official crescent-sighting announcements and cabinet decrees that differ by country, sector, and year.
 - `addBusinessDays(date, n, options?)` steps positive, negative, or `0` business days in `options.timeZone` while preserving wall-clock time across DST transitions and returning a new `Date` without mutating inputs; `nextBusinessDay` and `previousBusinessDay` step `+1` and `-1` business day respectively.
 - `businessDaysBetween(start, end, options?)` counts over half-open `[start, end)` by default (`0` when equal, negative when `end < start`) or closed `[start, end]` with `{ inclusive: true }`. Invalid dates (including calendar rollovers like `'2026-02-30'`), non-integer `n`, invalid `timeZone`, invalid `weekend`, and reversed holiday ranges throw `RangeError`.
 - `useBusinessDays(options?)` returns reactive `weekend` and `firstDayOfWeek` computed refs plus pre-bound helpers (`isWeekend`, `isBusinessDay`, `addBusinessDays`, `businessDaysBetween`, `nextBusinessDay`, `previousBusinessDay`) that track reactive `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. Import explicitly in Nuxt.
@@ -1686,6 +1686,44 @@ Sources:
 - [Hijri dates](https://marwanmaher0.github.io/vue-rtl-kit/guide/hijri)
 - [التواريخ الهجرية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/hijri)
 - [Hijri API](https://marwanmaher0.github.io/vue-rtl-kit/api#hijri)
+
+## Islamic occasions: occasionsInYear, occasionOn, nextOccasion, ramadanInfo, and useOccasions
+
+Gregorian dates for Ramadan banners, Eid greetings, and closing notices. Import `ISLAMIC_OCCASIONS`, `occasionsInYear`, `occasionOn`, `nextOccasion`, `ramadanInfo`, and `useOccasions` from `vue-rtl-kit`. `src/occasions.ts` holds one frozen table and no calendar arithmetic: every date comes from `toHijri`, `fromHijri`, and `hijriMonthLength`. The four functions are pure, Vue-free, DOM-free, and SSR-safe, and they never throw. The dates are calculated and can differ by a day from the local moon sighting that each country announces; do not present them as official holidays.
+
+- `ISLAMIC_OCCASIONS` is a frozen array of `{ id, hijriMonth, hijriDay, days, nameAr, nameEn, kind }` in Hijri date order: hijri-new-year (1 Muharram, holiday), ashura (10 Muharram, fasting), mawlid (12 Rabi al-Awwal, holiday), isra-miraj (27 Rajab, religious), mid-shaaban (15 Shaaban, religious), ramadan (1 Ramadan, 30 days, fasting), laylat-al-qadr (27 Ramadan, religious), eid-al-fitr (1 Shawwal, 3 days, holiday), arafat (9 Dhu al-Hijjah, holiday), eid-al-adha (10 Dhu al-Hijjah, 4 days, holiday). `kind` is 'religious' | 'holiday' | 'fasting', a general label and not a list of legal holidays. A range never leaves its Hijri month, so Ramadan covers 29 or 30 days.
+- Options for every function: `calendar` ('islamic-umalqura' by default, 'islamic-civil', or 'islamic-tbla'; any other value falls back to the default), `offsetDays` (default 0, rounded and clamped to -2 through 2; 1 means the month was announced a day later than calculated), and `ids` (limit the result to these occasion ids; unknown ids are ignored). `offsetDays` moves the whole calendar and does not change the length of a month.
+- `occasionsInYear(gregorianYear, options?)` returns `{ id, start, end, hijriYear, names: { ar, en } }` items sorted by `start`: every occasion with at least one day in the Gregorian year, from all Hijri years that overlap it. `start` and `end` are `Date`s at local noon, so a DST change never moves the day, and `end` is the last day itself. A year can hold the same occasion twice (2030 has two Ramadans, 2008 two Hijri new years), and a range that crosses 1 January is returned whole in both years. It returns `[]` for a year that is not an integer or that the calendar cannot represent.
+- `occasionOn(date, options?)` returns the occasions that cover the local calendar day of a `Date`, timestamp, or ISO string, in table order; `[]` for an invalid date.
+- `nextOccasion(date, { ids?, includeToday = true, calendar?, offsetDays? })` returns `{ occasion, daysUntil }` for the next occasion to start on or after the day, or `null`. An occasion that is already running is skipped; read it from `occasionOn`. `includeToday: false` also skips an occasion that starts on the day.
+- `ramadanInfo(date, options?)` returns `{ isRamadan, day, daysLeft, isLastTen, isEidWindow }` or `null` for an invalid date. `day` is 1 to 30 and `daysLeft` counts the days of Ramadan after this one from the real month length; both are `null` outside Ramadan. `isLastTen` is true from 21 Ramadan. `isEidWindow` is true on 1 to 3 Shawwal.
+- `useOccasions(date?, options?)` returns computed `today` (`occasionOn`), `next` (`nextOccasion`), and `ramadan` (`ramadanInfo`). `date` is a ref or getter and `options` a value, ref, or getter. A getter such as `() => new Date()` is read again at local midnight by a timer that starts only in a browser inside an effect scope and is cleared when the scope is disposed; on the server no timer is created. Without `date` it follows the device clock. An empty or invalid date gives `[]`, `null`, and `null`.
+- The default `islamic-umalqura` calendar covers 1300 to 1600 AH (November 1882 to November 2174). Outside it the functions return `[]` or `null`; the tabular calendars have no such limit. The business-day helpers do not read this table.
+
+```ts
+import { nextOccasion, occasionOn, occasionsInYear, ramadanInfo } from 'vue-rtl-kit'
+
+const [ramadan, eid] = occasionsInYear(2025, { ids: ['ramadan', 'eid-al-fitr'] })
+ramadan.start.toDateString() // 'Sat Mar 01 2025'
+ramadan.end.toDateString() // 'Sat Mar 29 2025'
+eid.start.toDateString() // 'Sun Mar 30 2025'
+occasionsInYear(2025, { ids: ['eid-al-fitr'], offsetDays: 1 })[0].start.toDateString() // 'Mon Mar 31 2025'
+occasionsInYear(2030, { ids: ['ramadan'] }).length // 2
+
+occasionOn(new Date(2025, 2, 27)).map(item => item.names.ar) // ['رمضان', 'ليلة القدر']
+nextOccasion(new Date(2025, 2, 20))?.daysUntil // 7
+ramadanInfo(new Date(2025, 2, 21))
+// { isRamadan: true, day: 21, daysLeft: 8, isLastTen: true, isEidWindow: false }
+ramadanInfo(new Date(2025, 2, 30))?.isEidWindow // true
+```
+
+تعطي `occasionsInYear` و`occasionOn` و`nextOccasion` و`ramadanInfo` التواريخ الميلادية لرمضان وعيد الفطر وعيد الأضحى ويوم عرفة وعاشوراء والمولد النبوي والإسراء والمعراج وليلة النصف من شعبان وليلة القدر ورأس السنة الهجرية. التواريخ محسوبة من تقويم أم القرى افتراضيًا وقد تختلف بيوم عن رؤية الهلال المحلية، ويحرّكها الخيار `offsetDays` (من -2 إلى 2) لمتابعة الإعلان الرسمي. تعيد `useOccasions` المراجع المحسوبة `today` و`next` و`ramadan` وتحدّثها عند منتصف الليل المحلي بمؤقّت يُلغى مع النطاق ولا يبدأ على الخادم.
+
+Sources:
+- [Islamic occasions](https://marwanmaher0.github.io/vue-rtl-kit/guide/occasions)
+- [المناسبات الإسلامية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/occasions)
+- [Islamic occasions API](https://marwanmaher0.github.io/vue-rtl-kit/api#occasions)
+- [واجهة المناسبات الإسلامية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#occasions)
 
 ## Calendar grid: buildMonthGrid, moveFocus, and useCalendarGrid
 
@@ -1981,6 +2019,7 @@ Core types:
 - ArabicWordsGender is 'masculine' | 'feminine'; ArabicCurrencyCode is 'SAR' | 'AED' | 'EGP' | 'KWD' | 'BHD' | 'OMR' | 'QAR' | 'JOD' | 'USD' | 'EUR'; NumberToArabicWordsOptions contains optional gender, negativePrefix (default 'سالب'), and hundredAlef (default false); AmountToArabicWordsOptions requires currency and accepts optional only (default true), negativePrefix, and hundredAlef; ArabicWordsInput is number | bigint | string | null | undefined; UseArabicWordsOptions is NumberToArabicWordsOptions | AmountToArabicWordsOptions.
 - WorkweekCountry is 'SA' | 'AE' | 'EG' | 'JO' | 'KW' | 'QA' | 'BH' | 'OM' | 'MA'; Weekday is 0 | 1 | 2 | 3 | 4 | 5 | 6 (Sunday = 0); DateInput is Date | number | string; HolidayRange is { start: string, end: string }; HolidayInput is string | HolidayRange; WeekendOptions, WeekendCheckOptions, BusinessDayOptions, and BusinessDaysBetweenOptions configure country, weekend, holidays, timeZone, and inclusive; UseBusinessDaysOptions accepts refs/getters for country, weekend, holidays, and timeZone; UseBusinessDaysReturn exposes computed weekend and firstDayOfWeek plus bound helpers.
 - CalendarGridCalendar is 'gregory' | 'hijri'; CalendarDateInput is Date | number | string; CalendarDateParts is { y, m, d }; CalendarCell is { date, inMonth, isToday, isWeekend, gregorian, hijri: CalendarDateParts | null }; CalendarGridKey is 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End' | 'PageUp' | 'PageDown' | 'Shift+PageUp' | 'Shift+PageDown'; MoveFocusOptions requires dir and calendar; CalendarGridCell extends CalendarCell with key, label, isFocused, isSelected, isDisabled, and attrs (CalendarCellAttrs); CalendarGridAttrs is { role: 'grid', dir, lang, 'aria-label' }; CalendarWeekdayName is { day, long, short, narrow }.
+- OccasionId is 'hijri-new-year' | 'ashura' | 'mawlid' | 'isra-miraj' | 'mid-shaaban' | 'ramadan' | 'laylat-al-qadr' | 'eid-al-fitr' | 'arafat' | 'eid-al-adha'; OccasionKind is 'religious' | 'holiday' | 'fasting'; IslamicOccasion is a read-only { id, hijriMonth, hijriDay, days, nameAr, nameEn, kind }; OccasionOptions contains optional calendar, offsetDays, and ids; NextOccasionOptions adds optional includeToday; OccasionNames is { ar, en }; OccasionRange is { id, start: Date, end: Date, hijriYear, names }; NextOccasion is { occasion: OccasionRange, daysUntil: number }; RamadanInfo is { isRamadan: boolean, day: number | null, daysLeft: number | null, isLastTen: boolean, isEidWindow: boolean }; UseOccasionsOptions is NextOccasionOptions; UseOccasionsReturn exposes computed today (OccasionRange[]), next (NextOccasion | null), and ramadan (RamadanInfo | null).
 - RtlDirectiveValue accepts DirectionOrAuto, boolean, undefined, null, or { dir?, isolate? }.
 
 The reference includes signatures for every export and complete type shapes:
