@@ -42,7 +42,7 @@ isWeekend('2026-04-10', 'AE') // false (Friday is a workday in AE)
 
 ## Public holidays and why lunar tables are not built in
 
-`vue-rtl-kit` intentionally ships **no built-in Hijri or lunar holiday calendar**. Across Arab markets, Eid al-Fitr, Eid al-Adha, Islamic New Year, and Mawlid depend on official local crescent-sighting announcements, and actual non-working days differ between public and private sectors and frequently include cabinet-decreed bridge days. Hard-coding tabular Hijri approximations produces silent off-by-one errors in contractual SLAs, payroll cutoffs, and checkout delivery promises.
+The business-day helpers intentionally apply **no built-in Hijri or lunar holiday calendar**. Across Arab markets, Eid al-Fitr, Eid al-Adha, Islamic New Year, and Mawlid depend on official local crescent-sighting announcements, and actual non-working days differ between public and private sectors and frequently include cabinet-decreed bridge days. Hard-coding tabular Hijri approximations produces silent off-by-one errors in contractual SLAs, payroll cutoffs, and checkout delivery promises. The [Islamic occasions](/guide/occasions) helpers return calculated dates for banners and greetings; they are not consulted here, so confirm a date against the official announcement before you pass it as a holiday.
 
 Instead, supply observed holidays from your application configuration or API via `options.holidays` as `'YYYY-MM-DD'` ISO date strings or inclusive `{ start, end }` date ranges:
 
