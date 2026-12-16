@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
+| `useStepper` | `(options: UseStepperOptions) => UseStepperReturn` | [أداة خطوات](#stepper) تفاعلية بحالات الخطوات وتنقّل متكيّف مع الاتجاه وخصائص جاهزة للربط للعناصر والقائمة وتقدّم؛ آمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -62,6 +63,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
+| `StepperNav` | `<StepperNav v-model:current="current" :steps="steps" />` | [أداة خطوات](#stepper) مع روابط بين الخطوات وشريط تقدّم متكيّف مع الاتجاه. استوردها محليًا؛ فهي غير مسجّلة عمومًا. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -192,6 +194,65 @@ export interface RovingFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## أداة الخطوات {#stepper}
+
+استورد `progressInline` و`stepStates` و`stepKeyboard` و`stepperAria` و`stepProgressLabel` و`useStepper` و`StepperNav` من `vue-rtl-kit`. الدوال الخمس موجودة في `src/stepper.ts`، ولا تستورد من بقية الحزمة إلا الأنواع، ولا تلمس DOM؛ وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل أداة الخطوات](/ar/guide/stepper) للاطلاع على الأمثلة.
+
+### دوال التقدم والخطوات
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `progressInline` | `(value: number, options?: ProgressInlineOptions) => ProgressInlineResult` | تحسب تعبئة تقدّم سطرية: تنمو التعبئة من بداية السطر، فتكون `transformOrigin` بقيمة `'right'` في RTL و`'left'` في LTR. |
+| `stepStates` | `(steps: readonly StepInput[], options: StepStatesOptions) => StepState[]` | تحلّ حالة كل خطوة وإتاحتها بالترتيب المُمرَّر. |
+| `stepKeyboard` | `(key: string, options: StepKeyboardOptions) => string \| null` | تحلّ الخطوة التي ينتقل إليها المفتاح، مع تخطّي الخطوات غير المتاحة. |
+| `stepperAria` | `(state: StepState, options: StepperAriaOptions) => StepperAriaAttrs` | تبني `aria-current` و`aria-disabled` و`aria-label` لعنصر تحكم واحد. |
+| `stepProgressLabel` | `(index: number, total: number, locale?: string) => string` | تسمّي خطوة بموقعها، بصيغة جمع عربية وأرقام حسب اللغة. |
+
+النوع `ProgressInlineOptions` هو `{ min?: number; max?: number; dir?: Direction }` بقيم افتراضية `0` و`100` و`'ltr'`. والنوع `ProgressInlineResult` هو `{ ratio: number; percent: number; scaleX: number; transformOrigin: 'left' | 'right' }`، و`scaleX` مساوية لـ`ratio`. تعطي `NaN` وأي قيمة ليست رقمًا نسبة `0`، وترجع الحدود غير المنتهية إلى القيم الافتراضية، ويُبدَّل `min` الأكبر من `max`، وتُحصر القيمة داخل المدى، ويعطي الحدّان المتساويان `0`.
+
+النوع `StepInput` هو `string | { id: string; optional?: boolean }`، والنوع `StepStatus` هو `'done' | 'current' | 'upcoming' | 'error' | 'skipped'`، والنوع `StepState` هو `{ id: string; index: number; status: StepStatus; reachable: boolean }`. يتلقى `StepStatesOptions` الحقل `current: string | null | undefined` مع الحقول الاختيارية `completed` و`errors` و`optional` (من نوع `StepIdList`، مصفوفة أو `ReadonlySet`) و`linear?: boolean` (افتراضيًا `true`). أولوية الحالة هي `current` ثم `error` ثم `done` ثم `skipped` ثم `upcoming`، فالخطوة التي هي الحالية والمنجزة معًا تبقى `'current'` ولا تُحتسب منجزة. في الوضع الخطي لا تُتاح خطوة إلا حتى أول خطوة مطلوبة غير منجزة، وتلك الخطوة مشمولة؛ ومع `linear: false` تُتاح كل الخطوات. والمعرّف المجهول في `current` لا يطابق أي خطوة.
+
+النوع `StepKeyboardOptions` هو `{ states: readonly StepState[]; current: string | null | undefined; dir: Direction }`. يتقدّم `ArrowRight` في LTR ويتراجع في RTL، ويقوم `ArrowLeft` بالعكس، وينتقل `Home` و`End` إلى أول وآخر خطوة متاحة، ويعيد أي مفتاح آخر `null`.
+
+النوع `StepperAriaOptions` هو `{ total: number; label?: string; locale?: string }`، والنوع `StepperAriaAttrs` هو `{ 'aria-current': 'step' | undefined; 'aria-disabled': 'true' | undefined; 'aria-label': string | undefined }`. تتلقى `stepProgressLabel` فهرسًا صفريًا وتحصره بين `1` و`total`، وتعيد `''` إذا كان `total` يساوي `0`. تقرأ الإنجليزية `Step 2 of 5`، وتطابق العربية الاسم مع العدد الإجمالي (`الخطوة ٢ من ٥ خطوات`، `الخطوة ١ من ٢ خطوتان`، `الخطوة ٣ من ١١ خطوة`) وتكتب الأرقام العربية الهندية ما لم يسمِّ الوسم نظام أرقام آخر (`ar-EG-u-nu-latn` يعطي `الخطوة 2 من 5 خطوات`).
+
+### `useStepper`
+
+يتلقى `UseStepperOptions` الحقلين `steps` و`current` من نوع `MaybeRefOrGetter`، والحقول الاختيارية `linear` و`dir` و`locale` و`completed` و`errors` و`optional` (كل منها `MaybeRefOrGetter`)، و`onChange?: (id: string) => void`. يُكتب إلى مرجع `current` القابل للكتابة عند التنقّل، بينما تحفظ الدالة الجالبة مع `onChange` الحالة في مكان آخر. تُحلّ اللغة من `locale` الصريحة ثم لغة أقرب `<RtlProvider>` أو `createRtl()` ثم `'en'`، ويُحلّ الاتجاه من `dir` الصريحة ثم اتجاه أقرب نطاق ثم من اللغة المحلولة.
+
+| عنصر `UseStepperReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `states` | `ComputedRef<StepState[]>` | الحالة المحلولة لكل خطوة بالترتيب المنطقي. |
+| `current` | `ComputedRef<string \| null>` | المعرّف النشط: المعرّف المُمرَّر، أو الخطوة الأولى عند غياب أي معرّف، أو أبعد خطوة متاحة إذا لم يعد المعرّف موجودًا. |
+| `dir` و`locale` | `ComputedRef<Direction>` و`ComputedRef<string>` | الاتجاه واللغة المحلولان. |
+| `next` و`prev` | `() => boolean` | تطلب الخطوة المتاحة التالية أو السابقة، وتعيد كل منهما ما إذا كان الطلب مقبولًا. |
+| `goTo` | `(id: string) => boolean` | تطلب خطوة بمعرّفها، وترفض المعرّفات المجهولة وغير المتاحة، وتعيد ما إذا كان الطلب مقبولًا. |
+| `canNext` و`canPrev` | `ComputedRef<boolean>` | ما إذا كان هناك مكان للانتقال في ذلك الاتجاه. كلاهما `false` عند غياب الخطوات. |
+| `itemProps` | `(id: string) => StepperItemProps` | خصائص ومعالجات لعنصر تحكم واحد. |
+| `listProps` | `StepperListProps` | `role: 'list'` ومعالج `keydown` للحاوية. |
+| `progress` | `ComputedRef<ProgressInlineResult>` | تقدّم الخطوات المنجزة متكيّفًا مع الاتجاه، على المدى `0..steps.length`. |
+
+النوع `StepperItemProps` هو `{ type: 'button'; 'data-step': string; 'data-status': StepStatus; 'aria-current': 'step' | undefined; 'aria-disabled': 'true' | undefined; tabindex: 0 | -1; onClick: () => void }`. وهو لا يحمل اسمًا ميسّرًا: استخدم نصك أو `stepperAria`. والنوع `StepperListProps` هو `{ role: 'list'; onKeydown: (event: StepperKeyEvent) => void }`، ويقبل `StepperKeyEvent` حدث `KeyboardEvent` أو كائنًا متوافقًا يحمل `key` و`preventDefault()`. يتجاهل المعالج الأحداث الممنوعة افتراضيًا وتركيب IME ومجموعات Alt وCtrl وMeta وShift. لا تلمس الدالة التركيبية أي واجهة DOM ولا تضبط أي مستمع.
+
+### `StepperNav`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `steps` | `readonly StepInput[]` | مطلوبة |
+| `current` | `string \| null` | غير مضبوطة: يحتفظ المكوّن باختياره |
+| `linear` | `boolean` | `true` |
+| `completed` و`errors` و`optional` | `readonly string[]` | `[]` |
+| `locale` | `string` | لغة النطاق، ثم `'en'` |
+| `dir` | `Direction` | اتجاه النطاق، ثم الاتجاه المستنتج من اللغة |
+| `label` | `string` | `Steps` / `الخطوات` |
+
+يطلق المكوّن الحدث `update:current` بالمعرّف الجديد، فيعمل `v-model:current`؛ ومن دون `current` يدير اختياره داخليًا. يرسم حاوية `role="list"` من عناصر `role="listitem"`، وزرًا لكل خطوة، وروابط بين الخطوات بخصائص منطقية فقط، ومسار `role="progressbar"` تُحسب تعبئته عبر `progressInline`. ويحمل العنصر الجذر قيمتَي `dir` و`lang` المحلولتين. الخطوة الحالية هي نقطة التركيز الوحيدة عند التنقّل بـTab، وتحمل الخطوة غير المتاحة `aria-disabled="true"` وترفض النقر، ويتبع التركيز الخطوة الحالية الجديدة بعد عرضها. استورد المكوّن محليًا؛ فهو غير مسجّل عمومًا.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#step` | `StepperStepSlotProps`: `{ state: StepState, dir: Direction }` | محتوى زر الخطوة، الذي يعرض رقمها الموطّن بغير ذلك. |
+| `#content` | `StepperContentSlotProps`: `{ state: StepState \| null, dir: Direction }` | اللوحة التي تُعرض بعد شريط التقدم؛ وتكون `state` بقيمة `null` عندما لا تحتوي الأداة على خطوات. |
 
 ## البحث بالكتابة {#typeahead}
 
