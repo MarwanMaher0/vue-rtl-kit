@@ -112,6 +112,32 @@ export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './compon
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 
+export { carouselAria, carouselBounds, carouselKeyboard, carouselNext, slidePosition } from './carousel'
+export type {
+  CarouselAria,
+  CarouselAriaOptions,
+  CarouselBounds,
+  CarouselBoundsOptions,
+  CarouselKeyboardOptions,
+  CarouselNextOptions,
+  CarouselNextResult,
+  CarouselRegionProps,
+  CarouselSlideProps,
+  CarouselStep,
+  SlidePositionOptions,
+} from './carousel'
+export { useCarousel } from './composables/useCarousel'
+export type {
+  CarouselAutoplayOptions,
+  CarouselFocusEvent,
+  CarouselKeyEvent,
+  CarouselRootProps,
+  UseCarouselOptions,
+  UseCarouselReturn,
+} from './composables/useCarousel'
+export { CarouselTrack } from './components/CarouselTrack'
+export type { CarouselControlSlotProps, CarouselSlideSlotProps } from './components/CarouselTrack'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'

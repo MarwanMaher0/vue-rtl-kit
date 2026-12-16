@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
+| `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | [عرض دوّار](#carousel) تفاعلي بحساب الخطوات ومفاتيح تنعكس في RTL وإزاحة موقّعة وتشغيل تلقائي يحترم تقليل الحركة وخصائص إتاحة لوسومك الخاصة؛ آمن مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -62,6 +63,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
+| `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | [عرض دوّار](#carousel) يُستورد محليًا ويتقدّم نحو نهاية السطر بتحويل واحد، بأزرار صحيحة الاتجاه ومنافذ للشرائح ومحتوى الأزرار. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -192,6 +194,67 @@ export interface RovingFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## العرض الدوّار {#carousel}
+
+استورد `carouselBounds` و`carouselNext` و`carouselKeyboard` و`slidePosition` و`carouselAria` و`useCarousel` و`CarouselTrack` من `vue-rtl-kit`. الدوال الخمس لا تعتمد على Vue، وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل العرض الدوّار](/ar/guide/carousel) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال الخطوة والمفتاح والإزاحة
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `carouselBounds` | `(options: CarouselBoundsOptions) => CarouselBounds` | أكبر فهرس متاح وعدد الصفحات لزوج `count` و`perView`. |
+| `carouselNext` | `(options: CarouselNextOptions) => CarouselNextResult` | تطبّق خطوة واحدة وتعيد الفهرس الجديد وعدد الصفحات. |
+| `carouselKeyboard` | `(key: string, options: CarouselKeyboardOptions) => number \| null` | تربط مفتاحًا بالفهرس الذي ينتقل إليه، أو `null` إذا لم يكن مفتاح عرض دوّار. |
+| `slidePosition` | `(index: number, options?: SlidePositionOptions) => number` | إزاحة سطرية موقّعة بالبكسل: موجبة في LTR وسالبة في RTL. |
+| `carouselAria` | `(options: CarouselAriaOptions) => CarouselAria` | خصائص المنطقة مع دالة تبني خصائص كل شريحة. |
+
+يتضمن `CarouselBoundsOptions` الحقلين `count: number` و`perView?: number` (افتراضيًا `1`)، والنوع `CarouselBounds` هو `{ maxIndex: number, pageCount: number }`. قيمة `maxIndex` هي أكبر فهرس يعرض صفحة كاملة من الشرائح، و`pageCount` هي `ceil(count / perView)` أو `0` للعرض الفارغ.
+
+يتضمن `CarouselNextOptions` الحقول `index: number` و`count: number` و`perView?: number` (افتراضيًا `1`) و`loop?: boolean` (افتراضيًا `false`) و`step?: CarouselStep` (افتراضيًا `'next'`). النوع `CarouselStep` هو `'next' | 'prev' | 'first' | 'last' | number`: تنقل `'next'` و`'prev'` شريحة واحدة، وينقل الرقم هذا العدد من الشرائح. النوع `CarouselNextResult` هو `{ index: number, pageCount: number }`. يقع الفهرس المُعاد دائمًا داخل `0..maxIndex`؛ ومع `loop` تلتفّ الخطوة حول ذلك النطاق، فالتقدّم ثم التراجع يعيد الفهرس الابتدائي، وبدونها يُحصر الناتج. العدد الصفري و`perView` المساوي للعدد أو الأكبر منه والقيم غير المنتهية تُفضي كلها إلى فهرس صالح.
+
+يتلقى `CarouselKeyboardOptions` الحقول نفسها `index` و`count` و`perView` و`loop`، إضافةً إلى `dir?: Direction` (افتراضيًا `'ltr'`). سهم نهاية السطر يعني التالي وسهم بداية السطر يعني السابق، فينعكس `ArrowRight` و`ArrowLeft` في RTL؛ ويقفز `Home` و`End` إلى أول وآخر موضع؛ ويعيد أي مفتاح آخر القيمة `null`.
+
+يتضمن `SlidePositionOptions` الحقول `dir?: Direction` (افتراضيًا `'ltr'`) و`slideSize?: number` (افتراضيًا `0`) و`gap?: number` (افتراضيًا `0`). تستخدم الإزاحة اتفاقية الإشارات نفسها التي يستخدمها `scrollLeft`، فيخدم تحويل واحد الاتجاهين: `translateX(-offset)`.
+
+يتضمن `CarouselAriaOptions` الحقول `index` و`count` و`perView?` و`label?`. قيمة `region` هي `{ role: 'group', 'aria-roledescription': 'carousel', 'aria-label'?: string }`، وتعيد `slide(slideIndex, label?)` الكائن `{ role: 'group', 'aria-roledescription': 'slide', 'aria-label'?: string, 'aria-hidden'?: true }` مع وسم الشرائح خارج النافذة الظاهرة بـ`aria-hidden`.
+
+### `useCarousel`
+
+يتلقى `UseCarouselOptions` مرجعًا قابلًا للكتابة `index: Ref<number>` و`count: MaybeRefOrGetter<number>`، والحقول الاختيارية `perView` و`loop` و`dir` و`slideSize` و`gap` و`label` و`autoplay` و`prefersReducedMotion` و`onIndexChange`. يُحدَّد الاتجاه من `dir`، ثم من أقرب نطاق اتجاه، ثم `'ltr'`. قيمة `autoplay` هي `CarouselAutoplayOptions | boolean`، ويتضمن `CarouselAutoplayOptions` الحقول `interval?: number` (افتراضيًا `5000`) و`pauseOnHover?: boolean` (افتراضيًا `true`) و`pauseOnFocus?: boolean` (افتراضيًا `true`). لا يبدأ التشغيل التلقائي على الخادم ولا مع تفضيل تقليل الحركة، ويتوقّف مؤقتًا أثناء وجود المؤشر فوق العرض الدوّار وأثناء وجود التركيز داخله وأثناء إخفاء التبويب، ويحرّر مؤقّته ومستمع `visibilitychange` عند انتهاء النطاق. استخدم `onIndexChange` لمعالجة التحديثات بدل الكتابة إلى `index`.
+
+| العضو في `UseCarouselReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `index` | `ComputedRef<number>` | الفهرس الحالي بعد حصره في النطاق المتاح. |
+| `dir` | `ComputedRef<Direction>` | الاتجاه بعد تحديده. |
+| `canPrev` و`canNext` | `ComputedRef<boolean>` | ما إذا كانت الخطوة في ذلك الاتجاه ستنقل العرض. كلاهما `false` عند عدم وجود موضع للانتقال إليه. |
+| `next` و`prev` | `() => void` | خطوة واحدة نحو نهاية السطر أو بدايته. |
+| `goTo` | `(index: number) => void` | الانتقال إلى فهرس مطلق مع حصره في النطاق المتاح. |
+| `offset` | `ComputedRef<number>` | إزاحة تحويل موقّعة بالبكسل، من `slideSize` و`gap`. |
+| `aria` | `ComputedRef<CarouselAria>` | خصائص المنطقة ودالة خصائص الشرائح للفهرس الحالي. |
+| `rootProps` | `CarouselRootProps` | `onKeydown` و`onFocusin` و`onFocusout` و`onPointerenter` و`onPointerleave` وخصائص إتاحة المنطقة، للعنصر الذي يغلّف العرض الدوّار. |
+| `isPlaying` | `Readonly<Ref<boolean>>` | `true` أثناء عمل مؤقّت التشغيل التلقائي. |
+
+تقلّص `count` أو تزايد `perView` يعيد النموذج إلى النطاق المتاح بدل عرض نافذة فارغة.
+
+### `CarouselTrack`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `index` | `number` | غير مضبوط، يبدأ من `0` |
+| `perView` | `number` | `1` |
+| `loop` | `boolean` | `false` |
+| `autoplay` | `CarouselAutoplayOptions \| boolean` | متوقّف |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `prevLabel` و`nextLabel` | `string` | `'Previous slide'` و`'Next slide'` |
+| `slideSize` و`gap` | `number` | يُقاسان من أول شريحة ومن `column-gap` المحسوب للمسار |
+
+يطلق المكوّن الحدث `update:index` بالفهرس الجديد؛ استخدم `v-model:index`، أو أغفل `index` ودع المكوّن يدير فهرسه. تأتي الشرائح من المنفذ الافتراضي، وعددها هو ما يعرضه ذلك المنفذ. تمرّ السمات مثل `aria-label` إلى عنصر المنطقة، وهو `group` يحمل `aria-roledescription="carousel"`. يُزاح المسار عبر `translateX(-offset)`، فيخدم التحويل نفسه LTR وRTL. يبقى `prev` و`next` بالترتيب المنطقي ويشير سهمهما إلى بداية السطر ونهايته.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#default` | `CarouselSlideSlotProps`: `{ dir: Direction }` | الشرائح. تُغلَّف كل شريحة في عنصر يحمل خصائص إتاحة الشريحة. |
+| `#prev` و`#next` | `CarouselControlSlotProps`: `{ disabled: boolean, dir: Direction, label: string }` | أيقونة السهم في الزر المعني. |
 
 ## البحث بالكتابة {#typeahead}
 
