@@ -25,6 +25,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
+| `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | مراجع محسوبة `mirrored` و`style` و`class` لاسم أيقونة، تتبع نطاق الاتجاه الحالي أو الخيار `dir`. راجع [عكس الأيقونات](#rtl-icon). آمنة مع SSR. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | [حالة حقل الآيبان](#iban) للقراءة فقط، وتتبع تغيّر المصدر والخيارات وتعمل عند العرض على الخادم. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | مرجعان محسوبان للقراءة فقط (`lines` و`text`) لتنسيق [عنوان بريدي حسب الدولة](#addresses) مع متابعة تغيّر العنوان والخيارات واللغة النشطة؛ آمنة مع SSR. |
@@ -62,6 +63,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
+| `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | مكوّن محيط يُستورد محليًا، [يعكس الأيقونة الاتجاهية](#rtl-icon) في RTL ويُبقي الأيقونات المحايدة كما رُسمت. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -274,6 +276,69 @@ export interface UseShortcutOptions {
 | `locale` | `string` | لغة أقرب نطاق في المكتبة، أو `'en'` |
 | `platform` | `ShortcutPlatform` | `'windows'` حتى التركيب، ثم منصّة المتصفّح المكتشفة |
 | `dir` | `Direction` | اتجاه أقرب نطاق في المكتبة، أو `'ltr'`. يؤثر في عرض الأسهم فقط؛ ويظل عنصر الاختصار معزولًا من اليسار إلى اليمين. |
+
+## عكس الأيقونات {#rtl-icon}
+
+حدّد الأيقونات التي تُعكس في RTL اعتمادًا على أسمائها. لا تحتاج `shouldMirrorIcon` و`iconMirrorStyle` و`iconMirrorClass` و`registerMirrorRule` إلى Vue ولا إلى DOM، واستيرادها لا يسجّل شيئًا. راجع [دليل RtlIcon](/ar/guide/rtlicon) لجدول الأسماء المضمّن والأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `shouldMirrorIcon` | `(name: string \| null \| undefined, options?: ShouldMirrorIconOptions) => boolean` | تعيد `true` إذا كانت الأيقونة تُعكس في `options.dir` (الافتراضي `'rtl'`). تُطابق الأسماء كلمةً كلمة عبر صيغ kebab وsnake وcamel وبادئات المجموعات ولواحق المقاس. الاسم غير المعروف أو الفارغ يعطي `false`، أو يرمي `UnknownIconError` مع `strict: true`. |
+| `registerMirrorRule` | `(pattern: string \| RegExp, mirror: boolean) => () => void` | تضيف قاعدة للاستدعاءات اللاحقة وتعيد الدالة التي تزيلها. تُفحص القواعد المسجّلة قبل الجدول المضمّن، من الأحدث إلى الأقدم. ترمي `TypeError` إذا كان النمط فارغًا أو لم تكن `mirror` قيمة منطقية. |
+| `iconMirrorStyle` | `(name: string \| null \| undefined, dir?: Direction \| ShouldMirrorIconOptions) => IconMirrorStyle` | تعيد `{ transform: 'scaleX(-1)' }` إذا كانت الأيقونة معكوسة، وإلا `{}`. |
+| `iconMirrorClass` | `(name: string \| null \| undefined, dir?: Direction \| ShouldMirrorIconOptions) => IconMirrorClass` | تعيد `'rtl-flip'` إذا كانت الأيقونة معكوسة، وإلا `''`. يحتاج الصنف إلى `vue-rtl-kit/styles.css` ويتبع اتجاه CSS للعنصر نفسه. |
+| `UnknownIconError` | `class UnknownIconError extends Error { readonly icon: string }` | يُرمى في الوضع الصارم. تحمل `icon` الاسم كما مُرّر، أو `''` عند غياب الاسم. |
+| `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | تتابع اسمًا تفاعليًا والاتجاه المحيط به. |
+| `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | يحيط المنفذ الافتراضي بعنصر `span` يحمل العكس. |
+
+```ts
+export interface IconMirrorRule {
+  pattern: string | RegExp
+  mirror: boolean
+}
+
+export type IconMirrorRules = readonly IconMirrorRule[] | Readonly<Record<string, boolean>>
+
+export interface ShouldMirrorIconOptions {
+  dir?: Direction
+  rules?: IconMirrorRules
+  strict?: boolean
+  mirror?: boolean
+}
+
+export interface IconMirrorStyle {
+  transform?: 'scaleX(-1)'
+}
+
+export type IconMirrorClass = 'rtl-flip' | ''
+
+export interface UseIconMirrorOptions {
+  dir?: MaybeRefOrGetter<Direction | null | undefined>
+  mirror?: MaybeRefOrGetter<boolean | null | undefined>
+  rules?: MaybeRefOrGetter<IconMirrorRules | undefined>
+  strict?: MaybeRefOrGetter<boolean | undefined>
+}
+
+export interface UseIconMirrorReturn {
+  mirrored: ComputedRef<boolean>
+  style: ComputedRef<IconMirrorStyle>
+  class: ComputedRef<IconMirrorClass>
+}
+```
+
+يُتّخذ القرار بهذا الترتيب: `mirror` (القيمة `true` تعدّ الأيقونة اتجاهية و`false` تعدّها محايدة، ويبقى الاتجاه مؤثرًا، فلا تعكس `true` في LTR)، ثم `rules` (يغلب المدخل اللاحق)، ثم القواعد المسجّلة، ثم الجدول المضمّن الذي تغلب فيه الكلمة التي لا تُعكس الكلمة التي تُعكس. يطابق النمط النصي إذا وُجدت كل كلماته في الاسم بأي ترتيب، ولا تضيف `*` شرطًا. يُختبر `RegExp` على صيغة kebab بأحرف صغيرة من الاسم، فيُختبر `ArrowLeft24` بصيغة `arrow-left-24`. تُطابق الكلمات الكاملة فقط: `copyright` و`bright` و`upright-text` لا تُعكس.
+
+سجلّ القواعد محلي في الوحدة وغير تفاعلي. على الخادم تشترك فيه كل الطلبات، لذلك سجّل القواعد عند بدء التشغيل ومرّر `rules` للقرار الذي يخصّ استدعاءً واحدًا.
+
+تحدّد `useIconMirror` الاتجاه من `options.dir` إن كانت له قيمة، ثم من أقرب `<RtlProvider>`، ثم من مخزن `createRtl()`، ثم `'ltr'`. اربط `style` أو `class`، لا كليهما: العكس مرتين يلغي نفسه. لا يؤثر `transform` في الصندوق السطري العادي، فأي عنصر غير `<svg>` أو `<img>` يحتاج إلى `display: inline-block` أو `inline-flex`.
+
+| خاصية `RtlIcon` | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `name` | `string` | لا توجد؛ الأيقونة التي بلا اسم لا تُعكس |
+| `dir` | `Direction` | اتجاه أقرب نطاق في المكتبة، أو `'ltr'` |
+| `mirror` | `boolean` | لا توجد؛ `true` تعكس في RTL أيًّا كان الاسم، و`false` تمنع العكس دائمًا |
+
+يعرض `RtlIcon` العنصر `<span aria-hidden="true" style="display:inline-flex;">` حول منفذه الافتراضي ويضيف `transform:scaleX(-1)` إذا كانت الأيقونة معكوسة. تنتقل السمات الأخرى إلى عنصر `span`. لا يستخدم المكوّن `v-html`. لا تسجّله `createRtl()` عمومًا، ولا تستورده وحدة Nuxt تلقائيًا.
 
 ## مفاتيح الحقن
 
