@@ -236,6 +236,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/tree': {
+    en: ['Accessible RTL tree views in Vue', 'Use TreeView or useTreeFocus to navigate nested folders with mirrored arrow keys, a single tab stop, and explicit ARIA levels and sibling counts.'],
+    ar: ['عرض الشجرة في Vue بلوحة المفاتيح', 'استخدم TreeView أو useTreeFocus للتنقل بين المجلدات المتداخلة بأسهم تراعي اتجاه الصفحة، مع نقطة توقّف واحدة وسمات ARIA توضّح المستوى وعدد العناصر.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],

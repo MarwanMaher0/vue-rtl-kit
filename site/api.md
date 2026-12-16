@@ -100,6 +100,18 @@ The `DefineComponent` values expose the props documented under [BidiText](/guide
 
 The `v-copy` directive takes an optional string, using the host’s `textContent` if omitted. Its `.strip`, `.keep`, and `.isolate` modifiers select the same modes. The host dispatches a bubbling `CustomEvent` named `copy-success` or `copy-error`; on success it carries `data-copied="true"` for two seconds. Customize the `aria-live` messages via `data-copy-success` and `data-copy-error` on the host. See the [clipboard guide](/guide/clipboard) for examples.
 
+## Tree views {#tree}
+
+Use the [tree guide](/guide/tree) for component and custom markup examples. The first three helpers need neither Vue nor a DOM.
+
+| Export | Signature or binding | Behavior |
+| --- | --- | --- |
+| `treeFlatten` | `(nodes: readonly TreeNode[], expanded: TreeExpanded) => TreeRow[]` | Visible depth-first rows. IDs are unique strings or numbers. Roots have `parentId: null` and `level: 1`; `index` starts at zero. Repeated IDs are skipped. |
+| `treeKeyboard` | `(key: string, options: TreeKeyboardOptions) => TreeKeyboardResult \| null` | Pass `rows`, `activeId`, optional `dir` (LTR by default) and `selectionMode` (`single` or `multiple`). Returns `activeId`, `expand` and `collapse` ID arrays, `select` and `toggle` IDs or null, and a `none` flag. Unhandled keys and empty trees return null. |
+| `treeAria` | `(row: TreeRow, options: TreeAriaOptions) => TreeAriaAttrs` | `selected` and optional `label` supply the selection and accessible name. Only branches get `aria-expanded`. |
+| `useTreeFocus` | `(options: UseTreeFocusOptions) => UseTreeFocusReturn` | Accepts refs `nodes`, `expanded` (array or Set), `active` (ID or null), optional `dir` ref or getter and `onSelect(id)`. Returns computed `rows`, `onKeydown`, `itemProps(id)` and `containerProps`. |
+| `TreeView` | `nodes`, `v-model:expanded`, `v-model:active`, `dir` | Locally imported tree with a `label` slot receiving `{ row }` and a `select` event carrying the ID. Direction defaults to the nearest scope, then LTR. |
+
 ## Roving focus {#roving-focus}
 
 Direction-aware roving `tabindex` navigation for composite widgets (toolbars, tab lists, menus, and radio groups). `createRovingFocus` and `vRoving` are Vue-free at runtime and SSR-safe. See the [roving focus guide](/guide/roving-focus) for examples.
