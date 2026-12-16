@@ -144,6 +144,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Initials for avatars: Arabic names, the definite article, and useInitials', 'Pick the initials of an avatar from Arabic, Latin and mixed names with getInitials: drop the definite article, keep Abd and Abu compounds in one unit, remove tashkeel, tatweel and bidi marks, and follow a name field with useInitials.'],
     ar: ['الحروف الأولى للصور الرمزية: الأسماء العربية وأداة التعريف وuseInitials', 'اختر الحرفين الأولين لصورة رمزية من أسماء عربية ولاتينية ومختلطة عبر getInitials: أسقط أداة التعريف، وأبقِ تركيبَي عبد وأبو وحدةً واحدة، واحذف التشكيل والتطويل ومحارف الاتجاه، وتابع حقل الاسم بـuseInitials.'],
   },
+  'guide/personname': {
+    en: ['Arabic full names: split, rebuild and sort with parseArabicName', 'Split Arabic full names into given name, father, grandfather and family name with bin, ibn, abu, umm, abd and al- rules for Gulf, Levant, Egypt and Maghreb styles, rebuild them with bidi isolates and sort by family name.'],
+    ar: ['الأسماء العربية الكاملة: التقسيم وإعادة البناء والترتيب عبر parseArabicName', 'قسّم الاسم العربي الكامل إلى الاسم والأب والجد والعائلة بقواعد بن وأبو وأم وعبد وال لأنماط الخليج والشام ومصر والمغرب، وأعد بناءه بعزل الاتجاه، ورتّب الأسماء باسم العائلة.'],
+  },
   'guide/format-duration': {
     en: ['formatDuration: Arabic plural forms and digits', 'Format video lengths, delivery estimates, and timers with the dual, 3-10, and 11+ plural forms and Arabic-Indic or Western digits, with a fallback when Intl.DurationFormat is missing.'],
     ar: ['تنسيق المدد الزمنية عبر formatDuration', 'نسّق مدة الفيديو وموعد التوصيل والمؤقّت بصيغ المثنى والجمع الصحيحة وبالأرقام العربية الهندية أو الغربية، مع بديل يعمل عند غياب Intl.DurationFormat.'],
