@@ -533,6 +533,19 @@ export type { FileNameSource, FilenameInfo, SanitizeFilenameOptions, UseFileName
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
 
+export { arabicFontFaceCss, arabicFontStack, detectFontSupport, fontFallbackMetrics } from './fontstack'
+export type {
+  ArabicFontFaceOptions,
+  ArabicFontFile,
+  ArabicFontStackOptions,
+  DetectFontSupportOptions,
+  FontFallbackMetrics,
+  FontMetrics,
+  FontSupportResult,
+} from './fontstack'
+export { useArabicFont } from './composables/useArabicFont'
+export type { FontHeadTag, FontPreload, UseArabicFontOptions, UseArabicFontReturn } from './composables/useArabicFont'
+
 export { MAX_SPEECH_CHUNK_LENGTH, pickArabicVoice, prepareForSpeech, useArabicSpeech } from './speech'
 export type {
   ArabicVoiceLike,
