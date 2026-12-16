@@ -240,6 +240,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],
   },
+  'guide/splitter': {
+    en: ['Resizable split panes that follow the reading direction', 'Build RTL-aware resizable layouts with SplitPane and useSplitter: pointer drags and arrow keys that mirror in RTL, snapping, collapse, separator ARIA, and Vue-free splitSize, splitKeyboard, snapSize, and separatorAria helpers.'],
+    ar: ['ألواح مقسّمة قابلة لتغيير الحجم تتبع اتجاه القراءة', 'ابنِ تخطيطات قابلة لتغيير الحجم تراعي RTL عبر SplitPane وuseSplitter: سحب بالمؤشر وأسهم تنعكس في RTL، والتقاط وطي وسمات ARIA للفاصل، ودوال splitSize وsplitKeyboard وsnapSize وseparatorAria الخالية من Vue.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
