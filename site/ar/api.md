@@ -193,6 +193,50 @@ export interface RovingFocusController {
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
 
+## الألواح المقسّمة {#splitter}
+
+استورد `splitSize` و`splitKeyboard` و`snapSize` و`separatorAria` و`useSplitter` و`SplitPane` من `vue-rtl-kit`. الدوال الأربع الأولى خالية من Vue ومن DOM؛ والدالة التركيبية والمكوّن آمنان مع SSR. راجع [دليل المقسّم](/ar/guide/splitter) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال الحجم ولوحة المفاتيح والالتقاط وARIA
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `splitSize` | `(options: SplitSizeOptions) => number` | تطبّق إزاحة مؤشر فعلية على حجم لوح البداية وتحصره بين `min` و`max`. |
+| `splitKeyboard` | `(key: string, options: SplitKeyboardOptions) => number \| null` | تحلّل ضغطة مفتاح على الفاصل إلى الحجم الجديد، أو `null` عندما لا يُعالَج المفتاح. |
+| `snapSize` | `(size: number, points: readonly number[], threshold?: number) => number` | تلتقط إلى أقرب نقطة ضمن `threshold` بكسل (افتراضيًا `8`). |
+| `separatorAria` | `(size: number, options?: SeparatorAriaOptions) => SeparatorAria` | تبني سمات عنصر `role="separator"` قابل للتركيز. |
+
+يتضمن `SplitSizeOptions` الحقلين `size: number` و`delta: number`، و`dir?: Direction` (افتراضيًا `'ltr'`)، و`orientation?: SplitOrientation` (`'horizontal' | 'vertical'`، افتراضيًا `'horizontal'`)، و`min?: number` (افتراضيًا `0`)، و`max?: number` (افتراضيًا `Infinity`). يقع لوح البداية عند بداية السطر، فالإزاحة الموجبة (نحو اليمين) تكبّره في LTR والسالبة (نحو اليسار) تكبّره في RTL؛ والتقسيم الرأسي يتجاهل `dir` ويكبّر اللوح العلوي بإزاحة موجبة (نحو الأسفل). و`min` الأعلى من `max` يبدّل الاثنين، والحدود `NaN` تعود إلى الافتراضيات، والحجم أو الإزاحة `NaN` يبقيان الحجم كما هو.
+
+يتضمن `SplitKeyboardOptions` الحقل `size: number` مع الحقول الاختيارية `step` (افتراضيًا `16`) و`bigStep` (افتراضيًا `64`) و`dir` و`orientation` و`min` و`max` و`collapsedSize`. يحرّك `ArrowLeft`/`ArrowRight` خطوة `step` على اتجاه السطر (اليسار يكبّر لوح البداية في RTL واليمين في LTR) ويُتجاهلان في التقسيم الرأسي؛ ويحرّك `ArrowUp`/`ArrowDown` خطوة واحدة في التقسيم الرأسي فقط (الأسفل يكبّر اللوح العلوي). ويحرّك `PageUp`/`PageDown` خطوة `bigStep` نحو بداية النطاق أو نهايته في أي من الاتجاهين دون انعكاس. ويقفز `Home`/`End` إلى `min`/`max`؛ ويعيد `End` القيمة `null` عندما لا يكون `max` منتهيًا. ويبدّل `Enter` القيمة `collapsedSize` عند تمريرها: يطوي إلى ذلك الحجم (وقد يقع تحت `min`) ثم يعود إلى `min`، أو إلى `max` عندما يساوي `min` حجم الطي. تُحصر حركات الأسهم والصفحات بين الحدود؛ ولا يُحصر الطي. وتعيد المفاتيح غير المعروفة `null`.
+
+تتجاهل `snapSize` النقاط الأبعد من العتبة، وتتخطى النقاط غير المنتهية، وتُبقي النقطة الأسبق عند التعادل، وتعيد الحجم `NaN` كما هو. وتُعامَل العتبة غير المنتهية أو السالبة على أنها `0`.
+
+يتلقى `SeparatorAriaOptions` الحقول `min` و`max` و`orientation` و`label`. وتعيد `separatorAria` الدور `role: 'separator'`، و`aria-valuenow` محصورًا بين الحدود (ويُحذف عند الحجم `NaN`)، و`aria-valuemin`، و`aria-valuemax` (عندما يكون منتهيًا فقط)، و`aria-orientation` مبلغًا عن محور التخطيط، و`aria-label` عند تمرير تسمية.
+
+### `useSplitter`
+
+يتلقى `UseSplitOptions` مرجعًا قابلًا للكتابة `size: Ref<number>` مع `min` و`max` و`dir` و`orientation` و`step` و`bigStep` و`collapsedSize` و`snap` (قائمة نقاط الالتقاط) و`snapThreshold` (افتراضيًا `8`) و`label` كقيم أو مراجع أو دوال، و`onCommit?: (size: number) => void`. يُختار الاتجاه من `dir` الصريح، ثم من أقرب `<RtlProvider>` أو نطاق `createRtl()`، ثم `'ltr'`.
+
+| العضو في `UseSplitterReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `separatorProps` | `ComputedRef<SplitSeparatorProps>` | الدور و`tabindex: 0` وقيم ARIA ونمط `touch-action: none` مع مؤشر المحور، وكل مستمعات المؤشر ولوحة المفاتيح والنقر المزدوج. اربطها بـ`v-bind="separatorProps"`. |
+| `dragging` | `Readonly<Ref<boolean>>` | `true` أثناء سحب بالمؤشر. |
+
+تستخدم عمليات السحب بالمؤشر (الفأرة واللمس والقلم) الدالة `setPointerCapture`، وتطبّق الحركة الفعلية من نقطة تثبيت السحب عبر `splitSize`، وتلتقط إلى نقاط `snap` أثناء السحب. وتغيير الاتجاه أو المحور أثناء السحب يعيد التثبيت عند الحجم الحالي بدل إعادة تفسير الحركة المتراكمة. يعتمد `pointerup` وفقدان الالتقاط عبر `onCommit`؛ وينهي `pointercancel` السحب دون اعتماد. تمر حركات لوحة المفاتيح عبر `splitKeyboard` (دون التقاط)، وتتجاهل `Ctrl`/`Alt`/`Meta` وتركيب IME، وتستدعي `preventDefault()` للمفاتيح المعالجة فقط. يعيد النقر المزدوج الحجم الذي أُنشئت به الدالة، محصورًا في الحدود الحالية. لا يلمس الإعداد أي DOM؛ وتُربط كل المستمعات عبر Vue فيزيلها فك التركيب كلها، وينتهي السحب النشط عند التخلص من نطاق التأثير المحيط.
+
+### `SplitPane`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `size` | `number` | حالة داخلية من `200` عند حذفها |
+| `min` و`max` | `number` | `0` و`Infinity` |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `label` | `string` | بلا |
+
+يطلق المكوّن الحدث `update:size` (`v-model:size`) مع كل حجم جديد. يُعرض منفذ `start` عند بداية السطر ويملأ منفذ `end` البقية؛ والتخطيط شبكة CSS (مسارات `<size>px 8px 1fr` على محور التقسيم) يتبع مسارها الأول سمة `dir` في الحاوي، فالموضع منطقي بالكامل. تحمل الحاوي `dir` و`data-orientation` و`data-dragging` أثناء السحب؛ وتصل السمات الممرّرة إليها. الفاصل عنصر `role="separator"` قابل للتركيز يُنسّق عبر `.rtl-split-separator`. النموذج الخارج عن `min..max` يُعرض محصورًا عند التركيب دون إطلاق حدث؛ وأول تفاعل يكتب قيمة داخل الحدود. استورده محليًا — لا تسجّله `createRtl()` عمومًا.
+
 ## البحث بالكتابة {#typeahead}
 
 بحث بالبداية واعٍ بالعربية لقوائم الاختيار والقوائم والأشجار. لا تعتمد `createTypeahead` على Vue وهي آمنة مع SSR، بينما تكون `useTypeahead` غلافها التركيبي لـ Vue. تطوي كلتاهما المخزن المكتوب وكل عنوان عبر `foldSearchText`، فتطابق الحروف المجرّدة العناوين المشكولة وأشكال الألف والتاء المربوطة والألف المقصورة والأرقام المختلفة. راجع [دليل البحث بالكتابة](/ar/guide/typeahead) للاطلاع على الأمثلة.
