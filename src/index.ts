@@ -109,6 +109,30 @@ export type {
 } from './pagination'
 export { BidiText, PaginationNav, RtlProvider } from './components'
 export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './components/PaginationNav'
+export { StepperNav } from './components/StepperNav'
+export type { StepperContentSlotProps, StepperStepSlotProps } from './components/StepperNav'
+
+export { progressInline, stepKeyboard, stepStates, stepperAria, stepProgressLabel } from './stepper'
+export type {
+  ProgressInlineOptions,
+  ProgressInlineResult,
+  StepIdList,
+  StepInput,
+  StepKeyboardOptions,
+  StepState,
+  StepStatesOptions,
+  StepStatus,
+  StepperAriaAttrs,
+  StepperAriaOptions,
+} from './stepper'
+export { useStepper } from './composables/useStepper'
+export type {
+  StepperItemProps,
+  StepperKeyEvent,
+  StepperListProps,
+  UseStepperOptions,
+  UseStepperReturn,
+} from './composables/useStepper'
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 

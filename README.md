@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 259.99 kB / ≤ 260.24 kB | 86.64 kB / ≤ 86.74 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 196.29 kB / ≤ 196.54 kB | 76.82 kB / ≤ 76.92 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -123,6 +123,8 @@ result against the size and dependency limits below:
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ progressInline }` | 0.32 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -346,6 +348,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
@@ -388,6 +391,7 @@ excluded from `ModuleOptions`.
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
+| `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -533,6 +537,27 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### Steppers and progress bars
+
+Import `StepperNav` locally. Bind `v-model:current` to the step your flow is on, or omit `current` to let the component manage its own selection:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { StepperNav } from 'vue-rtl-kit'
+
+const steps = ['account', 'shipping', 'payment']
+const current = ref('shipping')
+const completed = ref(['account'])
+</script>
+
+<template>
+  <StepperNav v-model:current="current" :steps="steps" :completed="completed" locale="ar-EG" />
+</template>
+```
+
+The progress fill grows from the inline start — the right edge in RTL — because the bar is scaled from `transform-origin: right` instead of being drawn with `width`. Connectors use logical properties only, the current step is the only tab stop, and an unreachable step keeps `aria-disabled="true"` and refuses the click. In linear mode (the default) a step unlocks only once every required step before it is completed. Arrow keys follow the direction: Right advances in LTR and goes back in RTL, Left does the opposite, and Home/End jump to the first and last reachable step. Use `useStepper` for your own markup, or the Vue-free `progressInline`, `stepStates`, `stepKeyboard`, `stepperAria`, and `stepProgressLabel` outside Vue — the last one writes `Step 2 of 5` and `الخطوة ٢ من ٥ خطوات`. See the [stepper guide](./site/guide/stepper.md) ([العربية](./site/ar/guide/stepper.md)).
 
 ### Keyboard shortcuts
 
