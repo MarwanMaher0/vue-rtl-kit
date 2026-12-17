@@ -135,6 +135,8 @@ result against the size and dependency limits below:
 | `{ CarouselTrack }` | 2.98 kB / < 3.00 kB | — |
 | `{ progressInline }` | 0.32 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
+| `{ ratingFromPointer }` | 0.27 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ RatingStars }` | 2.10 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -392,6 +394,7 @@ excluded from `ModuleOptions`.
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
 | `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
+| `useRating(options)` | `UseRatingReturn` | [Star rating](#rtl-star-ratings) bindings for custom markup with a hover preview, keyboard controls and localized ARIA values. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -450,6 +453,7 @@ excluded from `ModuleOptions`.
 | `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
 | `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
 | `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
+| `<RatingStars>` | `v-model`, `max` (`5`), `step` (`1`), `readonly`, `dir`, `label` | [RTL star ratings](#rtl-star-ratings) with whole or half stars and a scoped `#star` slot. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -638,6 +642,31 @@ formatTick(1500) // ١٫٥ ألف (numeric run isolated)
 ```
 
 `niceTicks` and `formatTicks` work without Vue or a chart library. Format the entire tick array at once for consistent precision and digits. `mirrorScale`, `mirrorBand`, `mirrorAnchor`, `axisSide` and `legendOrder` adapt an existing renderer. See the [SVG example](./site/guide/chart-axis.md) ([العربية](./site/ar/guide/chart-axis.md)).
+
+### RTL star ratings
+
+Import `RatingStars` locally. Keep the model in logical order: `3.5` always means three full stars and half of the fourth, starting on the right in RTL.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RatingStars, RtlProvider } from 'vue-rtl-kit'
+
+const score = ref(3.5)
+</script>
+
+<template>
+  <RtlProvider locale="ar">
+    <RatingStars v-model="score" :step="0.5" label="تقييم المنتج" />
+  </RtlProvider>
+</template>
+```
+
+With half stars enabled, clicking the right half of the first star sets `0.5` in RTL and `1` in LTR. Up and the arrow toward inline end increase the score. Down and the opposite arrow decrease it. Home clears it, End selects `max`, and `3`, `٣` or `۳` select three stars. Use `readonly` for display only, or `#star="{ index, fill }"` for custom icons.
+
+For your own markup, `useRating({ value: score, step: 0.5 })` provides `hover`, `preview`, `rootProps` and `starProps(index)`. The Vue-free `ratingFromPointer`, `ratingKeyboard`, `starFill`, `starFillStyle`, `ratingAria` and `formatRatingText` also work on the server. See the [star rating guide](./site/guide/rating.md).
+
+**التقييم بالنجوم:** يبدأ الملء من اليمين في واجهة RTL. عند تفعيل أنصاف النجوم، يختار النقر على النصف الأيمن من النجمة الأولى نصف نجمة. يعرض قارئ الشاشة القيمة بالعربية مثل «٣٫٥ من ٥ نجوم» عند ضبط اللغة على `ar`. [دليل التقييم بالنجوم](./site/ar/guide/rating.md).
 
 ### RTL pagination
 
