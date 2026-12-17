@@ -131,6 +131,8 @@ result against the size and dependency limits below:
 | `{ useReorderList }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ shouldMirrorIcon }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ RtlIcon }` | 2.53 kB / < 3.00 kB | collation |
+| `{ carouselNext }` | 0.40 kB / < 3.00 kB | `vue` |
+| `{ CarouselTrack }` | 2.98 kB / < 3.00 kB | — |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -386,6 +388,7 @@ excluded from `ModuleOptions`.
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
+| `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -442,6 +445,7 @@ excluded from `ModuleOptions`.
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
 | `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
 | `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
+| `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -711,6 +715,27 @@ const sidebar = ref(240)
 ```
 
 Dragging the separator follows the physical pointer: right grows the start pane in LTR, left grows it in RTL, and vertical splits ignore direction. Arrow keys mirror the same way, PageUp/PageDown move by `bigStep`, Home/End jump to `min`/`max`, Enter toggles `collapsedSize`, and double-click resets. The separator is a focusable `role="separator"` with `aria-valuenow`/`valuemin`/`valuemax`/`orientation`, uses pointer capture for mouse, touch, and pen, and re-anchors instead of jumping when the direction changes mid-drag. Layout is a logical CSS grid, so nothing flips physically. Use `useSplitter` for your own markup, or the Vue-free `splitSize`, `splitKeyboard`, `snapSize`, and `separatorAria` for the math and ARIA alone. See the [splitter guide](./site/guide/splitter.md) ([العربية](./site/ar/guide/splitter.md)).
+
+### RTL carousel
+
+Import `CarouselTrack` locally. Bind `v-model:index` to the index of the first visible slide, put your slides in the default slot, and name the region with `aria-label`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { CarouselTrack } from 'vue-rtl-kit'
+
+const index = ref(0)
+</script>
+
+<template>
+  <CarouselTrack v-model:index="index" :per-view="2" loop aria-label="Featured photos">
+    <img v-for="slide in ['one', 'two', 'three', 'four']" :key="slide" :src="`/slides/${slide}.jpg`" alt="">
+  </CarouselTrack>
+</template>
+```
+
+The track advances toward the inline end in both directions: the transform comes from the Vue-free `slidePosition`, which is positive in LTR and negative in RTL, so one `translateX(-offset)` serves both and flipping `dir` at runtime only changes the sign. `carouselNext` owns the step maths (count `0`, a `perView` above the count, and `NaN` all resolve to a valid index), and `carouselKeyboard` maps the inline-end arrow to next and the inline-start arrow to previous, so `ArrowRight` and `ArrowLeft` swap in RTL while Home and End jump. `prev` and `next` stay in logical order and only their arrows swap. Autoplay never starts on the server or under reduced motion, pauses on hover, on focus, and while the tab is hidden, and clears its timer and listener on unmount. Use `useCarousel` for your own markup, `carouselAria` for the region and slide props, or `carouselBounds` for `maxIndex` and `pageCount`. See the [carousel guide](./site/guide/carousel.md) ([العربية](./site/ar/guide/carousel.md)).
 
 ### Keyboard shortcuts
 

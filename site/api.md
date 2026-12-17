@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [Keyboard reordering](#reorder) for lists and grids with RTL-aware focus, a cancellable preview, and localized announcements; SSR-safe. |
+| `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | Reactive [carousel](#carousel) with step maths, mirrored keys, a signed offset, autoplay that respects reduced motion, and ARIA props for your own markup; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
@@ -77,6 +78,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
 | `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | Locally imported wrapper that [mirrors a directional icon](#rtl-icon) in RTL and leaves neutral icons as drawn. |
+| `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | Locally imported Vue [carousel](#carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -361,6 +363,67 @@ Pointer drags (mouse, touch, and pen) use `setPointerCapture`, apply the physica
 | `label` | `string` | None |
 
 The component emits `update:size` (`v-model:size`) with each new size. The `start` slot renders at the inline start and the `end` slot fills the rest; layout is a CSS grid (`<size>px 8px 1fr` tracks on the split axis) whose first track follows the container's `dir`, so placement is fully logical. The container carries `dir`, `data-orientation`, and `data-dragging` while a drag is active; fallthrough attrs land on it. The separator is a focusable `role="separator"` styled through `.rtl-split-separator`. A model outside `min..max` renders clamped on mount without emitting; the first interaction writes a value inside the bounds. Import locally — `createRtl()` does not register it globally.
+
+## Carousel {#carousel}
+
+Import `carouselBounds`, `carouselNext`, `carouselKeyboard`, `slidePosition`, `carouselAria`, `useCarousel`, and `CarouselTrack` from `vue-rtl-kit`. The five helpers are Vue-free; the composable and the component work during SSR. See the [carousel guide](/guide/carousel) for component and custom-markup examples.
+
+### Step, key and offset helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `carouselBounds` | `(options: CarouselBoundsOptions) => CarouselBounds` | Largest reachable index and page count for a `count` / `perView` pair. |
+| `carouselNext` | `(options: CarouselNextOptions) => CarouselNextResult` | Apply one step and return the new index plus the page count. |
+| `carouselKeyboard` | `(key: string, options: CarouselKeyboardOptions) => number \| null` | Map a key to the index it moves to, or `null` when the key is not a carousel key. |
+| `slidePosition` | `(index: number, options?: SlidePositionOptions) => number` | Signed inline offset in pixels: positive in LTR, negative in RTL. |
+| `carouselAria` | `(options: CarouselAriaOptions) => CarouselAria` | Region props plus a per-slide props helper. |
+
+`CarouselBoundsOptions` has `count: number` and `perView?: number` (default `1`); `CarouselBounds` is `{ maxIndex: number, pageCount: number }`. `maxIndex` is the largest index that still shows a full page of slides, and `pageCount` is `ceil(count / perView)`, or `0` for an empty carousel.
+
+`CarouselNextOptions` has `index: number`, `count: number`, `perView?: number` (default `1`), `loop?: boolean` (default `false`), and `step?: CarouselStep` (default `'next'`). `CarouselStep` is `'next' | 'prev' | 'first' | 'last' | number`: `'next'` and `'prev'` move one slide, and a number moves that many slides. `CarouselNextResult` is `{ index: number, pageCount: number }`. The returned index is always inside `0..maxIndex`; with `loop` a step wraps around that range, so stepping forward and back returns the starting index, and without it the result is clamped. An empty count, a `perView` at or above the count, and non-finite inputs all resolve to a valid index.
+
+`CarouselKeyboardOptions` takes the same `index`, `count`, `perView`, and `loop`, plus `dir?: Direction` (default `'ltr'`). The inline-end arrow means next and the inline-start arrow means previous, so `ArrowRight` and `ArrowLeft` swap in RTL; `Home` and `End` jump to the first and last position; every other key returns `null`.
+
+`SlidePositionOptions` has `dir?: Direction` (default `'ltr'`), `slideSize?: number` (default `0`), and `gap?: number` (default `0`). The offset uses the same sign convention as `scrollLeft`, so one transform serves both directions: `translateX(-offset)`.
+
+`CarouselAriaOptions` has `index`, `count`, `perView?`, and `label?`. `region` is `{ role: 'group', 'aria-roledescription': 'carousel', 'aria-label'?: string }`, and `slide(slideIndex, label?)` returns `{ role: 'group', 'aria-roledescription': 'slide', 'aria-label'?: string, 'aria-hidden'?: true }`, marking slides outside the visible window with `aria-hidden`.
+
+### `useCarousel`
+
+`UseCarouselOptions` takes a writable `index: Ref<number>`, `count: MaybeRefOrGetter<number>`, and the optional `perView`, `loop`, `dir`, `slideSize`, `gap`, `label`, `autoplay`, `prefersReducedMotion`, and `onIndexChange`. Direction resolves from `dir`, then the nearest direction scope, then `'ltr'`. `autoplay` is `CarouselAutoplayOptions | boolean`, where `CarouselAutoplayOptions` has `interval?: number` (default `5000`), `pauseOnHover?: boolean` (default `true`), and `pauseOnFocus?: boolean` (default `true`). Autoplay never starts on the server or under reduced motion, pauses while the pointer is over the carousel, while focus is inside it, and while the tab is hidden, and releases its timer and its `visibilitychange` listener when the scope is disposed. Use `onIndexChange` to handle updates instead of writing to `index`.
+
+| `UseCarouselReturn` member | Type | Description |
+| --- | --- | --- |
+| `index` | `ComputedRef<number>` | Current index, clamped to the reachable range. |
+| `dir` | `ComputedRef<Direction>` | Resolved direction. |
+| `canPrev`, `canNext` | `ComputedRef<boolean>` | Whether a step in that direction would move. Both are `false` when there is nowhere to move. |
+| `next`, `prev` | `() => void` | Step one slide toward the inline end or the inline start. |
+| `goTo` | `(index: number) => void` | Jump to an absolute index, clamped to the reachable range. |
+| `offset` | `ComputedRef<number>` | Signed translate offset in pixels, from `slideSize` and `gap`. |
+| `aria` | `ComputedRef<CarouselAria>` | Region props and the per-slide helper for the current index. |
+| `rootProps` | `CarouselRootProps` | `onKeydown`, `onFocusin`, `onFocusout`, `onPointerenter`, `onPointerleave`, and the region ARIA, for the element that wraps the carousel. |
+| `isPlaying` | `Readonly<Ref<boolean>>` | `true` while the autoplay timer is running. |
+
+A shrinking `count` or a growing `perView` pulls the model back into range instead of rendering an empty window.
+
+### `CarouselTrack`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `index` | `number` | Uncontrolled, starts at `0` |
+| `perView` | `number` | `1` |
+| `loop` | `boolean` | `false` |
+| `autoplay` | `CarouselAutoplayOptions \| boolean` | Off |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `prevLabel`, `nextLabel` | `string` | `'Previous slide'`, `'Next slide'` |
+| `slideSize`, `gap` | `number` | Measured from the first slide and the track's computed `column-gap` |
+
+The component emits `update:index` with the new index; use `v-model:index`, or omit `index` and let the component manage its own. Slides come from the default slot, and the slide count is whatever that slot renders. Attributes such as `aria-label` fall through to the region element, which is a `group` with `aria-roledescription="carousel"`. The track is translated with `translateX(-offset)`, so the same transform serves LTR and RTL. `prev` and `next` stay in logical order and their arrows point toward the inline start and the inline end.
+
+| Slot | Slot props | Replaces |
+| --- | --- | --- |
+| `#default` | `CarouselSlideSlotProps`: `{ dir: Direction }` | The slides. Each one is wrapped in an element that carries the slide ARIA props. |
+| `#prev`, `#next` | `CarouselControlSlotProps`: `{ disabled: boolean, dir: Direction, label: string }` | The respective button's arrow icon. |
 
 ## Typeahead {#typeahead}
 

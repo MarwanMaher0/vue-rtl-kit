@@ -43,6 +43,8 @@ const CASES = [
   { spec: 'useReorderList', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'shouldMirrorIcon', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'RtlIcon', maxGzip: 3 * 1024 - 1, forbidCollation: true },
+  { spec: 'carouselNext', maxGzip: 3 * 1024 - 1, forbidVue: true },
+  { spec: 'CarouselTrack', maxGzip: 3 * 1024 - 1 },
   { spec: 'resolvePlacement', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'getScrollInline', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'scrollToInline', maxGzip: MAX_GZIP, forbidVue: true },

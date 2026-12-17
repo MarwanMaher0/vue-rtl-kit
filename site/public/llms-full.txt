@@ -1401,6 +1401,24 @@ Sources:
 - [Split panes API](https://marwanmaher0.github.io/vue-rtl-kit/api#splitter)
 - [مرجع الألواح المقسّمة](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#splitter)
 
+## RTL carousel: carouselBounds, carouselNext, carouselKeyboard, slidePosition, carouselAria, useCarousel, and CarouselTrack
+
+`carouselNext({ index, count, perView?, loop?, step? })` is Vue-free and returns `{ index, pageCount }`. `step` is `'next' | 'prev' | 'first' | 'last' | number`: `'next'` and `'prev'` move one slide, and a number moves that many slides. The returned index is always inside `0..maxIndex`, where `maxIndex` is `count - perView` (never below `0`) from `carouselBounds({ count, perView })`. With `loop` a step wraps around that range, so stepping forward and back returns the starting index; without it the result is clamped. An empty count, a `perView` at or above the count, and non-finite inputs all resolve to a valid index.
+
+`carouselKeyboard(key, { index, count, perView?, loop?, dir? })` returns the index a key moves to, or `null` for any key that is not a carousel key. The inline-end arrow means next and the inline-start arrow means previous, so `ArrowRight` and `ArrowLeft` swap in RTL; `Home` and `End` jump to the first and last position.
+
+`slidePosition(index, { dir?, slideSize?, gap? })` returns a signed inline offset in pixels - positive in LTR, negative in RTL - using the same sign convention as `scrollLeft`, so one transform serves both directions: `translateX(-offset)`. `carouselAria({ index, count, perView?, label? })` returns `region` (`role="group"`, `aria-roledescription="carousel"`, optional `aria-label`) and `slide(index, label?)` (`role="group"`, `aria-roledescription="slide"`, optional `aria-label`, `aria-hidden` outside the visible window).
+
+`useCarousel({ index, count, perView?, loop?, dir?, slideSize?, gap?, label?, autoplay?, prefersReducedMotion?, onIndexChange? })` takes a writable `index` ref and returns `index`, `dir`, `canPrev`, `canNext`, `next`, `prev`, `goTo`, `offset`, `aria`, `rootProps`, and `isPlaying`. Spread `rootProps` on the wrapping element for the keydown, focus, and pointer handlers plus the region ARIA. Autoplay never starts on the server or under reduced motion, pauses on hover, on focus inside the carousel, and while the tab is hidden, and releases its timer and listener on unmount. A shrinking count pulls the model back into range.
+
+Import `CarouselTrack` locally and use `<CarouselTrack v-model:index="index" :per-view="2" loop />`. Slides come from the default slot and the slide count is whatever that slot renders; each slide is wrapped in an element carrying the slide ARIA props. Attributes such as `aria-label` fall through to the region. `prev` and `next` stay in logical order and their arrows point toward the inline start and inline end; `#prev` and `#next` take `{ disabled, dir, label }`. Slide width and gap are measured after mount unless `slide-size` and `gap` are passed. SSR renders the same markup with no timers.
+
+Sources:
+- [RTL carousel](https://marwanmaher0.github.io/vue-rtl-kit/guide/carousel)
+- [العرض الدوّار](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/carousel)
+- [Carousel API](https://marwanmaher0.github.io/vue-rtl-kit/api#carousel)
+- [مرجع العرض الدوّار](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#carousel)
+
 ## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
 
 Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.

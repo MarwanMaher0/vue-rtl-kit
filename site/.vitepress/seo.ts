@@ -308,6 +308,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Resizable split panes that follow the reading direction', 'Build RTL-aware resizable layouts with SplitPane and useSplitter: pointer drags and arrow keys that mirror in RTL, snapping, collapse, separator ARIA, and Vue-free splitSize, splitKeyboard, snapSize, and separatorAria helpers.'],
     ar: ['ألواح مقسّمة قابلة لتغيير الحجم تتبع اتجاه القراءة', 'ابنِ تخطيطات قابلة لتغيير الحجم تراعي RTL عبر SplitPane وuseSplitter: سحب بالمؤشر وأسهم تنعكس في RTL، والتقاط وطي وسمات ARIA للفاصل، ودوال splitSize وsplitKeyboard وsnapSize وseparatorAria الخالية من Vue.'],
   },
+  'guide/carousel': {
+    en: ['RTL carousel for Vue: CarouselTrack and useCarousel', 'Build a carousel that advances toward the inline end, with mirrored arrow keys, a signed transform that serves both directions, autoplay that respects reduced motion, and SSR-safe rendering.'],
+    ar: ['العرض الدوّار في Vue مع CarouselTrack وuseCarousel', 'أنشئ عرضًا دوّارًا يتقدّم نحو نهاية السطر، بأسهم تنعكس في RTL وتحويل واحد يخدم الاتجاهين وتشغيل تلقائي يحترم تقليل الحركة وعرض آمن على الخادم.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
