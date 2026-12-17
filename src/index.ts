@@ -416,6 +416,20 @@ export type { RomanizeOptions, RomanizeScheme } from './romanize'
 export { getInitials, initialsColor, INITIALS_COLOR_BUCKETS, INITIALS_SKIP_WORDS } from './initials'
 export type { InitialsOptions, InitialsResult } from './initials'
 
+export { formatArabicName, nameSortKey, parseArabicName } from './personname'
+export type {
+  ArabicNameOrder,
+  ArabicNameParticle,
+  ArabicNameParticleKind,
+  ArabicNameStyle,
+  FormatArabicNameOptions,
+  NameSortKeyOptions,
+  ParseArabicNameOptions,
+  ParsedArabicName,
+} from './personname'
+export { useArabicName } from './composables/useArabicName'
+export type { UseArabicNameOptions, UseArabicNameReturn } from './composables/useArabicName'
+
 export { parseArabicDatePhrase } from './datephrase'
 export type { ArabicDateDialect, ArabicDatePhraseOptions, ArabicDatePhrasePrecision, ArabicDatePhraseResult } from './datephrase'
 

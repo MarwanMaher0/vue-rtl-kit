@@ -54,6 +54,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | تقدّر [عدد أجزاء رسالة SMS](#sms-counter) لمسودّة تفاعلية، وتبيّن تجاوز حدّ اختياري، وتنسّق التسمية حسب لغة الواجهة. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | نسخة مربوطة من [`formatCount`](#plural-counts) و`pickForm` مع مساعد `form` محسوب و`numberingSystem` المربوط، تتبع لغة أقرب نطاق ونظام الأرقام في `createRtl()`، وآمنة مع SSR. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials` و`dir` و`color` مراجع محسوبة) | [الحروف الأولى](#initials) للقراءة فقط تتبع حقلًا وخياراته: `initials` هي نتيجة `getInitials()`، و`dir` هو اتجاهها، و`color` هي `initialsColor()` للاسم المطبّع نفسه؛ آمنة مع SSR. |
+| `useArabicName` | `(full: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNameOptions \| undefined>) => UseArabicNameReturn` | مراجع محسوبة للقراءة فقط `parsed` و`formatted` و`sortKey` [لحقل اسم عربي كامل](#personname)؛ آمنة مع SSR. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) لـ[فروق نص](#text-diff) مقروءة يتابعان النصين والخيارات؛ آمنة مع SSR. |
 | `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | [مقتطف نتيجة بحث](#snippet) محسوب للقراءة فقط يتابع النص والاستعلام والخيارات: `segments` و`truncatedStart` و`truncatedEnd` و`matchCount` و`dir`؛ آمنة مع SSR. |
 | `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | مراجع محسوبة للقراءة فقط (`stripped` و`normalized` و`coverage` و`issues`) لـ[التشكيل والحركات العربية](#harakat)؛ آمنة مع SSR. |
@@ -1184,6 +1185,41 @@ typeof color.value // 'number'
 | `separator` | `'\u200C'` بين الحروف العربية، و`''` فيما عدا ذلك | يوضع بين الحروف: `'\u2009'` مسافة رفيعة، و`' '` مسافة، و`''` جمع الحروف مباشرة. |
 | `skipWords` | `INITIALS_SKIP_WORDS` | الكلمات التي تتخطّى بدل المجموعة الافتراضية. تُطابق على مستوى الكلمة بعد التطبيع وبعد تقليل الحروف. |
 | `palette` (`useInitials` فقط) | — | الألوان التي يجيب عنها `color`: القيمة `color.value` هي `palette[hash % palette.length]`، أو فهرس الخانات عند فقدان اللوحة أو خلوّها. |
+
+## الأسماء العربية الكاملة {#personname}
+
+قسّم اسمًا كاملًا عربيًا أو لاتينيًا أو مختلطًا إلى الاسم الأول والأب والجد واسم العائلة، وأعد بناءه بالترتيب الذي تحتاجه الشاشة، ورتّب القوائم باسم العائلة. الملف `src/personname.ts` نقي بلا اعتماد على Vue ولا يستورد شيئًا وقت التشغيل، ولا يرمي استثناءً أبدًا. راجع [الأسماء العربية الكاملة](/ar/guide/personname) لكل القواعد والأنماط الإقليمية.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `parseArabicName` | `(full: string, options?: ParseArabicNameOptions) => ParsedArabicName` | `{ given, middle, family, particles, kunya, confidence, parts }`. يبقى `عبد` أو `Abd` أو `Abdul` أو `Abdel` مع الكلمة التالية، والاسم مع `الدين` أو `ad-Din`، اسمًا واحدًا؛ وتربط `بن` و`ابن` و`بنت` و`bin` و`ibn` و`bint` الاسم التالي نسبًا؛ وتبدأ `أبو` و`أم` و`Abu` و`Umm` كنية تصبح اسم العائلة إذا ختمت الاسم؛ وتلتصق `ال` و`آل` و`al` و`el` و`Ait` المفصولة بالكلمة التالية. يُحذف النص بين الأقواس والتطويل ومحارف الاتجاه ومحرف ZWNJ في أطراف الكلمات، وتجمع الشرطة اسم العائلة المزدوج. الكلمة المفردة اسم أول فقط، والإدخال الفارغ أو غير النصي يعطي `confidence: 0`. |
+| `formatArabicName` | `(parsed: ParsedArabicName, options?: FormatArabicNameOptions) => string` | يعيد البناء بترتيب `'given-family'` (الافتراضي) أو `'family-given'` (مع `،` أو `,`) أو `'full'`؛ يُبقي `short` الاسم الأول والعائلة، ويختصر `initials` الاسم الأول والأسماء الوسطى. يُحاط كل جزء بـ FSI … PDI فقط حين تختلط أجزاء عربية ولاتينية. |
+| `nameSortKey` | `(parsed: ParsedArabicName, options?: NameSortKeyOptions) => string` | مفتاح يُرتَّب بـ `<` باسم العائلة ثم الاسم الأول ثم الأسماء الوسطى. تُطوى حالة الأحرف والتشكيل والتطويل وصور الألف والهمزة و`ى` و`ی` و`ک` الفارسيتان والتاء المربوطة والمسافات و`بن` في البداية وأداة التعريف، فتتساوى مفاتيح الكتابات المختلفة للاسم. تأتي أسماء العائلات العربية أولًا مع لغات `ar*` (الافتراضي `'ar'`) وأخيرًا مع غيرها. |
+| `useArabicName` | `(full: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNameOptions \| undefined>) => UseArabicNameReturn` | `parsed` و`formatted` و`sortKey` محسوبة لحقل الاسم. لا تحمل إلا مراجع محسوبة، فهي آمنة مع SSR وتُستعمل خارج `setup()`. |
+
+```ts
+import { formatArabicName, nameSortKey, parseArabicName } from 'vue-rtl-kit'
+
+const name = parseArabicName('أبو فهد محمد بن سلمان آل سعود')
+name.given // 'محمد'
+name.middle // ['بن سلمان']
+name.family // 'آل سعود'
+name.kunya // 'أبو فهد'
+parseArabicName('عبد الرحمن خالد العتيبي').given // 'عبد الرحمن'
+parseArabicName('يوسف بن علي', { style: 'maghreb' }).family // 'بن علي'
+formatArabicName(name, { order: 'family-given' }) // 'آل سعود، محمد بن سلمان'
+formatArabicName(name, { initials: true }) // 'م. س. آل سعود'
+formatArabicName(parseArabicName('Ali Hassan الحربي')) // '\u2068Ali\u2069 \u2068Hassan\u2069 \u2068الحربي\u2069'
+nameSortKey(parseArabicName('أَحْمَد الْحَرْبِيّ')) // '0حربي احمد'
+```
+
+| الخيار | الافتراضي | الوصف |
+| --- | --- | --- |
+| `style` | `'auto'` | يضيف `'gulf'` كنية `بو` و`Bu`؛ ويجعل `'maghreb'` كلمات `بن` و`ben` و`ould` و`ولد` قبل الكلمة الأخيرة جزءًا من اسم العائلة؛ ويرفع `'levant'` و`'egypt'` الثقة لثلاثة وأربعة أجزاء بلا أدوات. ويعامل `'auto'` الكلمتين اللاتينيتين `Ben` و`Ould` كما في المغرب. |
+| `order` | `'given-family'` | `'given-family'` أو `'family-given'` أو `'full'` (كل الأجزاء كما كُتبت مع الكنية). |
+| `short` | `false` | الاسم الأول واسم العائلة فقط. |
+| `initials` | `false` | الاسم الأول والأسماء الوسطى حروفًا أولى (`م.` و`A.`)، وتُحذف الكنية. |
+| `locale` | `'ar'` | لـ `nameSortKey`: أي الخطّين يُرتَّب أولًا وقواعد تصغير الحروف اللاتينية. الوسم غير الصالح يرجع إلى `'ar'`. |
 
 ## المدد الزمنية {#format-duration}
 
@@ -3076,6 +3112,51 @@ interface UseInitialsReturn<T> {
   initials: ComputedRef<InitialsResult>
   dir: ComputedRef<InitialsResult['dir']>
   color: ComputedRef<T | number>
+}
+```
+
+## أنواع الأسماء العربية
+
+```ts
+type ArabicNameStyle = 'auto' | 'gulf' | 'levant' | 'egypt' | 'maghreb'
+type ArabicNameParticleKind = 'nasab' | 'kunya' | 'prefix' | 'compound'
+type ArabicNameOrder = 'given-family' | 'family-given' | 'full'
+
+interface ArabicNameParticle {
+  text: string // as written: 'بن', 'Abu', 'آل', 'عبد'
+  kind: ArabicNameParticleKind
+}
+
+interface ParseArabicNameOptions {
+  style?: ArabicNameStyle // default 'auto'
+}
+
+interface ParsedArabicName {
+  given: string
+  middle: string[] // father, grandfather, ... with their بن when written
+  family: string // '' when none can be told apart
+  particles: ArabicNameParticle[]
+  kunya: string // a leading kunya, or ''
+  confidence: number // 0 to 1
+  parts: string[] // every unit in the order written
+}
+
+interface FormatArabicNameOptions {
+  order?: ArabicNameOrder // default 'given-family'
+  short?: boolean // default false
+  initials?: boolean // default false
+}
+
+interface NameSortKeyOptions {
+  locale?: string // default 'ar'
+}
+
+interface UseArabicNameOptions extends ParseArabicNameOptions, FormatArabicNameOptions, NameSortKeyOptions {}
+
+interface UseArabicNameReturn {
+  parsed: ComputedRef<ParsedArabicName>
+  formatted: ComputedRef<string>
+  sortKey: ComputedRef<string>
 }
 ```
 

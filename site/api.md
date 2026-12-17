@@ -54,6 +54,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useSmsCounter` | `(text: MaybeRefOrGetter<string>, options?: UseSmsCounterOptions) => UseSmsCounterReturn` | Estimate [SMS segments](#sms-counter) for a reactive draft, flag an optional segment limit, and format the label for the UI locale. |
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
+| `useArabicName` | `(full: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNameOptions \| undefined>) => UseArabicNameReturn` | Read-only `parsed`, `formatted` and `sortKey` computed refs for an [Arabic full-name field](#personname); SSR-safe. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` for a readable [text diff](#text-diff) following both texts and the options; SSR-safe. |
 | `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | Read-only computed [search result snippet](#snippet) following a text, a query and the options: `segments`, `truncatedStart`, `truncatedEnd`, `matchCount` and `dir`; SSR-safe. |
 | `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | Read-only computed `stripped`, `normalized`, `coverage` and `issues` refs for [Arabic harakat](#harakat); SSR-safe. |
@@ -1184,6 +1185,41 @@ typeof color.value // 'number'
 | `separator` | `'\u200C'` between Arabic letters, `''` otherwise | Placed between the letters: `'\u2009'` a thin space, `' '` a space, `''` the letters joined directly. |
 | `skipWords` | `INITIALS_SKIP_WORDS` | The words skipped instead of the default set. Matched whole-word after normalisation and lower-cased. |
 | `palette` (`useInitials` only) | — | The colours `color` answers from: `color.value` is `palette[hash % palette.length]`, or the bucket index when the palette is missing or empty. |
+
+## Arabic full names {#personname}
+
+Split an Arabic, Latin or mixed full name into given name, father, grandfather and family name, rebuild it in the order a screen needs, and sort a list by family name. `src/personname.ts` is pure and Vue-free with no runtime import; it never throws. See [Arabic full names](/guide/personname) for every rule and the regional styles.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `parseArabicName` | `(full: string, options?: ParseArabicNameOptions) => ParsedArabicName` | `{ given, middle, family, particles, kunya, confidence, parts }`. `عبد` / `Abd` / `Abdul` / `Abdel` plus the next word and a name plus `الدين` / `ad-Din` stay one name; `بن`, `ابن`, `بنت`, `bin`, `ibn`, `bint` link the next name as nasab; `أبو`, `أم`, `Abu`, `Umm` start a kunya, which is the family name when it ends the name; `ال`, `آل`, `al`, `el`, `Ait` written apart glue to the next word. Text in brackets, tatweel, bidi controls and ZWNJ at word edges are dropped; a hyphen joins a double family name. A lone word is the given name only; empty or non-string input gives `confidence: 0`. |
+| `formatArabicName` | `(parsed: ParsedArabicName, options?: FormatArabicNameOptions) => string` | Rebuild in `'given-family'` (default), `'family-given'` (with `،` or `,`) or `'full'` order; `short` keeps given and family, `initials` abbreviates given and middle names. Each part is wrapped in FSI … PDI only when Arabic and Latin parts are mixed. |
+| `nameSortKey` | `(parsed: ParsedArabicName, options?: NameSortKeyOptions) => string` | A key that sorts with `<` by family name, then given name, then middle names. Case, harakat, tatweel, alef and hamza forms, `ى`, Persian `ی` and `ک`, ta marbuta, spaces, a leading `بن` and the article are folded away, so variant spellings get equal keys. Arabic family names come first for `ar*` locales (default `'ar'`), last otherwise. |
+| `useArabicName` | `(full: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNameOptions \| undefined>) => UseArabicNameReturn` | Computed `parsed`, `formatted` and `sortKey` for a name field. Holds only computed refs, so it is SSR-safe and usable outside `setup()`. |
+
+```ts
+import { formatArabicName, nameSortKey, parseArabicName } from 'vue-rtl-kit'
+
+const name = parseArabicName('أبو فهد محمد بن سلمان آل سعود')
+name.given // 'محمد'
+name.middle // ['بن سلمان']
+name.family // 'آل سعود'
+name.kunya // 'أبو فهد'
+parseArabicName('عبد الرحمن خالد العتيبي').given // 'عبد الرحمن'
+parseArabicName('يوسف بن علي', { style: 'maghreb' }).family // 'بن علي'
+formatArabicName(name, { order: 'family-given' }) // 'آل سعود، محمد بن سلمان'
+formatArabicName(name, { initials: true }) // 'م. س. آل سعود'
+formatArabicName(parseArabicName('Ali Hassan الحربي')) // '\u2068Ali\u2069 \u2068Hassan\u2069 \u2068الحربي\u2069'
+nameSortKey(parseArabicName('أَحْمَد الْحَرْبِيّ')) // '0حربي احمد'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `style` | `'auto'` | `'gulf'` adds the `بو` / `Bu` kunya; `'maghreb'` makes `بن`, `ben`, `ould`, `ولد` before the last word part of the family name; `'levant'` and `'egypt'` raise confidence for three and four plain parts. `'auto'` treats the Latin `Ben` and `Ould` the Maghreb way. |
+| `order` | `'given-family'` | `'given-family'`, `'family-given'` or `'full'` (every part as written, kunya included). |
+| `short` | `false` | Only the given and the family name. |
+| `initials` | `false` | Given and middle names as initials (`م.`, `A.`); the kunya is dropped. |
+| `locale` | `'ar'` | For `nameSortKey`: which script sorts first and the Latin lower-casing rules. A malformed tag falls back to `'ar'`. |
 
 ## Durations {#format-duration}
 
@@ -3076,6 +3112,51 @@ interface UseInitialsReturn<T> {
   initials: ComputedRef<InitialsResult>
   dir: ComputedRef<InitialsResult['dir']>
   color: ComputedRef<T | number>
+}
+```
+
+## Arabic name types
+
+```ts
+type ArabicNameStyle = 'auto' | 'gulf' | 'levant' | 'egypt' | 'maghreb'
+type ArabicNameParticleKind = 'nasab' | 'kunya' | 'prefix' | 'compound'
+type ArabicNameOrder = 'given-family' | 'family-given' | 'full'
+
+interface ArabicNameParticle {
+  text: string // as written: 'بن', 'Abu', 'آل', 'عبد'
+  kind: ArabicNameParticleKind
+}
+
+interface ParseArabicNameOptions {
+  style?: ArabicNameStyle // default 'auto'
+}
+
+interface ParsedArabicName {
+  given: string
+  middle: string[] // father, grandfather, ... with their بن when written
+  family: string // '' when none can be told apart
+  particles: ArabicNameParticle[]
+  kunya: string // a leading kunya, or ''
+  confidence: number // 0 to 1
+  parts: string[] // every unit in the order written
+}
+
+interface FormatArabicNameOptions {
+  order?: ArabicNameOrder // default 'given-family'
+  short?: boolean // default false
+  initials?: boolean // default false
+}
+
+interface NameSortKeyOptions {
+  locale?: string // default 'ar'
+}
+
+interface UseArabicNameOptions extends ParseArabicNameOptions, FormatArabicNameOptions, NameSortKeyOptions {}
+
+interface UseArabicNameReturn {
+  parsed: ComputedRef<ParsedArabicName>
+  formatted: ComputedRef<string>
+  sortKey: ComputedRef<string>
 }
 ```
 
