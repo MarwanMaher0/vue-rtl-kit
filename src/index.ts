@@ -571,6 +571,26 @@ export { countTags, findTags, normalizeTag, tagSegments } from './tags'
 export type { TagKind, TagMatch, TagOptions, TagRange, TagSegment, TagSegmentsOptions } from './tags'
 export { useTags } from './composables/useTags'
 export type { UseTagsReturn } from './composables/useTags'
+export { formatTimeOfDay, parseTimeInput, stepTime } from './timeinput'
+export type {
+  FormatTimeOfDayOptions,
+  Meridiem,
+  ParsedTime,
+  ParseTimeInputOptions,
+  ParseTimeInputResult,
+  StepTimeOptions,
+  TimeInputError,
+  TimeOfDay,
+  TimeStepUnit,
+} from './timeinput'
+export { useTimeInput } from './composables/useTimeInput'
+export type {
+  TimeInputAttrs,
+  TimeInputKeyEvent,
+  TimeInputModel,
+  UseTimeInputOptions,
+  UseTimeInputReturn,
+} from './composables/useTimeInput'
 
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'

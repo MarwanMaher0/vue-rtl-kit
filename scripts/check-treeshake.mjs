@@ -68,6 +68,8 @@ const CASES = [
   { spec: 'useFileName', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'findTags', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useTags', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'parseTimeInput', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useTimeInput', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'smsInfo', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useSmsCounter', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'formatCount', maxGzip: 1.5 * 1024, forbidVue: true, forbidComponents: true, forbidCollation: true },

@@ -54,6 +54,7 @@ import {
   nextBusinessDay,
   previousBusinessDay,
 } from '../src/workweek'
+import { formatTimeOfDay, parseTimeInput, stepTime } from '../src/timeinput'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -422,7 +423,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md', 'guide/time-input.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -847,5 +848,29 @@ describe('site guide examples', () => {
     }
     expect(attributes.flatMap(row => row[1] === '`<td>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(cell.attrs).sort())
     expect(attributes.flatMap(row => row[1] === '`<table>`' ? row[0]!.replace(/`/g, '').split(', ') : []).sort()).toEqual(Object.keys(grid.gridAttrs.value).sort())
+  })
+
+  it('matches every documented time-input result in both languages', async () => {
+    for (const path of ['guide/time-input.md', 'ar/guide/time-input.md']) {
+      const markdown = await readSite(path)
+      const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+      const results: BlockResult[] = []
+      for (const block of blocks) {
+        results.push(...await runDocumentedBlock(
+          block,
+          ['parseTimeInput', 'formatTimeOfDay', 'stepTime'],
+          [parseTimeInput, formatTimeOfDay, stepTime],
+        ))
+      }
+      expect({ path, blocks: blocks.length }).toEqual({ path, blocks: 5 })
+      expect({ path, results: results.length }).toEqual({ path, results: 25 })
+      for (const { expression, actual, expected } of results) {
+        expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
+      }
+      const vue = fencedBlocks(markdown, 'vue')
+      expect(vue).toHaveLength(1)
+      expect(vue[0]).toContain('useTimeInput(text, {')
+      expect(vue[0]).toContain('v-bind="inputAttrs" autocomplete="off" @blur="onBlur" @keydown="onKeydown"')
+    }
   })
 })
