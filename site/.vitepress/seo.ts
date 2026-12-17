@@ -60,6 +60,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Localized number input: Arabic digits, separators, and useNumberInput', 'Accept Western, Arabic-Indic, and Persian digits with Arabic decimal and thousands separators, format while typing without caret jumps, clamp min/max on blur, and isolate LTR numbers inside RTL inputs.'],
     ar: ['إدخال الأرقام الموطّنة: الأرقام العربية والفواصل وuseNumberInput', 'اقبل الأرقام الغربية والعربية الهندية والفارسية والفاصلتين العربيتين، ونسّق أثناء الكتابة دون قفز المؤشر، واحصر القيمة بين الحدين عند فقدان التركيز مع عزل العدد داخل حقول RTL.'],
   },
+  'guide/range-slider': {
+    en: ['RTL range slider: one or two thumbs with useRangeSlider', 'Build custom horizontal and vertical sliders in Vue with accessible thumb props, pointer drag, mirrored horizontal arrow keys, and an optional minimum gap between values.'],
+    ar: ['شريط تمرير القيم في RTL: مقبض واحد أو مقبضان عبر useRangeSlider', 'أنشئ أشرطة تمرير أفقية ورأسية في Vue مع سمات ميسّرة للمقابض، والسحب بالمؤشر، وأسهم أفقية تنعكس في RTL، وفاصل أدنى اختياري بين القيم.'],
+  },
   'guide/otp': {
     en: ['One-time codes and PINs: SMS extraction and useOtpInput', 'Extract exact-length OTP codes from Arabic and English SMS messages in any digit system, normalize code input, and build visual left-to-right split code boxes inside RTL forms with useOtpInput.'],
     ar: ['رموز التحقق وأرقام PIN: الاستخراج من SMS وuseOtpInput', 'استخرج رموز التحقق بالطول الدقيق من رسائل SMS العربية والإنجليزية بأي نظام أرقام، وطبّع الإدخال، وابنِ خانات مقسّمة من اليسار إلى اليمين داخل نماذج RTL عبر useOtpInput.'],
