@@ -323,8 +323,10 @@ function arabicDigits(value: number, locale: string): string {
 
 /** The Arabic noun form of خطوة that agrees with a count (CLDR cardinal rules). */
 function arabicStepNoun(count: number): string {
-  if (count === 1) return 'خطوة واحدة'
-  if (count === 2) return 'خطوتان'
+  // After `من` the noun is genitive: خطوتين, and a bare خطوة for one (the
+  // numeral already says "one", so خطوة واحدة would repeat it).
+  if (count === 1) return 'خطوة'
+  if (count === 2) return 'خطوتين'
   const mod100 = count % 100
   return mod100 >= 3 && mod100 <= 10 ? 'خطوات' : 'خطوة'
 }
@@ -340,7 +342,7 @@ function wholeNumber(value: number, fallback: number): number {
  * `index` is the zero-based step index (the `index` of a {@link StepState})
  * and is clamped into the stepper; `total` is the number of steps. English
  * reads `Step 2 of 5`. Arabic agrees the noun with the total - `الخطوة ٢ من ٥
- * steps`, `الخطوة ١ من ٢ خطوتان`, `الخطوة ٣ من ١١ خطوة` - and uses Arabic-Indic
+ * خطوات`, `الخطوة ١ من ٢ خطوتين`, `الخطوة ٣ من ١١ خطوة` - and uses Arabic-Indic
  * digits unless the tag asks for another numbering system
  * (`ar-EG-u-nu-latn` writes `الخطوة 2 من 5 خطوات`).
  *

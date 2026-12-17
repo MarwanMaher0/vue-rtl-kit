@@ -7,6 +7,22 @@ import type { StepInput } from '../src'
 const STEPS: StepInput[] = ['account', 'shipping', 'payment']
 
 describe('StepperNav', () => {
+  it('declares lang only for Arabic and leaves it to the page for other locales', () => {
+    const english = mount(StepperNav, { props: { steps: STEPS, current: 'account', locale: 'en' } })
+    const french = mount(StepperNav, { props: { steps: STEPS, current: 'account', locale: 'fr' } })
+    const arabic = mount(StepperNav, { props: { steps: STEPS, current: 'account', locale: 'ar' } })
+    try {
+      expect(english.get('.rtl-stepper').attributes('lang')).toBeUndefined()
+      expect(french.get('.rtl-stepper').attributes('lang')).toBeUndefined()
+      expect(arabic.get('.rtl-stepper').attributes('lang')).toBe('ar')
+    }
+    finally {
+      english.unmount()
+      french.unmount()
+      arabic.unmount()
+    }
+  })
+
   it('renders a direction-aware list, connectors, a progress bar and the step content', () => {
     const wrapper = mount(StepperNav, {
       props: { steps: STEPS, current: 'shipping', completed: ['account'], locale: 'ar-EG' },

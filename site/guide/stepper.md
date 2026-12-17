@@ -162,7 +162,7 @@ import { stepperAria, stepProgressLabel, stepStates } from 'vue-rtl-kit'
 
 stepProgressLabel(1, 5) // → 'Step 2 of 5'
 stepProgressLabel(1, 5, 'ar') // → 'الخطوة ٢ من ٥ خطوات'
-stepProgressLabel(0, 2, 'ar') // → 'الخطوة ١ من ٢ خطوتان'
+stepProgressLabel(0, 2, 'ar') // → 'الخطوة ١ من ٢ خطوتين'
 stepProgressLabel(2, 11, 'ar') // → 'الخطوة ٣ من ١١ خطوة'
 stepProgressLabel(1, 5, 'ar-EG-u-nu-latn') // → 'الخطوة 2 من 5 خطوات'
 
@@ -170,7 +170,7 @@ const [first] = stepStates(['account', 'shipping'], { current: 'account' })
 stepperAria(first, { total: 2 }) // → { 'aria-current': 'step', 'aria-disabled': undefined, 'aria-label': 'Step 1 of 2' }
 ```
 
-Arabic agrees the noun with the total (`خطوة واحدة`, `خطوتان`, `خطوات` for 3–10, `خطوة` otherwise) and writes Arabic-Indic digits unless the tag asks for another numbering system. A stepper with no steps returns `''`, and `stepperAria` then leaves `aria-label` undefined.
+Arabic agrees the noun with the total (`خطوتين` for 2, `خطوات` for 3–10, `خطوة` otherwise) and writes Arabic-Indic digits unless the tag asks for another numbering system. A stepper with no steps returns `''`, and `stepperAria` then leaves `aria-label` undefined.
 
 ## Edge cases
 

@@ -102,7 +102,8 @@ export const StepperNav = /*#__PURE__*/ defineComponent({
       const dir = stepper.dir.value
       const locale = stepper.locale.value
       const arabic = /^ar(?:[-_]|$)/i.test(locale.trim())
-      const lang = arabic ? 'ar' : 'en'
+      // Only Arabic is declared; other locales leave `lang` to the page.
+      const lang = arabic ? 'ar' : undefined
       const total = states.length
       const currentState = states.find(state => state.status === 'current') ?? null
       const progress = stepper.progress.value

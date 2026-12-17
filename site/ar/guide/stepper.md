@@ -162,7 +162,7 @@ import { stepperAria, stepProgressLabel, stepStates } from 'vue-rtl-kit'
 
 stepProgressLabel(1, 5) // → 'Step 2 of 5'
 stepProgressLabel(1, 5, 'ar') // → 'الخطوة ٢ من ٥ خطوات'
-stepProgressLabel(0, 2, 'ar') // → 'الخطوة ١ من ٢ خطوتان'
+stepProgressLabel(0, 2, 'ar') // → 'الخطوة ١ من ٢ خطوتين'
 stepProgressLabel(2, 11, 'ar') // → 'الخطوة ٣ من ١١ خطوة'
 stepProgressLabel(1, 5, 'ar-EG-u-nu-latn') // → 'الخطوة 2 من 5 خطوات'
 
@@ -170,7 +170,7 @@ const [first] = stepStates(['account', 'shipping'], { current: 'account' })
 stepperAria(first, { total: 2 }) // → { 'aria-current': 'step', 'aria-disabled': undefined, 'aria-label': 'Step 1 of 2' }
 ```
 
-تطابق العربية الاسم مع العدد الإجمالي (`خطوة واحدة`، `خطوتان`، `خطوات` من ٣ إلى ١٠، و`خطوة` في غير ذلك) وتكتب الأرقام العربية الهندية ما لم يطلب الوسم نظام أرقام آخر. والأداة التي بلا خطوات تُعيد `''`، فتترك `stepperAria` القيمة `aria-label` غير معرّفة.
+تطابق العربية الاسم مع العدد الإجمالي (`خطوتين`، `خطوات` من ٣ إلى ١٠، و`خطوة` في غير ذلك) وتكتب الأرقام العربية الهندية ما لم يطلب الوسم نظام أرقام آخر. والأداة التي بلا خطوات تُعيد `''`، فتترك `stepperAria` القيمة `aria-label` غير معرّفة.
 
 ## الحالات الحدية
 

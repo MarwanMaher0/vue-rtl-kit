@@ -203,8 +203,8 @@ describe('stepProgressLabel', () => {
   })
 
   it('agrees the Arabic noun with the total', () => {
-    expect(stepProgressLabel(0, 1, 'ar')).toBe('الخطوة ١ من ١ خطوة واحدة')
-    expect(stepProgressLabel(0, 2, 'ar-EG')).toBe('الخطوة ١ من ٢ خطوتان')
+    expect(stepProgressLabel(0, 1, 'ar')).toBe('الخطوة ١ من ١ خطوة')
+    expect(stepProgressLabel(0, 2, 'ar-EG')).toBe('الخطوة ١ من ٢ خطوتين')
     expect(stepProgressLabel(1, 5, 'ar')).toBe('الخطوة ٢ من ٥ خطوات')
     expect(stepProgressLabel(2, 10, 'ar')).toBe('الخطوة ٣ من ١٠ خطوات')
     expect(stepProgressLabel(2, 11, 'ar')).toBe('الخطوة ٣ من ١١ خطوة')
