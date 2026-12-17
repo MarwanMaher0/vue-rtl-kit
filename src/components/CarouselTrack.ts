@@ -136,15 +136,9 @@ export const CarouselTrack = /*#__PURE__*/ defineComponent({
 
     function measure(): void {
       const track = trackRef.value
-      const first = track?.firstElementChild as HTMLElement | null | undefined
-      if (!track || !first) {
-        measuredSize.value = 0
-        measuredGap.value = 0
-        return
-      }
-      measuredSize.value = first.offsetWidth || 0
-      const parsed = Number.parseFloat(getComputedStyle(track).columnGap || '')
-      measuredGap.value = Number.isFinite(parsed) ? parsed : 0
+      const parsed = track ? Number.parseFloat(getComputedStyle(track).columnGap) : 0
+      measuredSize.value = (track?.firstElementChild as HTMLElement | null)?.offsetWidth || 0
+      measuredGap.value = parsed || 0
     }
 
     let observer: ResizeObserver | undefined
@@ -163,22 +157,21 @@ export const CarouselTrack = /*#__PURE__*/ defineComponent({
     onUnmounted(() => {
       mounted = false
       observer?.disconnect()
-      observer = undefined
     })
 
     function control(kind: 'prev' | 'next'): VNode {
-      const disabled = !(kind === 'prev' ? carousel.canPrev : carousel.canNext).value
-      const label = (kind === 'prev' ? props.prevLabel : props.nextLabel)
-        ?? (kind === 'prev' ? 'Previous slide' : 'Next slide')
+      const isPrev = kind === 'prev'
+      const disabled = !(isPrev ? carousel.canPrev : carousel.canNext).value
+      const label = (isPrev ? props.prevLabel : props.nextLabel) ?? (isPrev ? 'Previous slide' : 'Next slide')
       // "next" points toward the inline end: right in LTR, left in RTL.
-      const pointsRight = (kind === 'next') === (carousel.dir.value !== 'rtl')
+      const pointsRight = !isPrev === (carousel.dir.value !== 'rtl')
       const slotProps: CarouselControlSlotProps = { disabled, dir: carousel.dir.value, label }
       return h('button', {
         type: 'button',
         class: `rtl-carousel-${kind}`,
         'aria-label': label,
         disabled,
-        onClick: kind === 'prev' ? carousel.prev : carousel.next,
+        onClick: isPrev ? carousel.prev : carousel.next,
       }, slots[kind]?.(slotProps) ?? [chevron(pointsRight)])
     }
 
@@ -203,7 +196,7 @@ export const CarouselTrack = /*#__PURE__*/ defineComponent({
           style: {
             display: 'flex',
             // The offset step is slideSize + gap, so an explicit gap must be real.
-            ...(props.gap === undefined ? {} : { columnGap: `${props.gap}px` }),
+            columnGap: props.gap === undefined ? undefined : `${props.gap}px`,
             // slidePosition is signed like scrollLeft (negative in RTL), so the
             // same expression moves the track back toward the inline start.
             transform: `translateX(${-carousel.offset.value}px)`,
