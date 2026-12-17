@@ -312,6 +312,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL carousel for Vue: CarouselTrack and useCarousel', 'Build a carousel that advances toward the inline end, with mirrored arrow keys, a signed transform that serves both directions, autoplay that respects reduced motion, and SSR-safe rendering.'],
     ar: ['العرض الدوّار في Vue مع CarouselTrack وuseCarousel', 'أنشئ عرضًا دوّارًا يتقدّم نحو نهاية السطر، بأسهم تنعكس في RTL وتحويل واحد يخدم الاتجاهين وتشغيل تلقائي يحترم تقليل الحركة وعرض آمن على الخادم.'],
   },
+  'guide/stepper': {
+    en: ['Steppers and progress bars: StepperNav, useStepper, and progressInline', 'Build direction-aware wizards and progress bars: step states with linear reachability, arrow keys that swap in RTL, a fill that grows from the inline start, and localized step labels.'],
+    ar: ['أدوات الخطوات وشريط التقدم: StepperNav وuseStepper وprogressInline', 'ابنِ معالجات وشريط تقدم متكيفة مع الاتجاه: حالات خطوات بإتاحة خطية، وأسهم تنعكس في RTL، وتعبئة تنمو من بداية السطر، وتسميات خطوات موطّنة.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],

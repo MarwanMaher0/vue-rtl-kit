@@ -133,6 +133,8 @@ result against the size and dependency limits below:
 | `{ RtlIcon }` | 2.53 kB / < 3.00 kB | collation |
 | `{ carouselNext }` | 0.40 kB / < 3.00 kB | `vue` |
 | `{ CarouselTrack }` | 2.98 kB / < 3.00 kB | — |
+| `{ progressInline }` | 0.32 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -389,6 +391,7 @@ excluded from `ModuleOptions`.
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
+| `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -446,6 +449,7 @@ excluded from `ModuleOptions`.
 | `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
 | `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
 | `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
+| `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -736,6 +740,27 @@ const index = ref(0)
 ```
 
 The track advances toward the inline end in both directions: the transform comes from the Vue-free `slidePosition`, which is positive in LTR and negative in RTL, so one `translateX(-offset)` serves both and flipping `dir` at runtime only changes the sign. `carouselNext` owns the step maths (count `0`, a `perView` above the count, and `NaN` all resolve to a valid index), and `carouselKeyboard` maps the inline-end arrow to next and the inline-start arrow to previous, so `ArrowRight` and `ArrowLeft` swap in RTL while Home and End jump. `prev` and `next` stay in logical order and only their arrows swap. Autoplay never starts on the server or under reduced motion, pauses on hover, on focus, and while the tab is hidden, and clears its timer and listener on unmount. Use `useCarousel` for your own markup, `carouselAria` for the region and slide props, or `carouselBounds` for `maxIndex` and `pageCount`. See the [carousel guide](./site/guide/carousel.md) ([العربية](./site/ar/guide/carousel.md)).
+
+### Steppers and progress bars
+
+Import `StepperNav` locally. Bind `v-model:current` to the step your flow is on, or omit `current` to let the component manage its own selection:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { StepperNav } from 'vue-rtl-kit'
+
+const steps = ['account', 'shipping', 'payment']
+const current = ref('shipping')
+const completed = ref(['account'])
+</script>
+
+<template>
+  <StepperNav v-model:current="current" :steps="steps" :completed="completed" locale="ar-EG" />
+</template>
+```
+
+The progress fill grows from the inline start — the right edge in RTL — because the bar is scaled from `transform-origin: right` instead of being drawn with `width`. Connectors use logical properties only, the current step is the only tab stop, and an unreachable step keeps `aria-disabled="true"` and refuses the click. In linear mode (the default) a step unlocks only once every required step before it is completed. Arrow keys follow the direction: Right advances in LTR and goes back in RTL, Left does the opposite, and Home/End jump to the first and last reachable step. Use `useStepper` for your own markup, or the Vue-free `progressInline`, `stepStates`, `stepKeyboard`, `stepperAria`, and `stepProgressLabel` outside Vue — the last one writes `Step 2 of 5` and `الخطوة ٢ من ٥ خطوات`. See the [stepper guide](./site/guide/stepper.md) ([العربية](./site/ar/guide/stepper.md)).
 
 ### Keyboard shortcuts
 
