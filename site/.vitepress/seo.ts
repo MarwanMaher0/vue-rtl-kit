@@ -272,6 +272,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL chart axes in Vue with useChartAxis', 'Place the first tick on the right, format compact Arabic labels with consistent digits, and convert tooltip coordinates back to values in SVG or canvas charts.'],
     ar: ['محاور الرسوم البيانية في Vue مع useChartAxis', 'ضع أول تدريجة على اليمين، واختصر التسميات العربية بنظام أرقام موحّد، وحوّل إحداثيات المؤشر إلى قيم في رسوم SVG أو Canvas.'],
   },
+  'guide/rtlicon': {
+    en: ['RtlIcon: mirror directional icons in RTL', 'Flip back arrows, chevrons, undo and reply icons in right-to-left layouts while clocks, logos, checkmarks and media controls stay as drawn, with RtlIcon, useIconMirror and shouldMirrorIcon.'],
+    ar: ['RtlIcon: عكس الأيقونات الاتجاهية في RTL', 'اعكس أسهم الرجوع والشيفرونات وأيقونات التراجع والرد في الواجهات من اليمين إلى اليسار، وأبقِ الساعات والشعارات وعلامات الصح وأزرار الوسائط كما رُسمت، عبر RtlIcon وuseIconMirror وshouldMirrorIcon.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],

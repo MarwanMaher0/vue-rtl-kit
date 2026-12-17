@@ -20,6 +20,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [useDirection](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-direction): Nearest scope, root, or detached fallback.
 - [useRtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/use-rtl): Root store access; requires the installed plugin.
 - [RtlProvider](https://marwanmaher0.github.io/vue-rtl-kit/guide/rtl-provider): Local direction and locale scopes.
+- [RtlIcon](https://marwanmaher0.github.io/vue-rtl-kit/guide/rtlicon): Mirror directional icons (back arrows, chevrons, undo, reply) in RTL and leave clocks, logos, checkmarks, and media controls as drawn, with RtlIcon, useIconMirror, shouldMirrorIcon, iconMirrorStyle, iconMirrorClass, and registerMirrorRule.
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-rtl): Element direction, optional isolation, SSR, and cleanup.
 - [Copying text](https://marwanmaher0.github.io/vue-rtl-kit/guide/clipboard): Choose which bidi controls to preserve on copy buttons and native copy selections.
 - [Roving focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/roving-focus): Direction-aware roving tabindex focus management for toolbars, tab lists, menus, and radio groups via createRovingFocus, useRovingFocus, and v-roving.
@@ -96,6 +97,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [useDirection](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-direction): أقرب نطاق اتجاه.
 - [useRtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/use-rtl): الوصول إلى مخزن الجذر.
 - [RtlProvider](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/rtl-provider): نطاقات مستقلة.
+- [RtlIcon](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/rtlicon): عكس الأيقونات الاتجاهية (أسهم الرجوع والشيفرونات والتراجع والرد) في RTL مع إبقاء الساعات والشعارات وعلامات الصح وأزرار الوسائط كما رُسمت، عبر RtlIcon وuseIconMirror وshouldMirrorIcon وiconMirrorStyle وiconMirrorClass وregisterMirrorRule.
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-rtl): اتجاه العنصر والعزل.
 - [النسخ إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard): اختيار محارف الاتجاه التي تبقى عند نسخ قيمة بزر أو نسخ نص محدّد من الصفحة.
 - [التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus): إدارة التركيز المتنقل المتكيّف مع الاتجاه لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.

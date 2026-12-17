@@ -26,6 +26,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [Keyboard reordering](#reorder) for lists and grids with RTL-aware focus, a cancellable preview, and localized announcements; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
+| `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
 | `useIban` | `(source: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseIbanOptions \| undefined>) => UseIbanReturn` | Read-only [IBAN field state](#iban) for a reactive source and options; SSR-safe. |
 | `useAddress` | `(source: MaybeRefOrGetter<PostalAddress \| null \| undefined>, options?: MaybeRefOrGetter<UseAddressOptions \| undefined>) => UseAddressReturn` | Read-only `lines` and `text` computed refs for a [country-aware postal address](#addresses) following reactive address, options, and active locale; SSR-safe. |
@@ -72,6 +73,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `HighlightText` | `<HighlightText :text="body" :query="query" />` | Locally imported Vue [search result snippet](#snippet) rendering matches as `<mark>` elements and the rest as text nodes, with the `dir` of the text on its root. No `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
+| `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | Locally imported wrapper that [mirrors a directional icon](#rtl-icon) in RTL and leaves neutral icons as drawn. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -339,6 +341,69 @@ export interface UseShortcutOptions {
 | `locale` | `string` | Nearest RTL kit scope locale, or `'en'` |
 | `platform` | `ShortcutPlatform` | `'windows'` until mount, then the detected browser platform |
 | `dir` | `Direction` | Nearest RTL kit scope direction, or `'ltr'`. Controls arrow labels only; the element always isolates the chord left to right. |
+
+## Icon mirroring {#rtl-icon}
+
+Decide which icons flip in RTL from their names. `shouldMirrorIcon`, `iconMirrorStyle`, `iconMirrorClass`, and `registerMirrorRule` are Vue-free and DOM-free, and importing them registers nothing. See the [RtlIcon guide](/guide/rtlicon) for the built-in name table and examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `shouldMirrorIcon` | `(name: string \| null \| undefined, options?: ShouldMirrorIconOptions) => boolean` | `true` when the icon is mirrored in `options.dir` (default `'rtl'`). Names match word by word across kebab, snake, and camel case, set prefixes, and size suffixes. An unknown or empty name gives `false`, or throws `UnknownIconError` with `strict: true`. |
+| `registerMirrorRule` | `(pattern: string \| RegExp, mirror: boolean) => () => void` | Add a rule for later calls and return the function that removes it. Registered rules are checked before the built-in table, newest first. Throws `TypeError` for an empty pattern or a non-boolean `mirror`. |
+| `iconMirrorStyle` | `(name: string \| null \| undefined, dir?: Direction \| ShouldMirrorIconOptions) => IconMirrorStyle` | `{ transform: 'scaleX(-1)' }` when the icon is mirrored, otherwise `{}`. |
+| `iconMirrorClass` | `(name: string \| null \| undefined, dir?: Direction \| ShouldMirrorIconOptions) => IconMirrorClass` | `'rtl-flip'` when the icon is mirrored, otherwise `''`. The class needs `vue-rtl-kit/styles.css` and follows the element's own CSS direction. |
+| `UnknownIconError` | `class UnknownIconError extends Error { readonly icon: string }` | Thrown in strict mode. `icon` is the name as passed, or `''` for a missing name. |
+| `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Follow a reactive name and the direction around it. |
+| `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | Wrap the default slot in a span that carries the flip. |
+
+```ts
+export interface IconMirrorRule {
+  pattern: string | RegExp
+  mirror: boolean
+}
+
+export type IconMirrorRules = readonly IconMirrorRule[] | Readonly<Record<string, boolean>>
+
+export interface ShouldMirrorIconOptions {
+  dir?: Direction
+  rules?: IconMirrorRules
+  strict?: boolean
+  mirror?: boolean
+}
+
+export interface IconMirrorStyle {
+  transform?: 'scaleX(-1)'
+}
+
+export type IconMirrorClass = 'rtl-flip' | ''
+
+export interface UseIconMirrorOptions {
+  dir?: MaybeRefOrGetter<Direction | null | undefined>
+  mirror?: MaybeRefOrGetter<boolean | null | undefined>
+  rules?: MaybeRefOrGetter<IconMirrorRules | undefined>
+  strict?: MaybeRefOrGetter<boolean | undefined>
+}
+
+export interface UseIconMirrorReturn {
+  mirrored: ComputedRef<boolean>
+  style: ComputedRef<IconMirrorStyle>
+  class: ComputedRef<IconMirrorClass>
+}
+```
+
+The decision is taken in this order: `mirror` (`true` treats the icon as directional and `false` as neutral, and the direction still applies, so `true` does not flip in LTR), then `rules` (a later entry wins), then registered rules, then the built-in table, where a never-mirrored word wins over a mirrored one. A string pattern matches when all of its words are in the name, in any order, and `*` adds no condition. A `RegExp` is tested against the lower-cased kebab name, so `ArrowLeft24` is tested as `arrow-left-24`. Only whole words match: `copyright`, `bright`, and `upright-text` are not mirrored.
+
+The rule registry is local to the module and is not reactive. On a server it is shared by every request, so register rules at startup and pass `rules` for a decision that belongs to one call.
+
+`useIconMirror` resolves the direction from `options.dir` when it has a value, then the nearest `<RtlProvider>`, then the `createRtl()` store, then `'ltr'`. Bind `style` or `class`, not both: two mirrors cancel out. `transform` has no effect on a plain inline box, so an element other than `<svg>` or `<img>` needs `display: inline-block` or `inline-flex`.
+
+| `RtlIcon` prop | Type | Default |
+| --- | --- | --- |
+| `name` | `string` | None; an icon without a name is not mirrored |
+| `dir` | `Direction` | Nearest RTL kit scope direction, or `'ltr'` |
+| `mirror` | `boolean` | None; `true` mirrors in RTL whatever the name is, `false` never mirrors |
+
+`RtlIcon` renders `<span aria-hidden="true" style="display:inline-flex;">` around its default slot and adds `transform:scaleX(-1)` when the icon is mirrored. Other attributes fall through to the span. It does not use `v-html`. `createRtl()` does not register it globally, and the Nuxt module does not auto-import it.
 
 ## Injection keys
 

@@ -1020,3 +1020,29 @@ describe('number input helpers on the server', () => {
     )
   })
 })
+
+describe('RtlIcon on the server', () => {
+  it('renders the flip into the server HTML from the direction store, with no window or document', async () => {
+    expect(typeof window).toBe('undefined')
+    expect(typeof document).toBe('undefined')
+    const { RtlIcon } = await import('../src/components/RtlIcon')
+    const render = (defaultLocale: string) => {
+      const app = createSSRApp({
+        render: () => h('button', { type: 'button' }, [
+          h(RtlIcon, { name: 'arrow-left' }, () => h('svg')),
+          h(RtlIcon, { name: 'clock' }, () => h('svg')),
+        ]),
+      })
+      app.use(createRtl({ locales: ['en', 'ar'], defaultLocale }))
+      return renderToString(app)
+    }
+    expect(await render('ar')).toBe(
+      '<button type="button"><span aria-hidden="true" style="display:inline-flex;transform:scaleX(-1);"><svg></svg></span>'
+      + '<span aria-hidden="true" style="display:inline-flex;"><svg></svg></span></button>',
+    )
+    expect(await render('en')).toBe(
+      '<button type="button"><span aria-hidden="true" style="display:inline-flex;"><svg></svg></span>'
+      + '<span aria-hidden="true" style="display:inline-flex;"><svg></svg></span></button>',
+    )
+  })
+})

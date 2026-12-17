@@ -1329,6 +1329,32 @@ Sources:
 - [اختصارات لوحة المفاتيح](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/shortcuts)
 - [Keyboard shortcuts API](https://marwanmaher0.github.io/vue-rtl-kit/api#keyboard-shortcuts)
 
+## Icon mirroring: RtlIcon, useIconMirror, shouldMirrorIcon, iconMirrorStyle, iconMirrorClass, and registerMirrorRule
+
+Icons that point along the reading direction (back, next, undo, reply, indent) are mirrored in RTL. Icons that show a real object or a fixed direction (clocks, media controls, logos, checkmarks, digits) are not. `shouldMirrorIcon(name, { dir?, rules?, strict?, mirror? })` is Vue-free and DOM-free and returns a boolean. `dir` defaults to `'rtl'`; with `dir: 'ltr'` the result is always `false`. Importing the module registers nothing and changes no global.
+
+The name is split into lower-case words across kebab, snake, and camel case, so `arrow-left`, `arrow_left`, `ArrowLeft24`, `mdi:arrow-left`, and `i-lucide-arrow-left` are one icon. Set prefixes, extra words, and size suffixes such as `-24` are ignored, and plurals match (`chevrons-right`). Only whole words count: `copyright`, `bright`, and `upright-text` are not mirrored.
+
+Built-in mirrored names: `arrow-left`, `arrow-right`, `angle-left`, `angle-right`, `chevron-*`, `caret-*`, `back`, `forward`, `next`, `previous`, `prev`, `navigate-before`, `first-page`, `last-page`, `undo`, `redo`, `reply`, `send`, `backspace`, `indent`, `outdent`, `align-left`, `align-right`, `list-bullet`, `list-bulleted`, `list-ul`, `external-link`, `open-in-new`, `launch`, `sign-in`, `sign-out`, `log-in`, `log-out`, `login`, `logout`, `quote`, `blockquote`, `text-direction`, `paragraph`, `pilcrow`.
+
+Built-in never-mirrored names: `play`, `pause`, `stop`, `record`, `rewind`, `replay`, `skip`, `fast`, `step`, `shuffle`, `repeat`, `forward-5`, `forward-10`, `forward-30`, `clock`, `time`, `timer`, `alarm`, `watch`, `stopwatch`, `hourglass`, `history`, `refresh`, `reload`, `sync`, `rotate`, `check`, `checkmark`, `plus`, `minus`, `close`, `search`, `logo-*`, `brand`, `number-*`, `numeric`, `numbered`, `ordered`, `ol`, `music-*`, `volume`, `copyright`, `bright`, `brightness`, `upright`, `ltr`, `rtl`. A never-mirrored word wins over a mirrored one, so `play-forward` and `logo-arrow-right` are not mirrored.
+
+Order of decision: the `mirror` option (`true` directional, `false` neutral; the direction still applies), then `rules` (a list of `{ pattern, mirror }` or a `{ pattern: mirror }` map; a later entry wins), then rules added with `registerMirrorRule(pattern, mirror)` (newest first), then the built-in table. A string pattern matches when all of its words are in the name, in any order; `*` adds no condition. A `RegExp` pattern is tested against the lower-cased kebab name (`ArrowLeft24` is `arrow-left-24`). An unknown or empty name returns `false`. With `strict: true` it throws `UnknownIconError`, whose `icon` property holds the name. A rule with no usable pattern or a non-boolean `mirror` throws `TypeError`.
+
+`registerMirrorRule` returns a function that removes the rule. The registry is local to the module, shared by every request on a server, and not reactive: register at startup and use `rules` for per-call decisions.
+
+`iconMirrorStyle(name, dir?)` returns `{ transform: 'scaleX(-1)' }` or `{}`. `iconMirrorClass(name, dir?)` returns `'rtl-flip'` or `''`; the class comes from `vue-rtl-kit/styles.css` and mirrors only where the element's own CSS direction is RTL. The second argument of both is a direction or the same options object as `shouldMirrorIcon`. Use the style or the class, not both, because two mirrors cancel out. `transform` has no effect on a plain inline box, so a `<span>` or `<i>` needs `display: inline-block` or `inline-flex`; an `<svg>` or `<img>` flips as it is.
+
+`useIconMirror(name, { dir?, mirror?, rules?, strict? })` accepts a value, ref, or getter for the name and for each option, and returns the computed refs `mirrored`, `style`, and `class`. The direction is the `dir` option when set, then the nearest `RtlProvider`, then the `createRtl()` store, then `'ltr'`. It reads no DOM, so server and client agree.
+
+Import `RtlIcon` locally; `createRtl()` does not register it globally. `<RtlIcon name="arrow-left"><svg>…</svg></RtlIcon>` renders `<span aria-hidden="true" style="display:inline-flex;transform:scaleX(-1);">` around the default slot in RTL, and the same span without the transform in LTR. Props: `name` (string), `dir` (`'rtl'` or `'ltr'`, overrides the scope), and `mirror` (boolean, overrides the name lookup). Other attributes fall through to the span. The component does not use `v-html`. The span is hidden from assistive technology, so the control needs its own text or `aria-label`. Characters the browser already mirrors in RTL (`‹ ›`, `( )`, `« »`) must not be wrapped.
+
+Sources:
+- [RtlIcon](https://marwanmaher0.github.io/vue-rtl-kit/guide/rtlicon)
+- [RtlIcon بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/rtlicon)
+- [Icon mirroring API](https://marwanmaher0.github.io/vue-rtl-kit/api#rtl-icon)
+- [مرجع عكس الأيقونات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#rtl-icon)
+
 ## Typeahead: createTypeahead and useTypeahead
 
 Arabic-aware prefix typeahead for listboxes, menus, and trees. `createTypeahead(root, options?)` is a pure DOM helper with zero Vue imports returning `{ destroy, refresh, reset }`. `useTypeahead(containerRef, options?)` is a Vue composable that attaches when the container mounts, follows reactive options, and cleans up on unmount. Both are SSR-safe, and both fold the typed buffer and every label with `foldSearchText` before comparing prefixes, so bare Arabic input matches stored labels that carry tashkeel or different orthography: `احمد` finds `أَحْمَد` and `إِبْرَاهِيم`, `فاطمه` finds `فَاطِمَة`, `مصطفي` finds `مُصْطَفَى`, `123` finds `١٢٣` and `۱۲۳`, and Latin matching is case-insensitive.

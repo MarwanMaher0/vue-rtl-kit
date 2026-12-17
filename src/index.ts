@@ -123,6 +123,25 @@ export type {
 } from './pagination'
 export { BidiText, PaginationNav, RtlProvider } from './components'
 export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './components/PaginationNav'
+
+export {
+  iconMirrorClass,
+  iconMirrorStyle,
+  registerMirrorRule,
+  shouldMirrorIcon,
+  UnknownIconError,
+} from './icons'
+export type {
+  IconMirrorClass,
+  IconMirrorRule,
+  IconMirrorRules,
+  IconMirrorStyle,
+  ShouldMirrorIconOptions,
+} from './icons'
+export { useIconMirror } from './composables/useIconMirror'
+export type { UseIconMirrorOptions, UseIconMirrorReturn } from './composables/useIconMirror'
+export { RtlIcon } from './components/RtlIcon'
+
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 

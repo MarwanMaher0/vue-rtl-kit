@@ -62,6 +62,8 @@ import { HighlightText } from '../src/components/HighlightText'
 import { matchesSearch } from '../src/search'
 import { hasHarakat, inspectHarakat, normalizeHarakat, stripHarakat } from '../src/harakat'
 import { formatArabicName, nameSortKey, parseArabicName } from '../src/personname'
+import { iconMirrorClass, iconMirrorStyle, shouldMirrorIcon, UnknownIconError } from '../src/icons'
+import { RtlIcon } from '../src/components/RtlIcon'
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
   ...args: string[]
@@ -430,7 +432,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md', 'guide/time-input.md', 'guide/units.md', 'guide/snippet.md', 'guide/fonts.md', 'guide/harakat.md', 'guide/personname.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md', 'guide/time-input.md', 'guide/units.md', 'guide/snippet.md', 'guide/fonts.md', 'guide/harakat.md', 'guide/personname.md', 'guide/rtlicon.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })
@@ -1012,5 +1014,46 @@ describe('site guide examples', () => {
         expect({ path, expression, value: actual }).toEqual({ path, expression, value: expected })
       }
     }
+  })
+
+  it('matches every documented shouldMirrorIcon, iconMirrorStyle and iconMirrorClass result', async () => {
+    const markdown = await readSite('guide/rtlicon.md')
+    const blocks = fencedBlocks(markdown, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(
+        ...await runDocumentedBlock(
+          block,
+          ['shouldMirrorIcon', 'iconMirrorStyle', 'iconMirrorClass', 'UnknownIconError'],
+          [shouldMirrorIcon, iconMirrorStyle, iconMirrorClass, UnknownIconError],
+        ),
+      )
+    }
+
+    expect(blocks).toHaveLength(2)
+    expect(results).toHaveLength(21)
+    for (const name of ['shouldMirrorIcon(', 'iconMirrorStyle(', 'iconMirrorClass(']) {
+      expect(results.some(result => result.expression.includes(name)), name).toBe(true)
+    }
+    // The strict-mode loop reports the one icon that has no rule.
+    expect(results.filter(result => result.expression === 'missing')).toHaveLength(1)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('renders the documented RtlIcon markup in an RTL scope and without a flip in LTR', async () => {
+    const markdown = await readSite('guide/rtlicon.md')
+    const [example] = fencedBlocks(markdown, 'vue')
+    const template = /<template>\n([\s\S]*)<\/template>/.exec(example!)![1]!
+    const documented = /renders `(<span [^`]+>)` around the slot/.exec(markdown)![1]!
+    const render = async (dir: 'rtl' | 'ltr') => {
+      const app = createSSRApp({ components: { RtlIcon }, render: compile(template) })
+      app.use(createRtl({ locales: ['en', 'ar'], defaultLocale: dir === 'rtl' ? 'ar' : 'en' }))
+      return await renderToString(app)
+    }
+    expect(documented).toBe('<span aria-hidden="true" style="display:inline-flex;transform:scaleX(-1);">')
+    expect(await render('rtl')).toContain(`<button type="button">${documented}<svg `)
+    expect(await render('ltr')).toContain('<button type="button"><span aria-hidden="true" style="display:inline-flex;"><svg ')
   })
 })

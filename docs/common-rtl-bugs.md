@@ -313,6 +313,11 @@ Browsers without `:dir()` fall back to ancestor `[dir]` selectors and `transform
 retaining their nested-island and transform-overwrite limitations; see
 [Browser support](../README.md#browser-support) for version floors.
 
+If your icons have names, as in an icon set or a sprite, `<RtlIcon name="arrow-left">` and
+`shouldMirrorIcon(name)` take the decision in that table from the name: arrows, chevrons, undo and
+reply flip in RTL, and clocks, logos, checkmarks and media controls do not. See the
+[RtlIcon guide](../site/guide/rtlicon.md).
+
 ---
 
 ## 3. Latin runs breaking inside RTL text: emails, URLs, codes, numbers with units

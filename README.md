@@ -129,6 +129,8 @@ result against the size and dependency limits below:
 | `{ useRangeSlider }` | 2917 B / < 3072 B | components, directives, collation |
 | `{ moveItem }` | 0.18 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useReorderList }` | 2.98 kB / < 3.00 kB | components, directives, collation |
+| `{ shouldMirrorIcon }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ RtlIcon }` | 2.53 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -369,6 +371,7 @@ excluded from `ModuleOptions`.
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
 | `useAlphabetIndex(items, options?)` | `UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` (jump labels with enabled states), plus `scrollTo(letter)`. Accepts an array, ref, or getter; SSR-safe. |
@@ -419,6 +422,7 @@ excluded from `ModuleOptions`.
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 | `<HighlightText>` | `text`, `query` (string or array), `as` (`'span'`), `radius` (`60`), `maxMatches` (`3`), `ellipsis` (`'…'`), `wordBoundary` (`true`), `search`, `markClass` | Renders a [search result snippet](#search-result-snippets): matches as `<mark>` elements and the rest as text nodes, never `v-html`, inside a root element that carries the `dir` of the text. Import locally. |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
+| `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -652,6 +656,49 @@ useShortcut(shortcut, togglePreview, { preventDefault: true })
 `Mod` is Command on macOS/iOS and Ctrl on Windows/Linux. Use `parseShortcut` to validate a shortcut (`SyntaxError` on invalid syntax), `matchShortcut` to check a keyboard event outside Vue, or `formatShortcut` to produce a display string. Letters and digits match by physical key code when available, so switching to an Arabic layout doesn't change the binding. `useShortcut` ignores IME composition and skips editable fields by default; pass a `target` to scope the listener or set `ignoreInputs: false` to handle key presses in editable fields.
 
 Hints use Apple glyphs or Windows/Linux modifier labels and use Arabic key terms for Arabic locales. `Control` is an alias for `Ctrl`. `formatShortcut` infers direction from the locale unless `dir` is set explicitly. In RTL, horizontal arrow hints are mirrored **only for display**; matching still uses the specified DOM key. See the [keyboard shortcuts guide](./site/guide/shortcuts.md) ([العربية](./site/ar/guide/shortcuts.md)).
+
+### RTL icons
+
+A back arrow must flip in RTL; a clock, a logo, and a checkmark must not. `<RtlIcon>` decides from the icon's name, so the rule is written once and not once per icon:
+
+```vue
+<script setup lang="ts">
+import { RtlIcon } from 'vue-rtl-kit'
+</script>
+
+<template>
+  <button type="button">
+    <RtlIcon name="arrow-left"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M19 12H5m7-7-7 7 7 7" /></svg></RtlIcon>
+    رجوع
+  </button>
+</template>
+```
+
+The component renders `<span aria-hidden="true" style="display:inline-flex;">` around the slot and adds `transform:scaleX(-1)` in RTL. The direction comes from the `dir` prop, then the nearest `<RtlProvider>`, then the `createRtl()` store. `:mirror="true"` or `:mirror="false"` overrides the name. `useIconMirror(name)` returns the same decision as computed `mirrored`, `style`, and `class` refs for your own element.
+
+The decision itself needs neither Vue nor a DOM:
+
+```ts
+import { iconMirrorStyle, registerMirrorRule, shouldMirrorIcon } from 'vue-rtl-kit'
+
+shouldMirrorIcon('mdi:arrow-left') // true
+shouldMirrorIcon('i-lucide-chevron-right') // true
+shouldMirrorIcon('ArrowLeft24', { dir: 'ltr' }) // false
+shouldMirrorIcon('clock') // false
+shouldMirrorIcon('copyright') // false: "right" is not a whole word here
+
+iconMirrorStyle('undo', 'rtl') // { transform: 'scaleX(-1)' }
+
+const dispose = registerMirrorRule('app-bike', true)
+shouldMirrorIcon('app-bike') // true
+dispose()
+```
+
+Names match word by word, without regard to case, across kebab, snake, and camel case, icon set prefixes, and size suffixes. Mirrored by default: `arrow-left`/`arrow-right`, `chevron-*`, `caret-*`, `back`, `forward`, `next`, `previous`, `undo`, `redo`, `reply`, `indent`, `outdent`, `align-left`/`align-right`, `list-bullet`, `external-link`, `sign-in`, `sign-out`, `quote`, `text-direction`, and `paragraph`. Never mirrored: `play`, `pause`, `clock`, `check`, `plus`, `search`, `logo-*`, `number-*`, `music-*`, and `volume`. A never-mirrored word wins, so `play-forward` stays as drawn. An unknown name is not mirrored; `strict: true` throws `UnknownIconError` so a test can list icons that have no rule. `iconMirrorClass` returns the `rtl-flip` class from `vue-rtl-kit/styles.css`; use it or the inline style, not both. See the [RtlIcon guide](./site/guide/rtlicon.md).
+
+**عكس الأيقونات في RTL:** يعكس `<RtlIcon>` الأيقونات الاتجاهية مثل سهم الرجوع والشيفرونات والتراجع والرد اعتمادًا على اسمها،
+ويُبقي الساعات والشعارات وعلامات الصح وأزرار الوسائط كما رُسمت. أضف قواعدك عبر `registerMirrorRule` أو الخاصية `mirror`.
+راجع [الدليل بالعربية](./site/ar/guide/rtlicon.md) أو [the English guide](./site/guide/rtlicon.md).
 
 ### Bidi utilities
 
