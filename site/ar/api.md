@@ -115,6 +115,18 @@ import type { Direction } from 'vue-rtl-kit'
 
 يقبل التوجيه `v-copy` قيمة نصية اختيارية؛ وإذا لم تمرّر قيمة، ينسخ محتوى العنصر النصي (`textContent`). تختار المعدّلات `.strip` و`.keep` و`.isolate` الأوضاع نفسها. يُطلق العنصر حدث `copy-success` عند النجاح أو `copy-error` عند الإخفاق (كلاهما من نوع `CustomEvent`)، ويحمل السمة `data-copied="true"` لمدة ثانيتين عند النجاح. لتخصيص رسائل `aria-live` التي يعلنها قارئ الشاشة، اضبط `data-copy-success` و`data-copy-error` على العنصر نفسه. تجد أمثلة في [دليل النسخ إلى الحافظة](/ar/guide/clipboard).
 
+## عرض الشجرة {#tree}
+
+راجع [دليل الشجرة](/ar/guide/tree) لأمثلة على المكوّن والعناصر المخصّصة. لا تتطلّب الدوال الثلاث الأولى Vue ولا DOM.
+
+| التصدير | التوقيع أو الربط | السلوك |
+| --- | --- | --- |
+| `treeFlatten` | `(nodes: readonly TreeNode[], expanded: TreeExpanded) => TreeRow[]` | الصفوف الظاهرة بترتيب العمق أولًا. المعرّفات نصوص أو أرقام فريدة. للجذور `parentId: null` و`level: 1` ويبدأ `index` من الصفر. تُتخطّى المعرّفات المتكرّرة. |
+| `treeKeyboard` | `(key: string, options: TreeKeyboardOptions) => TreeKeyboardResult \| null` | مرّر `rows` و`activeId` واختياريًا `dir` (افتراضيًا LTR) و`selectionMode` بقيمة `single` أو `multiple`. تعيد `activeId` ومصفوفتَي المعرّفات `expand` و`collapse` ومعرّفي `select` و`toggle` أو null والعَلَم `none`. تعيد null للشجرة الفارغة والمفاتيح غير المدعومة. |
+| `treeAria` | `(row: TreeRow, options: TreeAriaOptions) => TreeAriaAttrs` | يحدّد `selected` حالة الاختيار و`label` الاختياري الاسم المقروء. تظهر `aria-expanded` للفروع فقط. |
+| `useTreeFocus` | `(options: UseTreeFocusOptions) => UseTreeFocusReturn` | تقبل المراجع `nodes` و`expanded` (مصفوفة أو Set) و`active` (معرّف أو null)، واختياريًا مرجعًا أو دالّة قراءة لـ`dir` و`onSelect(id)`. تعيد `rows` المحسوبة و`onKeydown` و`itemProps(id)` و`containerProps`. |
+| `TreeView` | `nodes`، `v-model:expanded`، `v-model:active`، `dir` | مكوّن تستورده محليًا بفتحة `label` تستقبل `{ row }` وحدث `select` يمرّر المعرّف. يتبع الاتجاه أقرب نطاق ثم LTR افتراضيًا. |
+
 ## التركيز المتنقل {#roving-focus}
 
 تنقّل متكيّف مع الاتجاه بنمط `tabindex` المتنقل للمكوّنات المركّبة (أشرطة الأدوات وعلامات التبويب والقوائم ومجموعات أزرار الاختيار). لا تعتمد `createRovingFocus` ولا `vRoving` على Vue وقت التشغيل وهما آمنتان مع SSR. راجع [دليل التركيز المتنقل](/ar/guide/roving-focus) للاطلاع على الأمثلة.

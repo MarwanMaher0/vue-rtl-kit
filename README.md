@@ -196,6 +196,8 @@ result against the size and dependency limits below:
 | `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
 | `{ nextGridCell }` | 1.59 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useGridFocus }` | 2.98 kB / < 3.00 kB | components, directives, collation |
+| `{ treeKeyboard }` | 0.51 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ TreeView }` | 2.03 kB / < 3.00 kB | collation |
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
@@ -375,6 +377,7 @@ excluded from `ModuleOptions`.
 | `useFormat()` | `ComputedRef<BoundFormatters>` | `formatNumber` / `formatCurrency` / `formatDate` / `formatList` / `formatRelativeTime` / `formatPlural` / `formatDisplayName` / `parseNumber` bound to the current locale and numbering system, plus `compareText` / `sortByLocale` bound to the current locale; they follow `setLocale()`, and the formatters and parser also use the `numberingSystem` configured in `createRtl()`. |
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
+| `useTreeFocus(options)` | `UseTreeFocusReturn` | [Tree views](#tree-views) with mirrored expand/collapse keys, ARIA attributes and one tab stop. Use `TreeView` for ready-made markup. |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useGridFocus(containerRef, options)` | `UseGridFocusReturn` (`active`, `move`, `set`, `onKeydown`, `tabIndexFor`, `attrs`, `refresh`, `destroy`) | Two-dimensional direction-aware roving tabindex focus for [data tables, calendars and image grids](#grid-focus): queries cells by `data-row` and `data-col`, follows reactive `dir` and rows, focuses the active element, re-syncs when rows shrink, and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
@@ -567,6 +570,31 @@ Data tables, calendars and image grids need two-dimensional keyboard navigation 
 ```
 
 `nextGridCell(cell, key, { rows, cols, dir?, wrap?, skip?, rowLengths?, pageSize?, spans? })` returns the next `{ row, col }` or the same cell at an edge. ArrowLeft/ArrowRight swap in `dir="rtl"`, ArrowUp/ArrowDown move rows, Home/End go to the row start and end in reading order, Ctrl+Home/Ctrl+End go to the first and last cell, and PageUp/PageDown jump by `pageSize`. `skip(cell)` marks disabled cells (a disabled whole row is passed over), `rowLengths` supports ragged rows, and optional `spans` (`{ rowSpan?, colSpan? }`) supports merged cells. `wrap` is `'none'` (default), `'row'` (within a row) or `'grid'` (both axes). `createGridFocus(options)` returns `{ active, move(key, event?), set(cell), onKeydown(event), tabIndexFor(cell), attrs(cell) }` following the one-tab-stop roving tabindex pattern; `attrs(cell)` carries `tabindex`, `data-row` and `data-col`. `useGridFocus` queries cells by `data-row` and `data-col`, focuses the element, re-syncs when rows change, reads the closest `dir` attribute when `dir` is not given, and is SSR safe. Other Ctrl/Meta/Alt/Shift combinations and IME composition are ignored; 0 rows, 1x1 grids, and rows shrinking while focused are safe. See the [grid focus guide](./site/guide/gridfocus.md) ([العربية](./site/ar/guide/gridfocus.md)).
+
+#### Tree views
+
+Use `TreeView` instead of flat roving focus for nested folders. `ArrowRight` expands in LTR and `ArrowLeft` expands in RTL. Press the same key again to enter the first child. The opposite key collapses or moves to the parent.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TreeView } from 'vue-rtl-kit'
+
+const nodes = [{ id: 'ملفات', children: [{ id: 'تقرير' }] }]
+const expanded = ref<string[]>([])
+const active = ref<string | null>(null)
+</script>
+
+<template>
+  <TreeView :nodes="nodes" v-model:expanded="expanded" v-model:active="active" dir="rtl" aria-label="المستندات">
+    <template #label="{ row }">{{ row.id }}</template>
+  </TreeView>
+</template>
+```
+
+For custom markup, bind `useTreeFocus({ nodes, expanded, active, dir, onSelect })` to refs. Outside Vue, `treeFlatten`, `treeKeyboard` and `treeAria` give you the visible rows, keyboard actions and treeitem attributes. See the [tree guide](./site/guide/tree.md).
+
+**عرض الشجرة:** يفتح السهم الأيسر الفرع في RTL والأيمن في LTR. اضغط السهم نفسه مرة أخرى للانتقال إلى أول عنصر تحته، أو السهم المعاكس لطيّ الفرع أو الصعود إلى الأب. راجع [دليل الشجرة](./site/ar/guide/tree.md).
 
 #### Typeahead: `createTypeahead` and `useTypeahead`
 

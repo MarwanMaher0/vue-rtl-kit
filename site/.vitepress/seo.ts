@@ -292,6 +292,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Two-dimensional RTL grid focus navigation', 'Navigate data tables, calendars, and image grids with nextGridCell, createGridFocus, useGridFocus, and v-grid-focus: arrow keys follow the reading direction, Home/End, PageUp/PageDown, spans, ragged rows, and disabled cells are supported.'],
     ar: ['التنقّل ثنائي الأبعاد داخل الشبكات مع RTL', 'تنقّل داخل جداول البيانات والتقاويم وشبكات الصور عبر nextGridCell وcreateGridFocus وuseGridFocus وv-grid-focus: تتبع مفاتيح الأسهم اتجاه القراءة وتُدعم Home/End وPageUp/PageDown والخلايا المدموجة والصفوف غير المتساوية والخلايا المعطّلة.'],
   },
+  'guide/tree': {
+    en: ['Accessible RTL tree views in Vue', 'Use TreeView or useTreeFocus to navigate nested folders with mirrored arrow keys, a single tab stop, and explicit ARIA levels and sibling counts.'],
+    ar: ['عرض الشجرة في Vue بلوحة المفاتيح', 'استخدم TreeView أو useTreeFocus للتنقل بين المجلدات المتداخلة بأسهم تراعي اتجاه الصفحة، مع نقطة توقّف واحدة وسمات ARIA توضّح المستوى وعدد العناصر.'],
+  },
   'guide/pagination': {
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],
