@@ -41,6 +41,42 @@ describe('CarouselTrack', () => {
     }
   })
 
+  it('applies the gap prop as a real CSS column gap and leaves it unset otherwise', () => {
+    const withGap = mount(CarouselTrack, {
+      props: { slideSize: 100, gap: 16 },
+      slots: { default: () => slides('a', 'b', 'c') },
+    })
+    const withoutGap = mount(CarouselTrack, {
+      props: { slideSize: 100 },
+      slots: { default: () => slides('a', 'b', 'c') },
+    })
+    try {
+      expect((withGap.get('.rtl-carousel-track').element as HTMLElement).style.columnGap).toBe('16px')
+      expect((withoutGap.get('.rtl-carousel-track').element as HTMLElement).style.columnGap).toBe('')
+    }
+    finally {
+      withGap.unmount()
+      withoutGap.unmount()
+    }
+  })
+
+  it('clips the track in an overflow-hidden viewport so callers need no wrapper', () => {
+    const wrapper = mount(CarouselTrack, {
+      props: { slideSize: 100 },
+      slots: { default: () => slides('a', 'b', 'c') },
+    })
+    try {
+      const viewport = wrapper.get('.rtl-carousel-viewport').element as HTMLElement
+      expect(viewport.style.overflow).toBe('hidden')
+      expect(viewport.parentElement).toBe(wrapper.element)
+      expect(viewport.firstElementChild).toBe(wrapper.get('.rtl-carousel-track').element)
+      expect(wrapper.findAll('.rtl-carousel-slide')).toHaveLength(3)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('renders direction-correct controls that emit update:index and stop at the ends', async () => {
     const wrapper = mount(CarouselTrack, {
       props: { index: 0, slideSize: 50 },

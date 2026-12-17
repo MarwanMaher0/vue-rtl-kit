@@ -55,7 +55,8 @@ function flattenSlides(children: VNodeArrayChildren, out: VNode[] = []): VNode[]
  * A direction-aware carousel track.
  *
  * Slides come from the default slot; every slide is wrapped in an element that
- * carries the slide ARIA props. The track is translated with the signed offset
+ * carries the slide ARIA props. The track sits in an `overflow: hidden`
+ * viewport, so off-screen slides are clipped without caller CSS. The track is translated with the signed offset
  * from `slidePosition`, so the same transform drives LTR and RTL and flipping
  * `dir` at runtime only changes its sign. `prev` and `next` stay in logical
  * order and their arrows point toward the inline start / inline end, which is
@@ -196,11 +197,13 @@ export const CarouselTrack = /*#__PURE__*/ defineComponent({
         'data-index': index,
         'data-count': slideCount,
       }, [
-        h('div', {
+        h('div', { class: 'rtl-carousel-viewport', style: { overflow: 'hidden' } }, [h('div', {
           ref: trackRef,
           class: 'rtl-carousel-track',
           style: {
             display: 'flex',
+            // The offset step is slideSize + gap, so an explicit gap must be real.
+            ...(props.gap === undefined ? {} : { columnGap: `${props.gap}px` }),
             // slidePosition is signed like scrollLeft (negative in RTL), so the
             // same expression moves the track back toward the inline start.
             transform: `translateX(${-carousel.offset.value}px)`,
@@ -210,7 +213,7 @@ export const CarouselTrack = /*#__PURE__*/ defineComponent({
           class: 'rtl-carousel-slide',
           style: { flex: '0 0 auto' },
           ...carousel.aria.value.slide(slideIndex),
-        }, [node]))),
+        }, [node])))]),
         control('prev'),
         control('next'),
       ])
