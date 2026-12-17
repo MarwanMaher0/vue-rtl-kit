@@ -92,6 +92,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Parsing Arabic number words: voice, OCR and chat text', 'Parse Arabic number words back into numbers and currency amounts with parseArabicNumberWords, parseArabicAmount and useArabicNumberWords: MSA and spoken dialects, fractions, decimals, negatives and mixed digits.'],
     ar: ['تحليل كلمات الأعداد العربية: الصوت وOCR والمحادثة', 'حلّل كلمات الأعداد العربية إلى أرقام ومبالغ عبر parseArabicNumberWords وparseArabicAmount وuseArabicNumberWords: الفصحى واللهجات المنطوقة والكسور والعشريات والسالب والأرقام المختلطة.'],
   },
+  'guide/fonts': {
+    en: ['Arabic web fonts in Vue and Nuxt', 'Build an Arabic font stack, serve WOFF2 subsets with unicode-range and reduce layout shifts with a metric-adjusted fallback and SSR head tags.'],
+    ar: ['خطوط الويب العربية في Vue وNuxt', 'اختر خطوطًا بديلة للنص العربي، وحمّل ملفات WOFF2 حسب نطاق المحارف، واضبط مقاييس الخط المحلي لتقليل تغيّر التخطيط عند تحميل خط الويب.'],
+  },
   'guide/speech': {
     en: ['Arabic text to speech in Vue with the Web Speech API', 'Add a read-aloud button with useArabicSpeech. Select an Arabic voice, prepare numbers and dates for playback, and handle devices without an Arabic voice.'],
     ar: ['قراءة النص العربي بصوت مسموع في Vue', 'أضف زر قراءة باستخدام useArabicSpeech وواجهة Web Speech API. اختر صوتًا عربيًا وهيّئ الأعداد والتواريخ للنطق وتعامل مع الأجهزة التي لا توفّر صوتًا عربيًا.'],

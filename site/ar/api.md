@@ -44,6 +44,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | تربط [رسائل التحقق](#validation) باللغة وتسميات الحقول التفاعلية، وهي آمنة مع SSR. |
 | `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | تتابع منشورًا أو مسودة بمراجع [الوسوم والإشارات](#tags) للقراءة فقط `tags` و`segments` (كل وسم معزول لتبقى علامته في بدايته) و`keys` (المفتاح إلى العدد)؛ آمنة مع SSR. |
 | `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | تتابع حقلًا نصيًا فيه [كمية](#units) مثل `٥ كم` أو `2.5 feddan` بمراجع للقراءة فقط `parsed` و`converted` (بالوحدة `to`) و`formatted` و`error`؛ آمنة مع SSR. |
+| `useArabicFont` | `(options: UseArabicFontOptions) => UseArabicFontReturn` | تهيّئ [خطوط الويب العربية](#fonts) وتُعيد التنسيقات وروابط التحميل المسبق الاختيارية للعرض على الخادم. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | [تقرأ النص العربي بصوت مسموع](#speech) باستخدام صوت من الجهاز، وتتيح متابعة توفّر الصوت وحالة القراءة في المكوّن أو في نطاق Vue مستقلّ. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | تحليل تفاعلي لـ[كلمات الأعداد العربية](#arabic-words) بمراجع محسوبة `value` و`amount` و`error`؛ آمنة مع SSR. راجع [دليل التحليل](/ar/guide/number-words-parse). |
 | `useTimeInput` | `(text: TimeInputModel, options?: UseTimeInputOptions) => UseTimeInputReturn` | ربط مرجع `v-model` نصي بحقل [وقت من اليوم](#time-input) يقرأ الأوقات العربية والمختصرة وصيغ AM/PM، ويعيد كتابة الوقت الصحيح بتنسيق اللغة عند `blur`، ويغيّره بالأسهم وPageUp/PageDown، ويملأ إعلانًا لمنطقة `aria-live`؛ آمنة مع SSR. |
@@ -2567,6 +2568,20 @@ export interface FormatOrdinalOptions {
 ```
 
 تُكتب الأعداد من ١ إلى ١٠٠ بالحروف في العربية (`ar` وأي وسم إقليمي مثل `ar-EG`)، مثل «الثاني» أو «الحادية والعشرون». عند تنكير المذكّر يحلّ تنوين الكسر (`U+064D`) محلّ الياء الأخيرة في «ثانٍ» وفي الأعداد المعطوفة مثل «حادٍ وعشرون» و«ثانٍ وعشرون»، لكن الياء تبقى في الأعداد المركّبة من ١١ إلى ١٩ مثل «ثاني عشر». لما فوق ١٠٠، أو مع `style: 'numeric'`، تسبق علامة «الـ» الأرقام المحلية، مثل «الـ ١٠١». يؤثّر `gender` و`definite` في الصيغة العربية المكتوبة بالحروف فقط. للإنجليزية والفارسية والعبرية صيغ رقمية مثل `21st` و«۱۵ام» و«ה־15»؛ وتستخدم بقية اللغات `Intl.NumberFormat` وحده. إذا كان وسم اللغة فارغًا أو غير صالح، تحاول الدالة استخدام اللغة الأساسية إن أمكن، ثم تنسّق الأرقام وفق الإنجليزية. يجب أن تكون القيمة عددًا صحيحًا موجبًا. ترمي الدالة `TypeError` في التطوير وتعيد `''` في الإنتاج عند تمرير قيمة غير صالحة. راجع [دليل تنسيق الأعداد الترتيبية](/ar/guide/format-ordinal) للأمثلة والمصادر.
+
+## خطوط الويب العربية {#fonts}
+
+استورد الدوال من `vue-rtl-kit` في Vue أو Nuxt. لا تحتاج أيٌّ منها إلى Vue باستثناء `useArabicFont`. راجع [دليل الخطوط](/ar/guide/fonts) لتحضير الملفات والاطّلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `arabicFontStack` | `(primary: string \| readonly string[], options?: ArabicFontStackOptions) => string` | قائمة خطوط CSS. القيم الافتراضية `system: true` و`quoteNames: true` و`generic: 'sans-serif'`. يبقى اسم الخط الفعلي مثل `serif` بين علامتَي اقتباس. |
+| `arabicFontFaceCss` | `(options: ArabicFontFaceOptions) => string` | تقبل `family` و`files: readonly ArabicFontFile[]` و`display` (افتراضيًا `swap`) و`subset` (افتراضيًا `arabic`، أو `arabic-latin` أو `none`) و`fallback` اختياريًا. |
+| `fontFallbackMetrics` | `(metrics: FontMetrics, fallbackMetrics: FontMetrics) => FontFallbackMetrics` | نسب مئوية عددية `sizeAdjust` و`ascentOverride` و`descentOverride` و`lineGapOverride`. مرّرها هكذا: `fallback: { family: 'Tahoma', ...metricsResult }`. |
+| `detectFontSupport` | `(family: string, options?: DetectFontSupportOptions) => Promise<FontSupportResult>` | تُعيد `{ loaded, via }`. تستخدم `document.fonts.load` (`fontfaces`) إن توفّرت، وإلا `check`، ثم `none` عند غيابهما. القيم الافتراضية `text: 'مرحبا بالعالم'` و`timeout: 3000` بالملّي ثانية. |
+| `useArabicFont` | `(options: UseArabicFontOptions) => UseArabicFontReturn` | خيارات الخط والقائمة والفحص مع `preload?: boolean` (افتراضيًا `false`). تُعيد `stack` و`css` والمرجع `ready` للقراءة فقط و`head` لتمريره إلى `useHead(head)` وقائمة الوسوم `headTags: FontHeadTag[]`. |
+
+لكل ملف `src` وخيارات `weight` (افتراضيًا `400`، ويمكن تحديد نطاق مثل `'100 900'`) و`style` (`normal` أو `italic` أو `oblique`) و`format` (`woff2` أو `woff` أو `truetype` أو `opentype`). تُجمع مصادر الوزن والنمط نفسيهما في قاعدة واحدة. يُرمى `TypeError` عند فراغ الاسم أو الرابط أو احتوائهما على أقواس معقوفة أو فاصلة منقوطة إنجليزية أو فاصل سطر. يستخدم `FontMetrics` الحقول `unitsPerEm` و`ascent` و`descent` و`lineGap` و`xWidthAvg` بوحدات الخط. يُعيد الخادم الوسوم نفسها التي يُعيدها العميل وتبدأ `ready` بالقيمة `false`، ولا تُدرج الدالة الوسوم تلقائيًا.
 
 ## قراءة النص العربي بصوت مسموع {#speech}
 

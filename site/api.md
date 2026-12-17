@@ -44,6 +44,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useValidationMessages` | `(options?: UseValidationMessagesOptions) => UseValidationMessagesReturn` | Bind [validation messages](#validation) to reactive locale and field labels; SSR-safe. |
 | `useTags` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<TagSegmentsOptions \| null \| undefined>) => UseTagsReturn` | Follow a post or a draft with read-only [hashtag and mention](#tags) refs `tags`, `segments` (each tag isolated so its sign stays first) and `keys` (key to count); SSR-safe. |
 | `useQuantity` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options: UseQuantityOptions) => UseQuantityReturn` | Follow a text field that holds a [quantity](#units) such as `٥ كم` or `2.5 feddan`: read-only `parsed`, `converted` (in the `to` unit), `formatted` and `error` refs; SSR-safe. |
+| `useArabicFont` | `(options: UseArabicFontOptions) => UseArabicFontReturn` | Prepare [Arabic web fonts](#fonts), SSR styles and optional preload links. |
 | `useArabicSpeech` | `(options?: UseArabicSpeechOptions) => UseArabicSpeechReturn` | Read [Arabic text aloud](#speech) with a device voice; track voice availability and playback in a component or standalone Vue effect scope. |
 | `useArabicNumberWords` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseArabicNumberWordsOptions \| undefined>) => UseArabicNumberWordsReturn` | Reactively parse [Arabic number words](#arabic-words) with computed `value`, `amount` and `error`; SSR-safe. See the [parsing guide](/guide/number-words-parse). |
 | `useTimeInput` | `(text: TimeInputModel, options?: UseTimeInputOptions) => UseTimeInputReturn` | Bind a text `v-model` ref to a [time-of-day field](#time-input) that reads Arabic, compact and AM/PM times, rewrites a valid time in the locale format on blur, steps it with ArrowUp/ArrowDown and PageUp/PageDown, and fills an `aria-live` announcement; SSR-safe. |
@@ -2567,6 +2568,20 @@ export interface FormatOrdinalOptions {
 ```
 
 Arabic (`ar` and `ar-*`) spells out 1–100, for example `الثاني` or `الحادية والعشرون`. In indefinite masculine forms, kasratan (`U+064D`) replaces the final `ي` in `ثانٍ` and in compounds such as `حادٍ وعشرون` and `ثانٍ وعشرون`, but not in the teens (`ثاني عشر`). Above 100, or with `style: 'numeric'`, the article marker `الـ` precedes the localized digits (`الـ ١٠١`). `gender` and `definite` affect only Arabic words. English, Persian, and Hebrew have numeric forms (`21st`, `۱۵ام`, `ה־15`); other locales use `Intl.NumberFormat` alone. For an empty or malformed locale tag, the formatter tries the base language if available, then English number formatting. The value must be a positive integer. Invalid values throw `TypeError` in development and return `''` in production. See [Formatting ordinals](/guide/format-ordinal) for examples and sources.
+
+## Arabic web fonts {#fonts}
+
+Import from `vue-rtl-kit` in Vue or Nuxt. Only `useArabicFont` requires Vue. See the [fonts guide](/guide/fonts) for file preparation and examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `arabicFontStack` | `(primary: string \| readonly string[], options?: ArabicFontStackOptions) => string` | CSS family list. Defaults: `system: true`, `quoteNames: true`, `generic: 'sans-serif'`. A literal family named `serif` stays quoted. |
+| `arabicFontFaceCss` | `(options: ArabicFontFaceOptions) => string` | Takes `family`, `files: readonly ArabicFontFile[]`, `display` (default `swap`), `subset` (`arabic` by default, `arabic-latin` or `none`) and optional `fallback`. |
+| `fontFallbackMetrics` | `(metrics: FontMetrics, fallbackMetrics: FontMetrics) => FontFallbackMetrics` | Numeric percentages `sizeAdjust`, `ascentOverride`, `descentOverride`, `lineGapOverride`. Pass as `fallback: { family: 'Tahoma', ...metricsResult }`. |
+| `detectFontSupport` | `(family: string, options?: DetectFontSupportOptions) => Promise<FontSupportResult>` | Returns `{ loaded, via }`. Tries `document.fonts.load` (`fontfaces`), otherwise `check`, otherwise `none`. Defaults: `text: 'مرحبا بالعالم'`, `timeout: 3000` ms. |
+| `useArabicFont` | `(options: UseArabicFontOptions) => UseArabicFontReturn` | Face, stack and detection options plus `preload?: boolean` (default `false`). Returns `stack`, `css`, read-only `ready` ref, `head` for `useHead(head)` and a flat `headTags: FontHeadTag[]` list. |
+
+Each file has `src`, optional `weight` (default `400`, including variable ranges like `'100 900'`), `style` (`normal`, `italic`, `oblique`) and `format` (`woff2`, `woff`, `truetype`, `opentype`). Sources sharing weight and style form one rule. Empty names or URLs, braces, semicolons or line breaks throw `TypeError`. `FontMetrics` uses `unitsPerEm`, `ascent`, `descent`, `lineGap` and `xWidthAvg` in font units. SSR returns the same tags as the client with `ready` initially false; the composable does not insert tags.
 
 ## Arabic text to speech {#speech}
 

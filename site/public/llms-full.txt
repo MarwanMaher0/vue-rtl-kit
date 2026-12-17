@@ -1759,6 +1759,21 @@ Sources:
 - [تفقيط الأرقام والمبالغ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/words)
 - [Arabic words API](https://marwanmaher0.github.io/vue-rtl-kit/api#arabic-words)
 
+## Arabic web fonts
+
+Import from `vue-rtl-kit` in Vue or Nuxt. The four helpers are Vue-free. No font files are shipped with the library.
+
+- `arabicFontStack(primary, { generic = 'sans-serif', system = true, quoteNames = true }?)` accepts a family name or ordered list, deduplicates names and adds Segoe UI, Tahoma, Noto Naskh Arabic, Noto Sans Arabic, Geeza Pro and Droid Arabic Naskh before the generic. A family named `serif` stays quoted.
+- `arabicFontFaceCss({ family, files: [{ src, weight?, style?, format? }], display = 'swap', subset = 'arabic', fallback? })` produces CSS, not binary subsets. Prepare small WOFF2 files in advance. Matching weights and styles use alternative sources in input order. `arabic` covers U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; `arabic-latin` adds U+0000-00FF; `none` omits unicode-range. Empty family names or sources, braces, semicolons and newlines throw TypeError.
+- `fontFallbackMetrics(target, local)` takes `unitsPerEm`, `ascent`, `descent`, `lineGap` and `xWidthAvg` for both faces. Spread the numeric percentages into `fallback: { family: 'Tahoma', ...fontFallbackMetrics(target, local) }`. The local face gets the alias `<family> Fallback` in the stack returned by the composable.
+- `detectFontSupport(family, { text = 'مرحبا بالعالم', timeout = 3000 }?)` resolves `{ loaded, via }`. `via` is `fontfaces` for document.fonts.load, `check` for check-only browsers, `none` during SSR or without either API. An empty match or timeout is not loaded.
+- `const { head, stack, css, ready, headTags } = useArabicFont({ family: 'Cairo', files: [{ src: '/fonts/cairo-ar.woff2' }], preload: true })`. Call `useHead(head)` and bind `:style="{ fontFamily: stack }"` immediately. The flat `headTags` list is an alternative to `head`; don't insert both. `ready` starts false on the server and client and updates after mount. Preloads are off by default; enable only for critical faces.
+
+- [Arabic web fonts](https://marwanmaher0.github.io/vue-rtl-kit/guide/fonts)
+- [خطوط الويب العربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/fonts)
+- [Fonts API](https://marwanmaher0.github.io/vue-rtl-kit/api#fonts)
+- [مرجع الخطوط](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#fonts)
+
 ## Arabic text to speech
 
 Import `pickArabicVoice`, `prepareForSpeech`, `MAX_SPEECH_CHUNK_LENGTH`, and `useArabicSpeech` from `vue-rtl-kit`.

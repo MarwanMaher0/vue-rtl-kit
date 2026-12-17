@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 255.00 kB / ≤ 255.25 kB | 85.70 kB / ≤ 85.80 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 192.81 kB / ≤ 193.06 kB | 75.83 kB / ≤ 75.92 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -202,6 +202,8 @@ result against the size and dependency limits below:
 | `{ encodeZatcaQr }` | 1.32 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
+| `{ arabicFontStack }` | 0.63 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicFont }` | 2.05 kB / < 3.00 kB | components, directives, collation |
 | `{ prepareForSpeech }` | 2.27 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicSpeech }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -383,6 +385,7 @@ excluded from `ModuleOptions`.
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
 | `useArabicDatePhrase(text, options?)` | `result`, `date`, `preview` computed refs | Preview a supported [Arabic date, time, or range](#arabic-date-phrases) as the user types. On no match, `date` is `null` and `preview` is `''`. |
+| `useArabicFont(options)` | `ready` ref, `stack`, `css`, `head`, `headTags` | Serve [Arabic web fonts](#arabic-web-fonts) with system fallbacks and SSR styles and preloads for `useHead`. |
 | `useArabicSpeech(options?)` | `supported`, `voices`, `missingArabicVoice`, `speaking`, `paused` refs + `speak`, `pause`, `resume`, `stop` | Read [Arabic text aloud](#arabic-text-to-speech) with an available Arabic device voice in a component or standalone Vue effect scope. |
 | `useFileName(source, options?)` | `UseFileNameReturn` (`name`, `safeName`, `display`, `risk`, `info` computed refs) | [Safe file names](#file-names) for a `File` from a file input or drop zone, or a plain name: the sanitized name to upload or save under, the bidi-isolated text to render, and whether the name disguises its extension. Holds only computed refs and never touches the DOM or the `File` global, so it is SSR-safe. |
 | `useTags(text, options?)` | `UseTagsReturn` (`tags`, `segments`, `keys` computed refs) | Follow a post or a draft with the [hashtags and mentions](#hashtags-and-mentions) it contains: `findTags` results, plain-text `tagSegments` with each tag isolated so its sign stays first, and a `Map` of key to count. Both arguments accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
@@ -2741,6 +2744,29 @@ Built-in currencies cover `SAR`, `AED`, `EGP`, `KWD` (3 minor digits, fils), `BH
 ### Parsing Arabic number words
 
 Voice input, OCR and chat text carry the reverse direction: Arabic numbers written as words. `parseArabicNumberWords(text, options?)` (pure, zero Vue imports) reads a leading MSA cardinal phrase — masculine and feminine forms, duals (`ألفان`, `مئتان`, `مليونان`), construct and case endings (`ثلاثمائة`/`ثلاثمئة`, `ألفا`, `ألفين`), `و` between groups, fractions (`نصف`, `ربع`, `ثلث`), decimals with `فاصلة`, negatives (`سالب`, `ناقص`), and mixed digits and words with Arabic-Indic digits, ignoring tashkeel, tatweel and alef/ya variants — plus Egyptian and Gulf spoken forms (`تلاتة`, `اتنين`, `ميتين`, `تلتمية`, `مليون ونص`) when `options.dialects` includes them (all by default). It returns `{ ok, value, matched, rest }` or `{ ok: false, reason }` with a stable reason code and never throws, and every integer `numberToArabicWords` spells parses back to the same number. `parseArabicAmount` reuses the Arab currency names above to return `{ ok: true, value, currency, minor, matched, rest }` for amounts such as `خمسة ريالات سعودية وخمسون هللة`, resolving a bare unit such as `ريال` or `هللة` to the first built-in currency that uses it (SAR) with no adjective or `options.currency` hint, and `useArabicNumberWords(text, options?)` exposes computed `value`, `amount` and `error` refs, SSR-safe with no DOM access on the server. See the [parsing guide](./site/guide/number-words-parse.md) ([العربية](./site/ar/guide/number-words-parse.md)) for the full grammar table.
+
+### Arabic web fonts
+
+In Nuxt, serve a small Arabic WOFF2 file from `public/fonts` and emit the rule in the server-rendered head. Apply the stack immediately, not just when `ready` becomes true:
+
+```vue
+<script setup lang="ts">
+import { useArabicFont } from 'vue-rtl-kit'
+
+const { stack, head } = useArabicFont({
+  family: 'Cairo', files: [{ src: '/fonts/cairo-ar.woff2' }], preload: true,
+})
+useHead(head)
+</script>
+
+<template>
+  <p dir="rtl" lang="ar" :style="{ fontFamily: stack }">مرحبا بالعالم</p>
+</template>
+```
+
+`arabicFontStack` puts Arabic system faces before the final generic. `arabicFontFaceCss` defaults to `swap` and an Arabic `unicode-range`. The range controls when the browser fetches a file; **subset the file separately** to reduce its size. `fontFallbackMetrics` adjusts a local replacement to reduce reflow. `detectFontSupport` probes with Arabic text, returning `{ loaded: false, via: 'none' }` on the server.
+
+لإظهار النصّ فورًا، طبّق قائمة الخطوط دون انتظار `ready`. جهّز ملفًا صغيرًا للمحارف العربية، واضبط مقاييس الخط البديل لتقليل تغيّر التفاف السطور. [دليل الخطوط العربية](./site/ar/guide/fonts.md) · [Web fonts guide](./site/guide/fonts.md)
 
 ### Arabic text to speech
 
