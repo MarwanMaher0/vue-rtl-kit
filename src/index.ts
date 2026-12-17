@@ -591,6 +591,19 @@ export type {
   UseTimeInputOptions,
   UseTimeInputReturn,
 } from './composables/useTimeInput'
+export { convertQuantity, formatQuantity, parseQuantity, UNIT_DIMENSIONS } from './units'
+export type {
+  FormatQuantityOptions,
+  ParsedQuantity,
+  ParseQuantityFailure,
+  ParseQuantityOptions,
+  ParseQuantityReason,
+  ParseQuantityResult,
+  UnitDimension,
+  UnitId,
+} from './units'
+export { useQuantity } from './composables/useQuantity'
+export type { UseQuantityOptions, UseQuantityReturn } from './composables/useQuantity'
 
 export { smsInfo, suggestGsm7 } from './sms'
 export type { SmsEncoding, SmsForcingCharacter, SmsInfo } from './sms'
