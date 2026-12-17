@@ -2465,7 +2465,7 @@ Except for `onUpdate`, options accept refs or getters; `modelValue` requires one
 
 Give the track `position: relative` and the fill and thumbs `position: absolute`. `SliderStyle` uses the camelCase keys `insetInlineStart` and (fill only) `inlineSize` horizontally, or `insetBlockEnd` and (fill only) `blockSize` vertically. Supply your own cross-axis size and alignment. For two thumbs the ARIA bounds reflect the other thumb's value and the gap, not just the overall track bounds.
 
-### Vue-free helpers
+### Range slider helpers
 
 | Export | Signature | Description |
 | --- | --- | --- |
