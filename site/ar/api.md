@@ -59,6 +59,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | مرجعان محسوبان للقراءة فقط (`segments` و`stats`) لـ[فروق نص](#text-diff) مقروءة يتابعان النصين والخيارات؛ آمنة مع SSR. |
 | `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | [مقتطف نتيجة بحث](#snippet) محسوب للقراءة فقط يتابع النص والاستعلام والخيارات: `segments` و`truncatedStart` و`truncatedEnd` و`matchCount` و`dir`؛ آمنة مع SSR. |
 | `useHarakat` | `(text: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<UseHarakatOptions \| undefined>) => UseHarakatReturn` | مراجع محسوبة للقراءة فقط (`stripped` و`normalized` و`coverage` و`issues`) لـ[التشكيل والحركات العربية](#harakat)؛ آمنة مع SSR. |
+| `useFuzzyMatch` | `<T>(items: MaybeRefOrGetter<readonly T[] \| null \| undefined>, query: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<FuzzyMatchOptions<T> \| null \| undefined>) => ComputedRef<FuzzyMatchResult<T>[]>` | [ترتيب تقريبي](#fuzzy) للقراءة فقط لقائمة مقابل استعلام؛ تقبل العناصر والاستعلام والخيارات قيمة أو ref أو getter، ولا تحمل سوى مرجع computed، لذا فهي آمنة مع SSR. لا تُستورد تلقائيًا في Nuxt. |
 
 راجع [createRtl](/ar/guide/create-rtl) و[useDirection](/ar/guide/use-direction) و[useLogicalStyles](/ar/guide/use-logical-styles) (بما في ذلك [التمرير السطري](/ar/guide/use-logical-styles#inline-scrolling)) و[useFormat](/ar/guide/use-format) للاطلاع على أمثلة.
 
@@ -1146,6 +1147,67 @@ lightStem('Hello') // 'hello'
 stopwordsFor('ar').has('في') // true
 extractKeywords('الكتاب كتاب الكتاب', { limit: 1 })[0].term // 'الكتاب'
 extractKeywords('الكتاب الجميل كتاب جميل', { ngrams: 2 })[0].stem // 'كتاب جميل'
+```
+
+## المطابقة التقريبية {#fuzzy}
+
+مطابقة متسامحة مع الأخطاء الإملائية لصناديق البحث العربية (والمختلطة عربي/لاتيني) وعمليات البحث عن الأسماء وتلميحات «هل تقصد». الدوال المستقلة لا تستورد Vue ولا تلمس DOM ولا تستخدم الشبكة، ولا تستورد شيئًا من بقية المكتبة؛ وقواعد الطيّ في `foldSearchText` منسوخة داخل `src/fuzzy.ts`. هذا تسامح مع الأخطاء على مستوى المحارف، وليس تجذيرًا ولا استخراج جذور ولا مطابقة صوتية. راجع [المطابقة التقريبية](/ar/guide/fuzzy) لجدول التكاليف ومعادلة التسجيل وأمثلة Vue.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `arabicDistance` | `(a: string \| null \| undefined, b: string \| null \| undefined, options?: ArabicDistanceOptions \| null) => number` | مسافة Damerau-Levenshtein موزونة على نقاط الترميز بعد `NFKC` وتوحيد حالة الحروف اللاتينية. الاستبدال داخل مجموعة متشابهة (أشكال الألف `آ` `أ` `إ` `ا`، و`ي` مقابل `ى`، و`ة` مقابل `ه`) يكلّف `0.2`؛ وإدراج حركة أو تطويل أو حذفهما أو استبدالهما يكلّف `0`؛ وتبديل نقطتين متجاورتين يكلّف `1`؛ وأي شيء آخر يكلّف `1`. يوقف `maxDistance` الحساب مبكرًا ويعيد `Infinity` فوق الحد، وتتيح `costs` تعديل أي تكلفة. يُقرأ المدخل غير النصي سلسلة فارغة؛ لا ترمي استثناءً أبدًا. |
+| `fuzzyScore` | `(query: string \| null \| undefined, text: string \| null \| undefined) => number` | قيمة صلة بين `0` و`1`. تطوي الطرفين، وتأخذ المسافة مقابل أفضل مرشّح (النص كله أو أي كلمة مفردة)، وتطبّعها على الطرف الأطول، وتضربها في مقدار تغطية الاستعلام للنص، ثم تضيف مكافأة بداية `0.15` ومكافأة بداية كلمة `0.10` قبل الحصر. تعيد `0` للاستعلام أو النص الفارغ؛ لا ترمي استثناءً أبدًا. |
+| `fuzzyMatch` | `<T>(query: string \| null \| undefined, items: readonly T[] \| null \| undefined, options?: FuzzyMatchOptions<T> \| null) => FuzzyMatchResult<T>[]` | ترتّب العناصر مقابل استعلام: `[{ item, score, index, ranges }]` مرتّبة حسب الدرجة تنازليًا ثم حسب الترتيب الأصلي، مع نطاقات تمييز بإزاحات UTF-16 داخل النص الأصلي لكل عنصر. تقرأ `getText` النص القابل للبحث (الافتراضي: العنصر نفسه، ثم `text` أو `name` أو `label`)، و`threshold` افتراضيًا `0.6` و`limit` `10` و`minLength` `2`. تُقتطع الاستعلامات الأطول من 64 محرفًا، وتُتخطى العناصر `null`، ويعيد الاستعلام الفارغ أو القصير `[]`؛ لا ترمي استثناءً أبدًا. |
+| `suggestClosest` | `(word: string \| null \| undefined, dictionary: Iterable<string> \| null \| undefined, options?: SuggestClosestOptions \| null) => string \| null` | أقرب مدخل في القاموس ضمن `maxDistance` (الافتراضي `2`) بعد طيّ الطرفين، أو `null`. عند التعادل يُحتفظ بأول مرشّح بترتيب القاموس؛ لا ترمي استثناءً أبدًا. |
+| `useFuzzyMatch` | `<T>(items: MaybeRefOrGetter<readonly T[] \| null \| undefined>, query: MaybeRefOrGetter<string \| null \| undefined>, options?: MaybeRefOrGetter<FuzzyMatchOptions<T> \| null \| undefined>) => ComputedRef<FuzzyMatchResult<T>[]>` | تعيد ترتيبًا محسوبًا للقراءة فقط يتبع العناصر والاستعلام والخيارات (قيمة أو ref أو getter). لا تحمل سوى مرجع computed، لذا فهي آمنة مع SSR. لا تُستورد تلقائيًا في Nuxt. |
+
+```ts
+interface ArabicDistanceCosts {
+  insert?: number      // default 1
+  delete?: number      // default 1
+  substitute?: number  // default 1
+  swap?: number        // default 1
+  confusable?: number  // default 0.2
+  ignorable?: number   // default 0
+}
+
+interface ArabicDistanceOptions {
+  maxDistance?: number
+  costs?: ArabicDistanceCosts
+}
+
+interface FuzzyRange {
+  start: number
+  end: number
+}
+
+interface FuzzyMatchResult<T> {
+  item: T
+  score: number
+  index: number
+  ranges: FuzzyRange[]
+}
+
+interface FuzzyMatchOptions<T> {
+  getText?: (item: T, index: number) => string | null | undefined
+  threshold?: number   // default 0.6
+  limit?: number       // default 10
+  minLength?: number   // default 2
+}
+
+interface SuggestClosestOptions {
+  maxDistance?: number // default 2
+}
+```
+
+```ts
+import { arabicDistance, fuzzyMatch, fuzzyScore, suggestClosest } from 'vue-rtl-kit'
+
+arabicDistance('محمد', 'محمود') // 1
+arabicDistance('احمد', 'أحمد') // 0.2
+fuzzyScore('محمد', 'مُحَمَّدٌ') // 1
+fuzzyMatch('محمد', ['مرحبا مُحَمَّدٌ!'])[0].ranges // [{ start: 6, end: 15 }]
+suggestClosest('محمود', ['خالد', 'محمد']) // 'محمد'
 ```
 
 ## الأسماء اللطيفة {#slugify}

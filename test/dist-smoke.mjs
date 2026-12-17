@@ -21,7 +21,7 @@ function check(label, api) {
     'createRtl', 'splitBidiRuns', 'isolateRuns', 'logicalArrow', 'toLogicalStyle', 'toPhysicalStyle',
     'getScrollInline', 'getScrollInlineMax', 'scrollToInline', 'scrollByInline', 'scrollInlineEdges',
     'useInlineScroll', 'formatNumber', 'formatPlural', 'formatDisplayName', 'formatDuration', 'normalizePhone', 'validatePhone', 'formatPhone', 'directionOfLocale', 'foldSearchText', 'matchesSearch',
-    'findSearchMatches', 'BidiText', 'RtlProvider', 'vRtl',
+    'findSearchMatches', 'arabicDistance', 'fuzzyScore', 'fuzzyMatch', 'suggestClosest', 'useFuzzyMatch', 'BidiText', 'RtlProvider', 'vRtl',
     'resolvePlacement', 'toLogicalPlacement', 'useLogicalPlacement',
     'numberToArabicWords', 'amountToArabicWords', 'useArabicWords',
     'formatAddress', 'formatAddressText', 'parseSaudiShortAddress', 'validatePostalCode', 'useAddress',
@@ -45,6 +45,10 @@ function check(label, api) {
   assert.equal(api.foldSearchText('أَحْمَد ١٢٣'), 'احمد 123', `${label}: foldSearchText`)
   assert.equal(api.matchesSearch('مُحَمَّد', 'محمد'), true, `${label}: matchesSearch`)
   assert.deepEqual(api.findSearchMatches('مرحبا مُحَمَّدٌ!', 'محمد'), [{ start: 6, end: 15 }], `${label}: findSearchMatches`)
+  assert.equal(api.arabicDistance('احمد', 'أحمد'), 0.2, `${label}: arabicDistance confusable`)
+  assert.equal(api.fuzzyScore('محمد', 'مُحَمَّدٌ'), 1, `${label}: fuzzyScore`)
+  assert.deepEqual(api.fuzzyMatch('محمود', ['محمد', 'خالد']).map(match => match.item), ['محمد'], `${label}: fuzzyMatch`)
+  assert.equal(api.suggestClosest('محمود', ['خالد', 'محمد']), 'محمد', `${label}: suggestClosest`)
   assert.deepEqual(api.toLogicalStyle({ marginLeft: '8px' }), { marginInlineStart: '8px' }, `${label}: toLogicalStyle`)
   assert.deepEqual(api.toPhysicalStyle({ paddingInline: '1px 2px' }, 'rtl'), { paddingRight: '1px', paddingLeft: '2px' }, `${label}: toPhysicalStyle`)
   assert.equal(api.formatPlural(11, { many: '{count} ملفًا', other: '{count} ملف' }, { locale: 'ar', numberingSystem: 'latn' }), '11 ملفًا', `${label}: formatPlural ar many`)
