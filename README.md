@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -190,6 +190,8 @@ result against the size and dependency limits below:
 | `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
 | `{ createRovingFocus }` | 1.42 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
+| `{ nextGridCell }` | 1.59 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useGridFocus }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
@@ -366,6 +368,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useGridFocus(containerRef, options)` | `UseGridFocusReturn` (`active`, `move`, `set`, `onKeydown`, `tabIndexFor`, `attrs`, `refresh`, `destroy`) | Two-dimensional direction-aware roving tabindex focus for [data tables, calendars and image grids](#grid-focus): queries cells by `data-row` and `data-col`, follows reactive `dir` and rows, focuses the active element, re-syncs when rows shrink, and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
@@ -531,6 +534,26 @@ Composite widgets — toolbars, tab lists, menus, and radio groups — use a sin
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when none exist (or pass a custom `selector`). Options: `orientation` (`'horizontal' | 'vertical' | 'both'`, default `'horizontal'`), `loop` (`true`), `direction` (default: container's computed direction, re-read on every key press), `skipDisabled` (`true`, skips `disabled`, `aria-disabled="true"`, and hidden items), and `activateOnFocus` (`false`).
 
 `ArrowLeft`/`ArrowRight` map through `logicalArrow`, `ArrowUp`/`ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home`/`End` jump to first/last, and `Tab`, modifier combos (`Ctrl`/`Alt`/`Meta`), IME keys, and inputs nested inside an item are never hijacked. A `MutationObserver` keeps `tabindex` synchronized and moves focus to the nearest neighbour if the focused item is removed or disabled, dispatching a bubbling `roving-change` `CustomEvent` with `{ index, element }`. Use `useRovingFocus(containerRef, options)` in Vue or pure, Vue-free `createRovingFocus(root, options)` in plain DOM. See the [roving focus guide](./site/guide/roving-focus.md) ([العربية](./site/ar/guide/roving-focus.md)).
+
+<a id="grid-focus"></a>
+
+#### Grid focus: `v-grid-focus`, `useGridFocus`, `nextGridCell`, and `createGridFocus`
+
+Data tables, calendars and image grids need two-dimensional keyboard navigation where Left and Right follow the reading direction. `v-grid-focus` (alias `gridFocusDirective`) attaches to a table or grid element, `useGridFocus(containerRef, options)` drives a Vue container, and Vue-free `nextGridCell` / `createGridFocus` work in plain DOM or SSR.
+
+```vue
+<template>
+  <table dir="rtl" v-grid-focus="{ wrap: 'row' }">
+    <tbody>
+      <tr v-for="(row, r) in rows" :key="r">
+        <td v-for="(cell, c) in row" :key="c" :data-row="r" :data-col="c">{{ cell }}</td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+```
+
+`nextGridCell(cell, key, { rows, cols, dir?, wrap?, skip?, rowLengths?, pageSize?, spans? })` returns the next `{ row, col }` or the same cell at an edge. ArrowLeft/ArrowRight swap in `dir="rtl"`, ArrowUp/ArrowDown move rows, Home/End go to the row start and end in reading order, Ctrl+Home/Ctrl+End go to the first and last cell, and PageUp/PageDown jump by `pageSize`. `skip(cell)` marks disabled cells (a disabled whole row is passed over), `rowLengths` supports ragged rows, and optional `spans` (`{ rowSpan?, colSpan? }`) supports merged cells. `wrap` is `'none'` (default), `'row'` (within a row) or `'grid'` (both axes). `createGridFocus(options)` returns `{ active, move(key, event?), set(cell), onKeydown(event), tabIndexFor(cell), attrs(cell) }` following the one-tab-stop roving tabindex pattern; `attrs(cell)` carries `tabindex`, `data-row` and `data-col`. `useGridFocus` queries cells by `data-row` and `data-col`, focuses the element, re-syncs when rows change, reads the closest `dir` attribute when `dir` is not given, and is SSR safe. Other Ctrl/Meta/Alt/Shift combinations and IME composition are ignored; 0 rows, 1x1 grids, and rows shrinking while focused are safe. See the [grid focus guide](./site/guide/gridfocus.md) ([العربية](./site/ar/guide/gridfocus.md)).
 
 #### Typeahead: `createTypeahead` and `useTypeahead`
 
