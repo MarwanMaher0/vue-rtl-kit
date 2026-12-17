@@ -110,3 +110,12 @@ it('treeAria reports hierarchy, selection, optional labels and only branch expan
     'role': 'treeitem', 'aria-level': 2, 'aria-setsize': 2, 'aria-posinset': 2, 'aria-selected': 'false',
   })
 })
+
+describe('treeFlatten with missing input', () => {
+  it('returns no rows for null or undefined nodes and treats missing expanded as collapsed', () => {
+    expect(treeFlatten(null, ['a'])).toEqual([])
+    expect(treeFlatten(undefined, undefined)).toEqual([])
+    expect(treeFlatten(nodes, null).map(row => row.id)).toEqual(['a', 'e', 'g'])
+    expect(treeFlatten(nodes, undefined).map(row => row.id)).toEqual(['a', 'e', 'g'])
+  })
+})

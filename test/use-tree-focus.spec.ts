@@ -120,3 +120,24 @@ describe('useTreeFocus', () => {
     scope.stop()
   })
 })
+
+describe('useTreeFocus with getters and null input', () => {
+  it('accepts getters for nodes and expanded and treats null as empty', async () => {
+    const nodes = ref<TreeNode<string>[] | null>(folders)
+    const open = ref(['docs'])
+    const active = ref<string | null>(null)
+    const scope = effectScope()
+    const tree = scope.run(() => useTreeFocus({ nodes: () => nodes.value, expanded: () => open.value, active }))!
+    expect(tree.rows.value.map(row => row.id)).toEqual(['first', 'docs', 'sub', 'end'])
+    expect(active.value).toBe('first')
+
+    tree.itemProps('end').onClick()
+    expect(open.value).toEqual(['docs'])
+
+    nodes.value = null
+    await nextTick()
+    expect(tree.rows.value).toEqual([])
+    expect(active.value).toBeNull()
+    scope.stop()
+  })
+})

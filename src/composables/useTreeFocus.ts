@@ -1,13 +1,15 @@
 import type { ComponentPublicInstance, ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, getCurrentScope, hasInjectionContext, inject, onScopeDispose, reactive, shallowRef, toValue, watch } from 'vue'
+import { computed, getCurrentScope, hasInjectionContext, inject, isReadonly, isRef, onScopeDispose, reactive, shallowRef, toValue, watch } from 'vue'
 import { directionScopeKey, rtlInstanceKey } from '../keys'
 import type { TreeAriaAttrs, TreeExpanded, TreeId, TreeNode, TreeRow } from '../tree'
 import { treeAria, treeFlatten, treeKeyboard } from '../tree'
 import type { Direction } from '../types'
 
 export interface UseTreeFocusOptions<Id extends TreeId = TreeId> {
-  nodes: Ref<readonly TreeNode<Id>[]>
-  expanded: Ref<TreeExpanded<Id>>
+  /** A ref or getter; `null` / `undefined` mean no nodes. */
+  nodes: MaybeRefOrGetter<readonly TreeNode<Id>[] | null | undefined>
+  /** A ref or getter. A getter is read-only, so keyboard and click expansion is not written back. */
+  expanded: MaybeRefOrGetter<TreeExpanded<Id> | null | undefined>
   active: Ref<Id | null>
   dir?: MaybeRefOrGetter<Direction | undefined>
   onSelect?: (id: Id) => void
@@ -38,7 +40,7 @@ export function useTreeFocus<Id extends TreeId>({
   nodes, expanded, active, dir, onSelect,
 }: UseTreeFocusOptions<Id>): UseTreeFocusReturn<Id> {
   const scope = hasInjectionContext() ? inject(directionScopeKey, null) ?? inject(rtlInstanceKey, null) : null
-  const rows = computed(() => treeFlatten(nodes.value, expanded.value))
+  const rows = computed(() => treeFlatten(toValue(nodes), toValue(expanded)))
   const byId = computed(() => new Map(rows.value.map(row => [row.id, row])))
   const selected = shallowRef<Id | null>(null)
   const elements = new Map<Id, HTMLElement>()
@@ -70,10 +72,12 @@ export function useTreeFocus<Id extends TreeId>({
   }, { flush: 'post' })
 
   function setExpanded(open: Id[], close: Id[]): void {
-    const next = new Set(expanded.value)
+    if (!isRef(expanded) || isReadonly(expanded)) return
+    const current = expanded.value
+    const next = new Set(current ?? [])
     for (const id of open) next.add(id)
     for (const id of close) next.delete(id)
-    expanded.value = Array.isArray(expanded.value) ? [...next] : next
+    ;(expanded as Ref<TreeExpanded<Id> | null | undefined>).value = Array.isArray(current) ? [...next] : next
   }
 
   function select(id: Id): void {

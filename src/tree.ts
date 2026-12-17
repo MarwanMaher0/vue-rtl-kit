@@ -23,12 +23,16 @@ export interface TreeRow<Id extends TreeId = TreeId> {
 
 export type TreeExpanded<Id extends TreeId = TreeId> = readonly Id[] | ReadonlySet<Id>
 
-/** Flatten visible nodes without recursion, ignoring repeated IDs (including cycles). */
+/**
+ * Flatten visible nodes without recursion, ignoring repeated IDs (including cycles).
+ * `null` or `undefined` for `nodes` or `expanded` count as empty.
+ */
 export function treeFlatten<Id extends TreeId>(
-  nodes: readonly TreeNode<Id>[],
-  expanded: TreeExpanded<Id>,
+  nodes: readonly TreeNode<Id>[] | null | undefined,
+  expanded: TreeExpanded<Id> | null | undefined,
 ): TreeRow<Id>[] {
-  const open = new Set(expanded)
+  if (!nodes) return []
+  const open = new Set(expanded ?? [])
   const seen = new Set<Id>()
   const rows: TreeRow<Id>[] = []
   const stack: { node: TreeNode<Id>, parentId: Id | null, level: number, setSize: number, posInSet: number }[] = []
