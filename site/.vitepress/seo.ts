@@ -300,6 +300,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL keyboard reordering for lists and grids in Vue', 'Use useReorderList with native button handles, mirrored horizontal arrows, cancellable previews, and Arabic and English screen reader announcements.'],
     ar: ['إعادة ترتيب القوائم والشبكات بلوحة المفاتيح في Vue', 'استخدم useReorderList مع أزرار HTML وأسهم أفقية تنعكس في RTL ومعاينة قابلة للإلغاء وإعلانات لقارئ الشاشة بالعربية والإنجليزية.'],
   },
+  'guide/splitter': {
+    en: ['Resizable split panes that follow the reading direction', 'Build RTL-aware resizable layouts with SplitPane and useSplitter: pointer drags and arrow keys that mirror in RTL, snapping, collapse, separator ARIA, and Vue-free splitSize, splitKeyboard, snapSize, and separatorAria helpers.'],
+    ar: ['ألواح مقسّمة قابلة لتغيير الحجم تتبع اتجاه القراءة', 'ابنِ تخطيطات قابلة لتغيير الحجم تراعي RTL عبر SplitPane وuseSplitter: سحب بالمؤشر وأسهم تنعكس في RTL، والتقاط وطي وسمات ARIA للفاصل، ودوال splitSize وsplitKeyboard وsnapSize وseparatorAria الخالية من Vue.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],

@@ -242,6 +242,8 @@ result against the size and dependency limits below:
 | `{ useCsvImport }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 | `{ toCsv }` | 0.85 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useCsvExport }` | 1.21 kB / < 3.00 kB | components, directives, collation |
+| `{ splitSize }` | 0.24 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
+| `{ SplitPane }` | 2.16 kB / < 3.00 kB | collation |
 
 ## Quickstart — Vue
 
@@ -380,6 +382,7 @@ excluded from `ModuleOptions`.
 | `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
+| `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
@@ -435,6 +438,7 @@ excluded from `ModuleOptions`.
 | `<HighlightText>` | `text`, `query` (string or array), `as` (`'span'`), `radius` (`60`), `maxMatches` (`3`), `ellipsis` (`'…'`), `wordBoundary` (`true`), `search`, `markClass` | Renders a [search result snippet](#search-result-snippets): matches as `<mark>` elements and the rest as text nodes, never `v-html`, inside a root element that carries the `dir` of the text. Import locally. |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
 | `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
+| `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -657,6 +661,28 @@ const { items, itemProps, announcement } = useReorderList(model, {
 ```
 
 Arrows and Home/End move focus while idle and preview a move while grabbed. Space or Enter drops the item to commit; Escape cancels, and Tab cancels without trapping focus. In a horizontal list or grid, Left advances in RTL and Right advances in LTR. Match the composable's direction to the list's layout without reversing the array or using `row-reverse`. Keep the live region mounted so it can announce changes, including the original position on cancellation. Arabic uses Arabic-Indic digits by default; `ar-u-nu-latn` keeps the Arabic announcement but uses Western digits. Use `moveItem`, `reorderKey`, and `reorderAnnouncement` outside Vue. See the [keyboard reordering guide](./site/guide/reorder.md) ([العربية](./site/ar/guide/reorder.md)).
+
+### Resizable split panes
+
+Import `SplitPane` locally and bind `v-model:size` to the start pane's size in pixels. The `start` slot sits at the inline start — left in LTR, right in RTL, on top for a vertical split:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { SplitPane } from 'vue-rtl-kit'
+
+const sidebar = ref(240)
+</script>
+
+<template>
+  <SplitPane v-model:size="sidebar" :min="160" :max="480" label="التنقل">
+    <template #start><nav aria-label="التنقل">قائمة التنقل</nav></template>
+    <template #end><main>محتوى الصفحة</main></template>
+  </SplitPane>
+</template>
+```
+
+Dragging the separator follows the physical pointer: right grows the start pane in LTR, left grows it in RTL, and vertical splits ignore direction. Arrow keys mirror the same way, PageUp/PageDown move by `bigStep`, Home/End jump to `min`/`max`, Enter toggles `collapsedSize`, and double-click resets. The separator is a focusable `role="separator"` with `aria-valuenow`/`valuemin`/`valuemax`/`orientation`, uses pointer capture for mouse, touch, and pen, and re-anchors instead of jumping when the direction changes mid-drag. Layout is a logical CSS grid, so nothing flips physically. Use `useSplitter` for your own markup, or the Vue-free `splitSize`, `splitKeyboard`, `snapSize`, and `separatorAria` for the math and ARIA alone. See the [splitter guide](./site/guide/splitter.md) ([العربية](./site/ar/guide/splitter.md)).
 
 ### Keyboard shortcuts
 

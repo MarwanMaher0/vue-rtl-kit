@@ -17,6 +17,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"PaginationNav"',
   '"HighlightText"',
   '"RtlIcon"',
+  '"SplitPane"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -155,6 +156,8 @@ const CASES = [
   { spec: 'useCsvImport', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'toCsv', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useCsvExport', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'splitSize', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'SplitPane', maxGzip: 3 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

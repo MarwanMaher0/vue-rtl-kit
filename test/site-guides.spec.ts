@@ -28,6 +28,7 @@ import { directionOfLocale, resolveDirection } from '../src/locale'
 import { formatOrdinal } from '../src/ordinal'
 import { findPunctuationIssues, localizePunctuation } from '../src/punctuation'
 import { slugify } from '../src/slug'
+import { separatorAria, snapSize, splitKeyboard, splitSize } from '../src/splitter'
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
@@ -774,6 +775,29 @@ describe('site guide examples', () => {
     expect(blocks).toHaveLength(4)
     expect(results).toHaveLength(22)
     expect(results.filter(result => result.expression.startsWith('diffText(')).length).toBeGreaterThanOrEqual(19)
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('matches every documented splitter result and keeps the splitter guides aligned', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/splitter.md'), readSite('ar/guide/splitter.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic)).toEqual(fencedBlocks(english))
+
+    const blocks = fencedBlocks(english, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(
+        block,
+        ['splitSize', 'splitKeyboard', 'snapSize', 'separatorAria'],
+        [splitSize, splitKeyboard, snapSize, separatorAria],
+      ))
+    }
+    expect(blocks).toHaveLength(1)
+    expect(results).toHaveLength(17)
+    expect(results.filter(result => result.expression.startsWith('splitSize('))).toHaveLength(6)
+    expect(results.filter(result => result.expression.startsWith('splitKeyboard('))).toHaveLength(8)
     for (const { expression, actual, expected } of results) {
       expect({ expression, value: actual }).toEqual({ expression, value: expected })
     }

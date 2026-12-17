@@ -306,6 +306,50 @@ Pass a Vue `Ref<T[]>` as the model. The composable uses the following options:
 
 Arrows and Home/End navigate focus while idle and change the preview while grabbed. Space/Enter grab or drop. Escape cancels and restores focus; Tab or Shift+Tab cancels and lets focus leave normally. Other modifier combinations and IME composition are ignored. Changes to the source array reference, entries, order, or keys cancel an active preview. Match the list's CSS or `dir` attribute to the composable's direction rather than reversing the array or using `row-reverse`.
 
+## Split panes {#splitter}
+
+Import `splitSize`, `splitKeyboard`, `snapSize`, `separatorAria`, `useSplitter`, and `SplitPane` from `vue-rtl-kit`. The four helpers are Vue-free and DOM-free; the composable and component are SSR-safe. See the [splitter guide](/guide/splitter) for component and custom-markup examples.
+
+### Size, keyboard, snap, and ARIA helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `splitSize` | `(options: SplitSizeOptions) => number` | Apply a physical pointer delta to the start pane's size and clamp to `min..max`. |
+| `splitKeyboard` | `(key: string, options: SplitKeyboardOptions) => number \| null` | Resolve a separator key press to the new size, or `null` when the key is not handled. |
+| `snapSize` | `(size: number, points: readonly number[], threshold?: number) => number` | Snap to the nearest point within `threshold` pixels (default `8`). |
+| `separatorAria` | `(size: number, options?: SeparatorAriaOptions) => SeparatorAria` | Build the attributes of a focusable `role="separator"` element. |
+
+`SplitSizeOptions` has `size: number`, `delta: number`, `dir?: Direction` (default `'ltr'`), `orientation?: SplitOrientation` (`'horizontal' | 'vertical'`, default `'horizontal'`), `min?: number` (default `0`), and `max?: number` (default `Infinity`). The start pane sits at the inline start, so a positive (rightward) delta grows it in LTR and a negative (leftward) delta grows it in RTL; vertical splits ignore `dir` and grow the top pane with a positive (downward) delta. A `min` above `max` swaps the two, `NaN` bounds fall back to the defaults, and a `NaN` size or delta keeps the size unchanged.
+
+`SplitKeyboardOptions` has `size: number` plus optional `step` (default `16`), `bigStep` (default `64`), `dir`, `orientation`, `min`, `max`, and `collapsedSize`. `ArrowLeft`/`ArrowRight` move one `step` along the inline direction (Left grows the start pane in RTL, Right in LTR) and are ignored for vertical splits; `ArrowUp`/`ArrowDown` move one `step` for vertical splits only (Down grows the top pane). `PageUp`/`PageDown` move one `bigStep` toward the start/end of the range in either orientation, unmirrored. `Home`/`End` jump to `min`/`max`; `End` returns `null` when `max` is not finite. `Enter` toggles `collapsedSize` when given: it collapses to that size (which may sit below `min`) and expands back to `min`, or to `max` when `min` equals the collapsed size. Arrow and page moves clamp to the bounds; collapsing does not. Unknown keys return `null`.
+
+`snapSize` ignores points farther than the threshold, skips non-finite points, keeps the earlier point on ties, and returns a `NaN` size unchanged. A non-finite or negative threshold is treated as `0`.
+
+`SeparatorAriaOptions` takes `min`, `max`, `orientation`, and `label`. `separatorAria` returns `role: 'separator'`, `aria-valuenow` clamped to the bounds (omitted for a `NaN` size), `aria-valuemin`, `aria-valuemax` (only when finite), `aria-orientation` reporting the layout axis, and `aria-label` when a label is given.
+
+### `useSplitter`
+
+`UseSplitOptions` takes a writable `size: Ref<number>` plus `min`, `max`, `dir`, `orientation`, `step`, `bigStep`, `collapsedSize`, `snap` (a list of snap points), `snapThreshold` (default `8`), and `label` as values, refs, or getters, and `onCommit?: (size: number) => void`. Direction resolves from explicit `dir`, then the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'`.
+
+| `UseSplitterReturn` member | Type | Description |
+| --- | --- | --- |
+| `separatorProps` | `ComputedRef<SplitSeparatorProps>` | `role`, `tabindex: 0`, the ARIA value attributes, a `touch-action: none` style with the axis cursor, and every pointer, keyboard, and double-click listener. Bind with `v-bind="separatorProps"`. |
+| `dragging` | `Readonly<Ref<boolean>>` | `true` while a pointer drag is in progress. |
+
+Pointer drags (mouse, touch, and pen) use `setPointerCapture`, apply the physical movement from the drag anchor through `splitSize`, and snap to `snap` points while dragging. A direction or orientation change mid-drag re-anchors at the current size instead of reinterpreting the accumulated movement. `pointerup` and lost capture commit through `onCommit`; `pointercancel` ends the drag without committing. Keyboard moves go through `splitKeyboard` (never snapped), ignore `Ctrl`/`Alt`/`Meta` and IME composition, and `preventDefault()` only handled keys. Double-click resets to the size the composable was created with, clamped to the current bounds. Setup touches no DOM; every listener is bound through Vue, so unmount removes all of them, and an active drag ends when the enclosing effect scope is disposed.
+
+### `SplitPane`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `size` | `number` | Internal state from `200` when omitted |
+| `min`, `max` | `number` | `0`, `Infinity` |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `label` | `string` | None |
+
+The component emits `update:size` (`v-model:size`) with each new size. The `start` slot renders at the inline start and the `end` slot fills the rest; layout is a CSS grid (`<size>px 8px 1fr` tracks on the split axis) whose first track follows the container's `dir`, so placement is fully logical. The container carries `dir`, `data-orientation`, and `data-dragging` while a drag is active; fallthrough attrs land on it. The separator is a focusable `role="separator"` styled through `.rtl-split-separator`. A model outside `min..max` renders clamped on mount without emitting; the first interaction writes a value inside the bounds. Import locally — `createRtl()` does not register it globally.
+
 ## Typeahead {#typeahead}
 
 Arabic-aware prefix typeahead for listboxes, menus, and trees. `createTypeahead` is Vue-free and SSR-safe; `useTypeahead` is its Vue composable wrapper. Both fold the typed buffer and every label with `foldSearchText`, so bare letters match vocalised labels and alef, ta marbuta, alef maqsura, and digit variants. See the [typeahead guide](/guide/typeahead) for examples.

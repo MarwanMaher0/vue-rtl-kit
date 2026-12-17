@@ -147,6 +147,18 @@ export { RtlIcon } from './components/RtlIcon'
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 
+export { separatorAria, snapSize, splitKeyboard, splitSize } from './splitter'
+export type {
+  SeparatorAria,
+  SeparatorAriaOptions,
+  SplitKeyboardOptions,
+  SplitOrientation,
+  SplitSizeOptions,
+} from './splitter'
+export { useSplitter } from './composables/useSplitter'
+export type { SplitSeparatorProps, UseSplitOptions, UseSplitterReturn } from './composables/useSplitter'
+export { SplitPane } from './components/SplitPane'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
