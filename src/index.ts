@@ -648,6 +648,21 @@ export type {
 export { useValidationMessages } from './composables/useValidationMessages'
 export type { UseValidationMessagesOptions, UseValidationMessagesReturn } from './composables/useValidationMessages'
 
+export { ARAB_CURRENCIES, currencyInfo, formatMoney, parseMoney, roundCash, splitMoney } from './money'
+export type {
+  CurrencyInfo,
+  FormatMoneyOptions,
+  MoneyAmount,
+  MoneyNameForms,
+  MoneyNumerals,
+  MoneyStyle,
+  ParsedMoney,
+  ParseMoneyOptions,
+  SplitMoney,
+} from './money'
+export { useMoney } from './composables/useMoney'
+export type { UseMoneyReturn } from './composables/useMoney'
+
 export { formatFileSize } from './filesize'
 export type { FileSizeStandard, FormatFileSizeOptions } from './filesize'
 

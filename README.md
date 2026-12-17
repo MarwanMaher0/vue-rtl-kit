@@ -167,6 +167,8 @@ result against the size and dependency limits below:
 | `{ useValidationMessages }` | 3067 B / < 3.00 kB | components, directives, collation |
 | `{ parseArabicName }` | 1.51 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicName }` | 2.28 kB / < 3.00 kB | components, directives, collation |
+| `{ formatMoney }` | 2.00 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useMoney }` | 3.71 kB / < 4.00 kB | components, directives, collation |
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
@@ -373,6 +375,7 @@ excluded from `ModuleOptions`.
 | `useGridFocus(containerRef, options)` | `UseGridFocusReturn` (`active`, `move`, `set`, `onKeydown`, `tabIndexFor`, `attrs`, `refresh`, `destroy`) | Two-dimensional direction-aware roving tabindex focus for [data tables, calendars and image grids](#grid-focus): queries cells by `data-row` and `data-col`, follows reactive `dir` and rows, focuses the active element, re-syncs when rows shrink, and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
+| `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
@@ -2651,6 +2654,36 @@ Zod 3 or `generateVeeMessage` for vee-validate. Neither validator is a dependenc
 **رسائل التحقق من صحة النماذج:** تختار `validationMessage` صيغة العدد المناسبة للحروف والعناصر،
 وتعزل اسم الحقل وكل خيار حتى تبقى الكلمات اللاتينية مرتبة داخل الرسالة العربية.
 راجع [الدليل بالعربية](./site/ar/guide/validation.md) أو [the English guide](./site/guide/validation.md).
+
+### Money in Arab currencies
+
+`formatCurrency` wraps `Intl`, which lacks Arabic unit names, subunit names, everyday digits
+and cash rounding. `src/money.ts` adds `ARAB_CURRENCIES` for 18 Arab currencies plus USD and
+EUR, and works in exact integer minor units, rounding half away from zero.
+
+```ts
+import { formatMoney, parseMoney, roundCash, splitMoney, useMoney } from 'vue-rtl-kit'
+
+formatMoney(11, 'SAR', { style: 'name', numerals: 'arab' }) // '١١ ريالًا'
+formatMoney(2.02, 'SAR', { style: 'words' }) // 'ريالان وهللتان'
+formatMoney(1234.5, 'IQD', { locale: 'en', style: 'code' }) // 'IQD 1,235'
+splitMoney('12.345', 'KWD') // { negative: false, units: 12, subunits: 345 }
+roundCash(374, 'IQD') // 250
+parseMoney('١٬٢٣٤٫٥٠ ر.س') // { amount: 1234.5, currency: 'SAR', minor: 123450n, ambiguous: false }
+parseMoney('١١ ريالًا').ambiguous // true: riyal is also used in Oman, Qatar and Yemen
+
+const { format, parse, info } = useMoney(() => order.currency, { style: 'words' })
+```
+
+KWD, BHD, OMR, JOD, TND and LYD use 3 digits; IQD and LBP use 0. Unknown codes use 2. Nouns
+follow the count's last two digits: singular for 1, dual for 2, plural for 3–10 and accusative
+singular for 11–99. `formatMoney` returns `''` and the other helpers return `null` for NaN,
+Infinity or malformed input; none of them throws. See the [money guide](./site/guide/money.md).
+
+**المبالغ بالعملات العربية:** تكتب `formatMoney` اسم العملة وجزأها في صيغة العدد الصحيحة
+وتستخدم خانات الدينار الثلاث والتقريب النقدي، وتقرأ `parseMoney` الأرقام العربية والفواصل
+العربية وتنبّه حين يخفي اسم مشترك مثل الريال أو الدينار البلد.
+راجع [الدليل بالعربية](./site/ar/guide/money.md) أو [the English guide](./site/guide/money.md).
 
 ### File names
 

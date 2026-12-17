@@ -77,6 +77,8 @@ const CASES = [
   { spec: 'useValidationMessages', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'parseArabicName', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useArabicName', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'formatMoney', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useMoney', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'formatFileSize', maxGzip: 1.5 * 1024, forbidVue: true, forbidCollation: true },
   { spec: 'sanitizeFilename', maxGzip: MAX_GZIP - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useFileName', maxGzip: MAX_GZIP - 1, forbidComponents: true, forbidCollation: true },
