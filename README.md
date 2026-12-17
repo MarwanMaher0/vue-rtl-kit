@@ -140,6 +140,8 @@ result against the size and dependency limits below:
 | `{ useSnippet }` | 2.09 kB / < 3.00 kB | components, directives, collation |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
+| `{ stripHarakat }` | 0.39 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useHarakat }` | 1.80 kB / < 3.00 kB | components, directives, collation |
 | `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useTextDiff }` | 1.75 kB / < 3.00 kB | components, directives, collation |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
@@ -381,6 +383,7 @@ excluded from `ModuleOptions`.
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
 | `useArabicTextFix(source, options?)` | `issues`, `fixed`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic text cleanup](#arabic-text-cleanup) for a writable text ref before applying edits. Options accept an object, ref, or getter; SSR-safe. |
+| `useHarakat(text, options?)` | `UseHarakatReturn` (`stripped`, `normalized`, `coverage`, `issues` computed refs) | Reactively strip, normalize and inspect [Arabic harakat](#arabic-harakat) for a ref, getter or string; holds only computed refs, so it is SSR-safe. |
 | `useArabicPunctuation(text, options?)` | `fixed`, `issues`, `hasIssues` computed refs + `apply(): void` | Preview [Arabic punctuation](#arabic-punctuation) and apply it to a writable text ref. Accepts options as an object, ref or getter; SSR-safe. |
 | `useLayoutFix(source, options?)` | `UseLayoutFixReturn` | `mistaken`, `suggestion` and `apply()` for a "did you mean …?" hint when a search box received text typed on the wrong keyboard layout. Follows the source and the options, holds only computed refs, and is SSR-safe. See [Keyboard layouts](#keyboard-layouts). |
 | `useRomanize(source, options?)` | `ComputedRef<string>` | The Latin spelling of an Arabic name field, following the text and the scheme (`'icao'` for the passport table, `'simple'` for a readable spelling). Holds only a computed ref and is SSR-safe. See [Romanizing Arabic names](#romanizing-arabic-names). |
@@ -1206,6 +1209,24 @@ fixArabicText('می\u200Cروم', { locale: 'fa-IR' }) // 'می\u200Cروم'
 Cleanup keeps one medial tatweel between Arabic letters (combining marks do not break the pair) and removes stray tatweels at boundaries. ASCII spaces and nonbreaking spaces collapse to one ASCII space, even for a lone NBSP; use `spaces: false` to keep them. `letters` maps `ۀ` (U+06C0) to `ه` except in `fa` and `ur`. `lookalikes` corrects a single mapped Latin or Cyrillic letter at either edge of an Arabic word, or a whole run of mapped letters inside it; words like `hello` and `Python` are never partially rewritten.
 
 Issue ranges are sorted, non-overlapping `[start, end)` offsets in the original UTF-16 string. For a Vue form, `useArabicTextFix` previews the result; `apply()` writes it back. For automatic cleanup, import `vArabicClean` locally in `<script setup>` and use `v-arabic-clean` on blur or `v-arabic-clean.input` while typing. Both use the same options as the helpers. See the [rules and Vue examples](./site/guide/text-fix.md) ([العربية](./site/ar/guide/text-fix.md)).
+
+### Arabic harakat
+
+Arabic text mixes fully vowelled, partly vowelled and bare words, and ad hoc regexes break shadda order, tatweel and Quranic marks. `stripHarakat`, `inspectHarakat`, `normalizeHarakat` and `hasHarakat` are pure, Vue-free, DOM-free helpers in `src/harakat.ts`:
+
+```ts
+import { hasHarakat, inspectHarakat, normalizeHarakat, stripHarakat } from 'vue-rtl-kit'
+
+hasHarakat('مُحَمَّد')                                                // true
+stripHarakat('مُـحَمَّدٌ قَالَ\u06D6')                                // 'مـحمد قال\u06D6'
+stripHarakat('مُحَمَّدٌ', { keep: ['\u0651'] })                       // 'محمّد'
+stripHarakat('مُـحَمَّدٌ قَالَ\u06D6', { quranic: true, tatweel: true }) // 'محمد قال'
+normalizeHarakat('رَب\u0650\u0651') === normalizeHarakat('رَب\u0651\u0650') // true
+inspectHarakat('الشَمسُ رَب\u0650\u0651 5\u064E')
+// { letters: 7, marked: 4, coverage: 4/7, words: [..., { missingShadda: true }], issues: [...] }
+```
+
+`stripHarakat(text, { keep, quranic, tatweel, daggerAlef })` removes fatha, damma, kasra, sukun, shadda, tanwin and optional dagger alef (default `true`), keeps tatweel and Quranic annotation marks unless opted in, and keeps any characters listed in `keep`. `inspectHarakat(text)` returns `{ letters, marked, coverage, words, issues }` with UTF-16 code unit offsets, detecting missing sun-letter shadda on vowelled definite words and four issue codes (`'orphan-mark'`, `'double-vowel'`, `'order'`, `'mark-on-non-letter'`). `normalizeHarakat(text, { order, dedupe, dropOrphans })` canonicalizes mark order (`'shadda-first'` by default, or `'vowel-first'`), drops duplicate vowels and marks after spaces or digits, preserves base letters, bidi controls, joiners, tatweel and Quranic marks, and guarantees `stripHarakat(normalizeHarakat(x)) === stripHarakat(x)`. In Vue, `useHarakat(text, options?)` exposes read-only computed `stripped`, `normalized`, `coverage` and `issues` refs and is SSR-safe. See the [harakat guide](./site/guide/harakat.md) ([العربية](./site/ar/guide/harakat.md)).
 
 ### Arabic punctuation
 

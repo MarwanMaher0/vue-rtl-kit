@@ -116,6 +116,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic text cleanup: review and fix pasted text', 'Find letter variants, lookalikes and invisible controls in pasted text. Review edits in Vue or clean on blur while preserving Persian and Urdu spelling.'],
     ar: ['مراجعة النص العربي المنسوخ وتنظيفه', 'اكتشف أشكال الحروف البديلة والمحارف المتشابهة وعلامات الاتجاه الخفية في النص المنسوخ. راجع التعديلات في Vue أو طبّقها عند مغادرة الحقل مع مراعاة الفارسية والأردية.'],
   },
+  'guide/harakat': {
+    en: ['Arabic harakat: strip, inspect and normalize tashkeel', 'Strip harakat while keeping selected marks, tatweel or Quranic annotations; inspect vowelling coverage, missing sun-letter shadda and UTF-16 issue offsets; normalize shadda order with useHarakat.'],
+    ar: ['الحركات والتشكيل العربي: الإزالة والفحص والتوحيد', 'أزل التشكيل مع إبقاء علامات مختارة أو التطويل أو الضبط القرآني، وافحص نسبة التشكيل والشدّة الشمسية الناقصة ومواضع الأخطاء بوحدات UTF-16، ووحّد ترتيب الشدّة عبر useHarakat.'],
+  },
   'guide/list-markers': {
     en: ['Arabic list markers: abjad numerals and hijai letters', 'Number Arabic clauses with abjad numerals or hijai letters using toAbjad, fromAbjad, listMarker, and counterStyleCss, and apply them to a Vue list with the v-arabic-list directive so each marker and its punctuation sit on the correct side in RTL.'],
     ar: ['علامات القوائم العربية: الأعداد الأبجدية والحروف الهجائية', 'رقّم بنود المستندات العربية بالأعداد الأبجدية أو الحروف الهجائية عبر toAbjad وfromAbjad وlistMarker وcounterStyleCss، وطبّقها على قائمة Vue بالتوجيه v-arabic-list لتقع كل علامة وترقيمها في الجهة الصحيحة في RTL.'],
