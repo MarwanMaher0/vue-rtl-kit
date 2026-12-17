@@ -226,6 +226,8 @@ result against the size and dependency limits below:
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
 | `{ toHijri }` | 0.64 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useHijriDate }` | 1.33 kB / < 1.50 kB | components, directives, collation |
+| `{ occasionsInYear }` | 2.43 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useOccasions }` | 2.78 kB / < 3.00 kB | components, directives, collation |
 | `{ buildMonthGrid }` | 2.29 kB / < 4.00 kB | `vue`, components, directives, collation |
 | `{ useCalendarGrid }` | 3.58 kB / < 4.00 kB | components, directives, collation |
 | `{ computePrayerTimes }` | 1.21 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -392,6 +394,7 @@ excluded from `ModuleOptions`.
 | `usePrayerTimes(options)` | `times`, `next`, `countdown` computed refs | Show today's [prayer timetable](#prayer-times-and-qibla), the next prayer, and seconds remaining. The clock starts on mount, not during SSR. |
 | `useBusinessDays(options?)` | `UseBusinessDaysReturn` (`weekend`, `firstDayOfWeek` computed refs + bound helpers) | Reactive [workweek and business-day helpers](#workweek-and-business-days) following `country`, `weekend`, `holidays`, and `timeZone` refs or getters; SSR-safe. |
 | `useHijriDate(date, options?)` | `UseHijriDateReturn` (`parts`, `formatted` computed refs) | Follow a Gregorian date as [Hijri parts and localized text](#hijri-dates) using the current scope locale. Date and options accept values, refs, or getters; invalid or out-of-range dates give `null` parts and `''`; SSR-safe. |
+| `useOccasions(date?, options?)` | `UseOccasionsReturn` (`today`, `next`, `ramadan` computed refs) | Follow the [Islamic occasions](#islamic-occasions) of a day: the ones running today, the next one to start, and the state of Ramadan. Reads a date getter again at local midnight; the timer is cleared with the scope and never starts on the server. Calculated dates can differ by a day from the local moon sighting. |
 | `useCalendarGrid(options)` | `UseCalendarGridReturn` (`weeks`, `title`, `weekdayNames`, `focused`, `selected`, `gridAttrs` refs + `select`, `onKeydown`, `nextMonth`, `prevMonth`) | State for a [Hijri or Gregorian date picker month](#calendar-grid) rendered as a `<table role="grid">`: cells with both dates, a roving tabindex, RTL-aware arrow keys, `min`/`max`, and ready-to-bind ARIA attributes. Follows the nearest `<RtlProvider>` / `createRtl()` locale and direction, and without one takes the direction of its `locale`; sets no timers or listeners, so it is SSR-safe. |
 | `useZatcaQr(source)` | `UseZatcaQrReturn` (`payload`, `valid`, `problems` computed refs) | Follow a reactive invoice and build the [ZATCA QR payload](#zatca-qr-codes) of a Saudi tax invoice. `payload` is `''` until all five fields can be written, and `problems` names each field that cannot. Accepts a reactive object, ref, or getter; SSR-safe. |
 | `useSlug(source, options?)` | `UseSlugReturn` | `slug`, `setManual(value)`, `reset()` and `isManual`. `slug` is `slugify(source, options)` until `setManual()`, then `slugify(value, options)`; `reset()` follows the source again. Holds only refs and is SSR-safe. See [Slugs](#slugs). |
@@ -2331,10 +2334,12 @@ businessDaysBetween('2026-04-05', '2026-04-09', { country: 'SA', inclusive: true
 ```
 
 `getFirstDayOfWeek` prefers `Intl.Locale` (`getWeekInfo()` / `weekInfo`) on `und-${country}` and
-falls back to the built-in CLDR table. No built-in Hijri / lunar holiday table is shipped because
-Eid and lunar holiday dates depend on official crescent-sighting announcements and cabinet decrees
-that differ by country and sector — pass observed dates or `{ start, end }` ranges in
-`options.holidays`. All date helpers accept `Date`, `number`, or ISO `string` inputs, step calendar
+falls back to the built-in CLDR table. The business-day helpers apply no built-in Hijri / lunar
+holiday table because Eid and lunar holiday dates depend on official crescent-sighting announcements
+and cabinet decrees that differ by country and sector — pass observed dates or `{ start, end }`
+ranges in `options.holidays`. The [Islamic occasions](#islamic-occasions) table gives calculated
+dates for banners, not confirmed holidays.
+All date helpers accept `Date`, `number`, or ISO `string` inputs, step calendar
 days in `options.timeZone` (defaulting to the runtime zone) so DST and midnight boundaries never
 shift days, return new `Date` instances without mutating inputs, and throw `RangeError` on invalid
 inputs. Both `{ addBusinessDays }` and `{ useBusinessDays }` tree-shake under 1.5 kB gzip. See the
@@ -2382,6 +2387,56 @@ accepts `'latn'` or `'arab'` digits. The composable returns `null` parts and `''
 throwing for invalid or out-of-range dates, has no DOM access, and renders identically on the
 server. Both `{ toHijri }` and `{ useHijriDate }` tree-shake under 1.5 kB gzip. See the
 [Hijri dates guide](./site/guide/hijri.md) ([العربية](./site/ar/guide/hijri.md)).
+
+### Islamic occasions
+
+A Ramadan banner, an Eid greeting, or a closing notice needs the Gregorian date of a Hijri
+occasion. `occasionsInYear`, `occasionOn`, `nextOccasion`, and `ramadanInfo` compute it from one
+frozen table, `ISLAMIC_OCCASIONS`: Islamic New Year, Ashura, Mawlid, Isra and Miraj, Mid-Shaaban,
+Ramadan (the whole month), Laylat al-Qadr, Eid al-Fitr, the Day of Arafat, and Eid al-Adha. Every
+date goes through the [Hijri helpers](#hijri-dates), so there is no date arithmetic to maintain.
+
+```ts
+import { nextOccasion, occasionOn, occasionsInYear, ramadanInfo } from 'vue-rtl-kit'
+
+const [ramadan, eid] = occasionsInYear(2025, { ids: ['ramadan', 'eid-al-fitr'] })
+ramadan.start.toDateString() // 'Sat Mar 01 2025'
+ramadan.end.toDateString() // 'Sat Mar 29 2025'
+eid.start.toDateString() // 'Sun Mar 30 2025'
+occasionsInYear(2025, { ids: ['eid-al-fitr'], offsetDays: 1 })[0].start.toDateString() // 'Mon Mar 31 2025'
+occasionsInYear(2030, { ids: ['ramadan'] }).length // 2
+
+occasionOn(new Date(2025, 2, 27)).map(item => item.names.ar) // ['رمضان', 'ليلة القدر']
+nextOccasion(new Date(2025, 2, 20))?.daysUntil // 7
+ramadanInfo(new Date(2025, 2, 21))
+// { isRamadan: true, day: 21, daysLeft: 8, isLastTen: true, isEidWindow: false }
+ramadanInfo(new Date(2025, 2, 30))?.isEidWindow // true
+```
+
+**The dates are calculated** from the Umm al-Qura calendar by default, and they can differ by a day
+from the local moon sighting that each country announces for itself. Pass `offsetDays` (`-2` to `2`,
+clamped) to follow an announcement; it moves every date the helpers return.
+
+- `occasionsInYear(year, { calendar?, offsetDays?, ids? })` returns `{ id, start, end, hijriYear,
+  names }` items sorted by `start`, from every Hijri year that overlaps the Gregorian year. A year
+  can hold two Ramadans or two Hijri new years. `start` and `end` are at local noon, so a DST change
+  never moves the day, and a range never leaves its Hijri month, so Ramadan is 29 or 30 days.
+- `occasionOn(date, options?)` lists the occasions that cover a day.
+- `nextOccasion(date, { ids?, includeToday? })` returns `{ occasion, daysUntil }` for the next
+  occasion to start, or `null`. An occasion that is already running is not the next one.
+- `ramadanInfo(date, options?)` returns `{ isRamadan, day, daysLeft, isLastTen, isEidWindow }`.
+- `useOccasions(date, options?)` returns computed `today`, `next`, and `ramadan` for a date ref or
+  getter. It reads the getter again at local midnight with a timer that is cleared when the scope
+  is disposed and never started on the server.
+
+No function throws: an invalid date gives `[]` or `null`, and an unsupported calendar falls back to
+`islamic-umalqura`, which covers 1300 to 1600 AH. Both `{ occasionsInYear }` and `{ useOccasions }`
+tree-shake under 3 kB gzip. Import them explicitly in Nuxt.
+
+**المناسبات الإسلامية:** تحسب `occasionsInYear` و`occasionOn` و`nextOccasion` و`ramadanInfo` تواريخ
+رمضان والعيدين وسبع مناسبات أخرى، وتتابعها `useOccasions` عند منتصف الليل المحلي. التواريخ محسوبة
+وقد تختلف بيوم عن رؤية الهلال المحلية؛ استخدم `offsetDays` لمتابعة الإعلان الرسمي.
+راجع [الدليل بالعربية](./site/ar/guide/occasions.md) أو [the English guide](./site/guide/occasions.md).
 
 ### Calendar grid
 

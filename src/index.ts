@@ -67,6 +67,8 @@ export { useBusinessDays } from './composables/useBusinessDays'
 export type { UseBusinessDaysOptions, UseBusinessDaysReturn } from './composables/useBusinessDays'
 export { useHijriDate } from './composables/useHijriDate'
 export type { UseHijriDateOptions, UseHijriDateReturn } from './composables/useHijriDate'
+export { useOccasions } from './composables/useOccasions'
+export type { UseOccasionsOptions, UseOccasionsReturn } from './composables/useOccasions'
 export { useNumberInput } from './composables/useNumberInput'
 export type {
   NumberInputModel,
@@ -306,6 +308,24 @@ export type {
   HijriParts,
   HijriStyle,
 } from './hijri'
+export {
+  ISLAMIC_OCCASIONS,
+  nextOccasion,
+  occasionOn,
+  occasionsInYear,
+  ramadanInfo,
+} from './occasions'
+export type {
+  IslamicOccasion,
+  NextOccasion,
+  NextOccasionOptions,
+  OccasionId,
+  OccasionKind,
+  OccasionNames,
+  OccasionOptions,
+  OccasionRange,
+  RamadanInfo,
+} from './occasions'
 export { buildMonthGrid, moveFocus, useCalendarGrid } from './calendargrid'
 export type {
   CalendarCell,

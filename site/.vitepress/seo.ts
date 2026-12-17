@@ -216,6 +216,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Hijri dates: Umm al-Qura conversion and dual Gregorian dates', 'Convert Gregorian dates to Umm al-Qura, civil, or tabular Hijri dates with toHijri, fromHijri, hijriMonthLength, formatHijri, and the reactive useHijriDate composable.'],
     ar: ['التواريخ الهجرية: تحويل أم القرى والتاريخان المتجاوران', 'حوّل التواريخ الميلادية إلى الهجرية بتقويم أم القرى أو المدني أو الفلكي عبر toHijri وfromHijri وhijriMonthLength وformatHijri، واعرض التاريخين مع useHijriDate.'],
   },
+  'guide/occasions': {
+    en: ['Islamic occasions: Ramadan, Eid and Hijri holiday dates', 'Get the Gregorian dates of Ramadan, Eid al-Fitr, Eid al-Adha, Arafat, Ashura and the Hijri new year with occasionsInYear, nextOccasion, ramadanInfo and useOccasions, with an offset for the local moon sighting.'],
+    ar: ['المناسبات الإسلامية: تواريخ رمضان والعيدين والمناسبات الهجرية', 'احصل على التواريخ الميلادية لرمضان وعيد الفطر وعيد الأضحى ويوم عرفة وعاشوراء ورأس السنة الهجرية عبر occasionsInYear وnextOccasion وramadanInfo وuseOccasions، مع إزاحة تتابع رؤية الهلال المحلية.'],
+  },
   'guide/calendar-grid': {
     en: ['Calendar grid: Hijri and Gregorian date picker months in RTL', 'Build a date picker month grid for Umm al-Qura or Gregorian months with buildMonthGrid, move focus with arrow keys that swap in RTL using moveFocus, and render an accessible grid table with a roving tabindex using the useCalendarGrid composable.'],
     ar: ['شبكة التقويم: أشهر منتقي التاريخ الهجري والميلادي في RTL', 'ابنِ شبكة شهر لمنتقي التاريخ بتقويم أم القرى أو الميلادي عبر buildMonthGrid، وحرّك التركيز بأسهم تتبادل في RTL عبر moveFocus، واعرض جدول شبكة ميسّرًا مع tabindex متنقل عبر الدالة التركيبية useCalendarGrid.'],
