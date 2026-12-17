@@ -30,6 +30,8 @@ const CASES = [
   { spec: 'logicalArrow', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'matchShortcut', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useShortcut', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'niceTicks', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useChartAxis', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'paginationRange', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'usePagination', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'valueToRatio', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

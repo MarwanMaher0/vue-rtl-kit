@@ -1207,6 +1207,20 @@ Sources:
 - [إدارة التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus)
 - [Roving focus API](https://marwanmaher0.github.io/vue-rtl-kit/api#roving-focus)
 
+## RTL chart axes: niceTicks, formatTick, formatTicks and useChartAxis
+
+`niceTicks(min, max, { count = 5, includeZero = false, step? })` returns `{ ticks, step, min, max }`. It expands equal bounds, orders reversed inputs and rounds out to a 1, 2, 2.5 or 5 times power-of-ten grid unless you provide a positive step. Non-finite inputs throw TypeError. Data stays in ascending order. `mirrorScale([0, 320], { dir: 'rtl' })` returns `[320, 0]`. Use `mirrorBand(index, count, dir)` for categories or `mirrorBand(x, bandwidth, width, dir)` for boxes, `mirrorAnchor(anchor, dir)` to swap start/end, `axisSide('start', dir)` to choose right in RTL and `legendOrder(items, dir)` to draw a legend from left to right.
+
+`formatTick(1500)` displays `١٫٥ ألف`. `formatTicks(ticks, { locale = 'ar', numberingSystem?, compact = true, unit?, currency? })` shares decimal precision and digits. Arabic magnitudes through trillions use plural forms. The numeric run including a minus and percent sign is isolated left to right. Percent takes percentage points. `useChartAxis({ domain: [0, 4000], width: 320, dir: 'rtl', locale: 'ar' })` returns computed ticks and labels plus scale(value) and invert(pixel); scale(0) is 320, invert(200) is 1500. Options can be values, refs or getters. Direction and locale follow the nearest Vue direction scope unless supplied. SSR-safe; no chart library.
+
+في RTL ضع أصغر قيمة على اليمين دون عكس البيانات. استخدم `niceTicks` لحساب التدريجات و`formatTicks` لتوحيد المنازل العشرية والأرقام واختيار صيغة العدد من الألف إلى التريليون. تعيد `useChartAxis` التدريجات والتسميات ودالتَي التحويل بين القيم والبكسلات وتتبع اتجاه النطاق الأقرب.
+
+Sources:
+- [RTL chart axes](https://marwanmaher0.github.io/vue-rtl-kit/guide/chart-axis)
+- [محاور الرسوم البيانية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/chart-axis)
+- [Chart axis API](https://marwanmaher0.github.io/vue-rtl-kit/api#chart-axis)
+- [مرجع محاور الرسوم البيانية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#chart-axis)
+
 ## RTL pagination: paginationRange, pageLabel, usePagination, and PaginationNav
 
 `paginationRange({ page, pageCount, siblings?, boundaries? })` is Vue-free. It returns a logically ascending array of `{ type: 'page', page, key }` and `{ type: 'ellipsis', key }` items. Use the keys as supplied: page keys follow the page number, and ellipsis keys follow their logical side. Finite inputs are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. `pageCount`, `siblings`, and `boundaries` are clamped to zero or more, and non-finite inputs fall back to `page: 1`, `pageCount: 0`, `siblings: 1`, `boundaries: 1`. With zero pages, the normalized page is `0` and the returned range is empty. Otherwise `page` is clamped to `1..pageCount`. The range length is `min(pageCount, 2 * boundaries + 2 * siblings + 3)` with normalized options.

@@ -143,6 +143,22 @@ export interface RovingFocusController {
 
 Items default to `[data-roving]`, falling back to `[role="tab"], [role="menuitem"], [role="radio"]` when no `[data-roving]` items exist. `ArrowLeft` and `ArrowRight` route through `logicalArrow` using the container's live computed direction (re-read on every key press unless `direction` is pinned). `ArrowUp` and `ArrowDown` move when `orientation` is `'vertical'` or `'both'`, `Home` and `End` jump to the first/last eligible item, and `Tab`, `Ctrl`/`Alt`/`Meta` combos, IME composition keys, and inputs nested inside items are ignored. A bubbling `roving-change` `CustomEvent<RovingChangeDetail>` is dispatched whenever the active item changes.
 
+## Chart axes {#chart-axis}
+
+Import from `vue-rtl-kit`. Only `useChartAxis` needs Vue. See [RTL chart axes](/guide/chart-axis) for an inline SVG example.
+
+| Export | Contract |
+| --- | --- |
+| `niceTicks(min, max, options?)` | Returns `NiceTicksResult` with ascending `ticks`, positive `step` and outer `min` and `max`. `NiceTicksOptions`: `count` (target, default `5`), `includeZero` (default `false`), `step` (positive override). Non-finite inputs throw `TypeError`; non-positive count or step and grids over 100,000 ticks throw `RangeError`. |
+| `formatTick(value, options?)` | Isolated numeric run with an optional magnitude and suffix. `FormatTickOptions`: `locale` (`'ar'`), `numberingSystem`, `compact` (`true`), `unit`, `currency`. Percent takes percentage points. |
+| `formatTicks(ticks, options?)` | Returns a `string[]` with one digit system and shared decimal precision. |
+| `mirrorScale([a, b], { dir })` | Returns a fresh pixel pair, `[b, a]` in RTL. |
+| `mirrorBand(index, count, dir)` | Reflects a zero-based category index. `mirrorBand(x, bandwidth, width, dir)` reflects a box's left edge instead. |
+| `mirrorAnchor(anchor, dir)` | Swaps `start` and `end` in RTL, preserving `middle`. Like `mirrorBand`, accepts a direction string or `MirrorOptions` (`{ dir }`). |
+| `legendOrder(items, dir)` | Returns a copy in left-to-right drawing order, reversed in RTL. |
+| `axisSide(side, dir)` | Maps `start` and `end` to `left` and `right` in LTR, `right` and `left` in RTL. |
+| `useChartAxis({ domain, width, dir?, locale? })` | `UseChartAxisOptions` accepts values, refs or getters (`domain` is a pair). `UseChartAxisReturn` contains computed `ticks` and `labels`, plus `scale(value)` and `invert(pixel)` over the outer ticks. SSR-safe. |
+
 ## Pagination {#pagination}
 
 Import `paginationRange`, `pageLabel`, `usePagination`, and `PaginationNav` from `vue-rtl-kit`. All work during SSR. See the [pagination guide](/guide/pagination) for component and custom-markup examples.

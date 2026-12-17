@@ -143,6 +143,22 @@ export interface RovingFocusController {
 
 تُختار العناصر افتراضيًا عبر `[data-roving]`، وإذا لم توجد فعبر `[role="tab"], [role="menuitem"], [role="radio"]`. يمرّ مفتاحا `ArrowLeft` و`ArrowRight` عبر `logicalArrow` وفق اتجاه الحاوي المحسوب لحظة الضغط ما لم يُحدَّد `direction` صراحةً. ويتحرك `ArrowUp` و`ArrowDown` حين تكون `orientation` هي `'vertical'` أو `'both'`، بينما يقفز `Home` و`End` إلى أول وآخر عنصر متاح، وتُتجاهل مفاتيح `Tab` واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME وحقول الإدخال داخل العناصر. ويُطلق الحدث الصاعد `roving-change` من نوع `CustomEvent<RovingChangeDetail>` كلما تغيّر العنصر النشط.
 
+## محاور الرسوم البيانية {#chart-axis}
+
+استورد الدوال من `vue-rtl-kit`. وحدها `useChartAxis` تحتاج إلى Vue. راجع [محاور الرسوم البيانية](/ar/guide/chart-axis) لمثال باستخدام SVG.
+
+| التصدير | السلوك |
+| --- | --- |
+| `niceTicks(min, max, options?)` | تعيد `NiceTicksResult` وفيها تدريجات `ticks` تصاعدية وخطوة موجبة `step` وحدّان `min` و`max`. تقبل `NiceTicksOptions` عددًا تقريبيًا `count` (افتراضيًا `5`) و`includeZero` (افتراضيًا `false`) وخطوة موجبة ثابتة `step`. ترفض القيم غير المنتهية بخطأ `TypeError`، والعدد أو الخطوة غير الموجبين أو تجاوز ١٠٠٬٠٠٠ تدريجة بخطأ `RangeError`. |
+| `formatTick(value, options?)` | تعزل العدد وتُلحق به مرتبة العدد والوحدة عند الحاجة. خيارات `FormatTickOptions`: اللغة `locale` (`'ar'`) ونظام الأرقام `numberingSystem` والاختصار `compact` (`true`) والوحدة `unit` والعملة `currency`. تُعطى النسبة بالنقاط المئوية. |
+| `formatTicks(ticks, options?)` | تعيد مصفوفة `string[]` بنظام أرقام واحد وعدد موحّد من المنازل العشرية. |
+| `mirrorScale([a, b], { dir })` | تعيد زوج إحداثيات جديدًا، وهو `[b, a]` في RTL. |
+| `mirrorBand(index, count, dir)` | تعكس فهرس الفئة الذي يبدأ من الصفر. أما `mirrorBand(x, bandwidth, width, dir)` فتعكس موضع الحافة اليسرى للمستطيل. |
+| `mirrorAnchor(anchor, dir)` | تبدّل `start` و`end` في RTL وتُبقي `middle`. تقبل مثل `mirrorBand` نص الاتجاه أو كائن `MirrorOptions` بالشكل `{ dir }`. |
+| `legendOrder(items, dir)` | تعيد نسخة بترتيب الرسم من اليسار إلى اليمين، معكوسة في RTL. |
+| `axisSide(side, dir)` | تحوّل `start` و`end` إلى `left` و`right` في LTR وإلى `right` و`left` في RTL. |
+| `useChartAxis({ domain, width, dir?, locale? })` | تقبل `UseChartAxisOptions` قيمًا أو مراجع أو دوال قراءة، و`domain` زوج من الأعداد. تضمّ `UseChartAxisReturn` مرجعين محسوبين `ticks` و`labels` ودالتَي `scale(value)` و`invert(pixel)` بين طرفي التدريج. تعمل عند العرض على الخادم. |
+
 ## التنقّل بين الصفحات {#pagination}
 
 استورد `paginationRange` و`pageLabel` و`usePagination` و`PaginationNav` من `vue-rtl-kit`. كلها تعمل عند العرض على الخادم. راجع [دليل التنقّل بين الصفحات](/ar/guide/pagination) لأمثلة على المكوّن والوسوم المخصّصة.
