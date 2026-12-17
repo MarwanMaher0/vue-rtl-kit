@@ -15,6 +15,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"SmsCounter"', // Match the component name, not the useSmsCounter export.
   '"ShortcutHint"',
   '"PaginationNav"',
+  '"HighlightText"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -42,6 +43,8 @@ const CASES = [
   { spec: 'findSearchMatches', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'localizePunctuation', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useArabicPunctuation', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'buildSnippet', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useSnippet', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'fixArabicText', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useArabicTextFix', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'diffText', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },

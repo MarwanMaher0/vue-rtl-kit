@@ -54,6 +54,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `usePluralize` | `(forms: MaybeRefOrGetter<PluralForms \| null \| undefined>) => UsePluralizeReturn` | A bound [`formatCount`](#plural-counts) and `pickForm` plus a computed `form` helper and the bound `numberingSystem`, following the nearest provider locale and the `createRtl()` numbering system; SSR-safe. |
 | `useInitials(name, options?)` | `UseInitialsReturn` (`initials`, `dir`, `color` computed refs) | Read-only [initials](#initials) following a name field and its options: `initials` is the `getInitials()` result, `dir` is its direction, and `color` is `initialsColor()` for the same normalised name; SSR-safe. |
 | `useTextDiff` | `(before: MaybeRefOrGetter<string>, after: MaybeRefOrGetter<string>, options?: MaybeRefOrGetter<TextDiffOptions \| undefined>) => UseTextDiffReturn` | Read-only computed `segments` and `stats` for a readable [text diff](#text-diff) following both texts and the options; SSR-safe. |
+| `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | Read-only computed [search result snippet](#snippet) following a text, a query and the options: `segments`, `truncatedStart`, `truncatedEnd`, `matchCount` and `dir`; SSR-safe. |
 
 See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLogicalStyles](/guide/use-logical-styles) (including [Inline scrolling](/guide/use-logical-styles#inline-scrolling)), and [useFormat](/guide/use-format) for examples.
 
@@ -65,6 +66,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `RtlProvider` | `const RtlProvider: DefineComponent` | Component that provides a nested direction scope. |
 | `SmsCounter` | `<SmsCounter :text="message" />` | Locally imported Vue [SMS segment counter](#sms-counter) with a scoped slot and a separate polite status. |
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
+| `HighlightText` | `<HighlightText :text="body" :query="query" />` | Locally imported Vue [search result snippet](#snippet) rendering matches as `<mark>` elements and the rest as text nodes, with the `dir` of the text on its root. No `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
@@ -603,6 +605,70 @@ tagSegments('مرحبا #vue')
 // [{ type: 'text', text: 'مرحبا ' },
 //  { type: 'tag', text: '\u2068#vue\u2069', kind: 'hashtag', key: 'vue', dir: 'ltr' }]
 ```
+
+## Search result snippets {#snippet}
+
+Pure, Vue-free helpers that cut a short excerpt around the matches of a search query and mark the hits, plus an SSR-safe composable and a component. Matches come from [`findSearchMatches`](#search-helpers), so harakat, tatweel, alef and hamza forms, `ى`/`ي`, `ة`/`ه`, digit shapes and letter case are ignored. The module imports only the search and [bidi helpers](#bidirectional-text) and uses no `Intl`, so the server and the browser cut at the same offsets. See [Search result snippets](/guide/snippet) for the guide.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `buildSnippet` | `(text: string \| null \| undefined, query: string \| readonly string[] \| null \| undefined, options?: SnippetOptions) => SnippetResult` | Excerpt around the first `maxMatches` matches as `{ text, match }` segments, with `truncatedStart`, `truncatedEnd`, `matchCount` (every match in the text) and `dir` (`detectDirection` of the whole text). Bidi controls in `text` are removed first. With no match, an empty query or a query longer than the text, it returns the leading excerpt. Never throws. |
+| `segmentsToHtml` | `(segments: readonly SnippetSegment[] \| null \| undefined, options?: SegmentsToHtmlOptions) => string` | HTML string with matches in `<mark>` (or `tag`, with an optional `className`). Escapes `&`, `<`, `>`, `"` and `'` in every segment and in the class; a `tag` that is not a plain element name, or whose content is not escaped text (`script`, `style`, ...), falls back to `mark`. |
+| `useSnippet` | `(text: MaybeRefOrGetter<string \| null \| undefined>, query: MaybeRefOrGetter<string \| readonly string[] \| null \| undefined>, options?: MaybeRefOrGetter<SnippetOptions \| undefined>) => ComputedRef<SnippetResult>` | Read-only computed snippet following the text, the query and the options; SSR-safe. |
+| `HighlightText` | `<HighlightText :text="body" :query="query" />` | Locally imported component rendering plain segments as text nodes and matches as `<mark>` inside a root element with the `dir` of the text. No `v-html`. Props: `text`, `query` (string or array), `as` (default `'span'`), `radius`, `maxMatches`, `ellipsis`, `wordBoundary`, `search` and `markClass`. |
+
+```ts
+import { buildSnippet, segmentsToHtml } from 'vue-rtl-kit'
+
+const snippet = buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })
+snippet.segments.map(segment => segment.text) // ['ذهب ', 'مُحَمَّدٌ', ' إلى المدرسة', '\u200F…\u200F']
+snippet.truncatedEnd // true
+snippet.matchCount // 1
+snippet.dir // 'rtl'
+segmentsToHtml(snippet.segments) // 'ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة\u200F…\u200F'
+buildSnippet('زارت فاطمة المكتبة', ['فاطمه', 'مكتبه']).matchCount // 2
+segmentsToHtml(buildSnippet('<b>سعر</b> & "خصم"', 'خصم').segments) // '&lt;b&gt;سعر&lt;/b&gt; &amp; &quot;<mark>خصم</mark>&quot;'
+```
+
+```ts
+interface SnippetOptions {
+  radius?: number // 60
+  maxMatches?: number // 3
+  ellipsis?: string // '…'
+  wordBoundary?: boolean // true
+  search?: SearchOptions
+}
+
+interface SnippetSegment {
+  text: string
+  match: boolean
+}
+
+interface SnippetResult {
+  segments: SnippetSegment[]
+  truncatedStart: boolean
+  truncatedEnd: boolean
+  matchCount: number
+  dir: 'ltr' | 'rtl'
+}
+
+interface SegmentsToHtmlOptions {
+  tag?: string // 'mark'
+  className?: string
+}
+```
+
+### Snippet behavior
+
+| Case | Result |
+| --- | --- |
+| Radius | Characters of context on each side of a match, counted in clusters: a letter with its combining marks, tatweel, ZWNJ or ZWJ; an emoji with its modifiers and a whole ZWJ sequence; a flag; CRLF. `0` keeps the matched word alone, `Infinity` the whole text. |
+| Word boundaries | With `wordBoundary` each cut moves outwards to the nearest whitespace. A word that continues for more than 32 characters past the window is cut between two clusters instead. Whitespace at the edges of a window is dropped. |
+| Highlights | Widened to whole clusters, so `<mark>` never splits a letter from its marks, tatweel or joiner, or an emoji sequence. Overlapping matches of several queries become one highlight; matches that only touch stay separate. |
+| Several matches | The first `maxMatches` matches in text order each get a window. Windows that meet are merged, so matches closer than the radius share one window and no text repeats; the others are joined by one ellipsis with a space on each side. The excerpt stops before the first match that is not shown. |
+| Ellipsis | Written only where text was left out: at a cut start, a cut end and between windows. Each is its own segment between two direction marks, RLM (`U+200F`) when `dir` is `'rtl'` and LRM (`U+200E`) otherwise, so it stays on the side of the cut and never joins the runs around it. `ellipsis: ''` writes none. |
+| No match | The start of the text, `2 × radius` characters long, with `matchCount: 0`. Empty or non-string `text` gives no segments and `dir: 'ltr'`. |
+| Invalid options | A negative or non-number `radius` falls back to `60`, a `maxMatches` below `1` to `3`, a non-string `ellipsis` to `'…'`; fractions are floored. |
 
 ## Locale-aware sorting {#locale-aware-sorting}
 

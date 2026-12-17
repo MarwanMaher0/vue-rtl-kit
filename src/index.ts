@@ -329,6 +329,10 @@ export type {
   StemLevel,
   TokenizeArabicOptions,
 } from './keywords'
+export { buildSnippet, segmentsToHtml } from './snippet'
+export type { SegmentsToHtmlOptions, SnippetOptions, SnippetResult, SnippetSegment } from './snippet'
+export { useSnippet } from './composables/useSnippet'
+export { HighlightText } from './components/HighlightText'
 
 export { findTextIssues, fixArabicText } from './textfix'
 export type { TextFixOptions, TextIssue, TextIssueCode } from './textfix'

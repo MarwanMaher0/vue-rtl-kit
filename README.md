@@ -134,6 +134,8 @@ result against the size and dependency limits below:
 | `{ findSearchMatches }` | 0.82 kB / ≤ 2.00 kB | `vue` |
 | `{ localizePunctuation }` | 1.35 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicPunctuation }` | 1.44 kB / < 3.00 kB | components, directives, collation |
+| `{ buildSnippet }` | 2.04 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useSnippet }` | 2.09 kB / < 3.00 kB | components, directives, collation |
 | `{ fixArabicText }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -394,6 +396,7 @@ excluded from `ModuleOptions`.
 | `useReadingTime(source, options?)` | `UseReadingTimeReturn` (`result`, `words`, `minutes`, `seconds`, `text` computed refs) | Script-aware [reading-time estimate](#reading-time) for plain text or HTML (`{ html: true }`) across Arabic, Persian, Urdu, Hebrew, and Latin. Inherits the nearest `<RtlProvider>` / `createRtl()` locale and numbering system when `options.locale` is omitted; holds only computed refs, so it is SSR-safe. |
 | `useKeywords(source, options?)` | `UseKeywordsReturn` (`tokens`, `keywords` computed refs) | Reactive [Arabic tokens and ranked keywords](#keywords) for tagging, indexing and summarizing content. Both arguments accept a value, ref or getter; holds only computed refs, so it is SSR-safe. |
 | `useTextDiff(before, after, options?)` | `UseTextDiffReturn` (`segments`, `stats` computed refs) | Readable [text diff](#text-diffs) of two texts with word or grapheme granularity and optional tashkeel, tatweel, alef, and digit folding. Both texts and the options accept a value, ref, or getter; holds only computed refs, so it is SSR-safe. |
+| `useSnippet(text, query, options?)` | `ComputedRef<SnippetResult>` (`segments`, `truncatedStart`, `truncatedEnd`, `matchCount`, `dir`) | [Search result snippet](#search-result-snippets) for a text and a query: a short excerpt around the matches, split into plain and matched segments. The text, the query (a string or an array) and the options accept a value, ref, or getter; holds only a computed ref, so it is SSR-safe. |
 
 ### Components
 
@@ -402,6 +405,7 @@ excluded from `ModuleOptions`.
 | `<BidiText>` | `text`, `as` (`'span'`), `dir` (`'rtl' \| 'ltr' \| 'auto'`), `strategy` (`'element' \| 'chars'`), `enabled` (`true`) | Isolates mixed-direction runs after stripping embedded bidi control characters. `strategy="element"` emits `<bdi>`; `strategy="chars"` emits `U+2066`/`U+2067` … `U+2069`. `:enabled="false"` renders raw text untouched, for A/B-ing the fix. |
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
+| `<HighlightText>` | `text`, `query` (string or array), `as` (`'span'`), `radius` (`60`), `maxMatches` (`3`), `ellipsis` (`'…'`), `wordBoundary` (`true`), `search`, `markClass` | Renders a [search result snippet](#search-result-snippets): matches as `<mark>` elements and the rest as text nodes, never `v-html`, inside a root element that carries the `dir` of the text. Import locally. |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
@@ -1274,6 +1278,53 @@ tagSegments('مرحبا #vue')
 | `ignore` | `[]` | `{ start, end }` ranges, such as the spans of URLs, whose tags are skipped. |
 
 A hashtag is `#` followed by letters from any script, combining marks, digits (`0`–`9`, `٠`–`٩`, `۰`–`۹`), underscores and ZWNJ. It starts with a letter, digit or underscore, is not all digits, does not follow a letter, digit, underscore, slash, `#` or `@`, and ends before whitespace, emoji, ASCII punctuation and the Arabic comma `،`, semicolon `؛`, question mark `؟` and full stop `۔`. A mention is the same after `@`, and may also contain dots and hyphens, only between two tag characters. `normalizeTag` drops the sign and every ZWNJ and applies `foldSearchText`, so `#Vue`, `#vue` and `@VUE` are counted as one key, as are `#فاطمة` and `#فاطمه`. `tagSegments` returns `{ type: 'text', text }` and `{ type: 'tag', text, kind, key, dir }` segments, each tag wrapped in `FSI` ... `PDI` so its sign stays at its start in an LTR or RTL paragraph (`isolate: false` opts out); render it as text, never with `v-html`. `useTags(text, options?)` returns `tags`, `segments` and `keys` computed refs for a composer, and accepts values, refs or getters. See the [hashtags and mentions guide](./site/guide/tags.md) ([العربية](./site/ar/guide/tags.md)).
+
+### Search result snippets
+
+A result list shows a short excerpt around each hit with the match highlighted. Cutting it with
+`text.slice(index - 60, index + 60)` counts UTF-16 code units: it separates a letter from its
+harakat, splits an emoji, stops in the middle of a word, and the `…` it adds is a neutral character
+that the bidi algorithm can draw on the wrong side. `buildSnippet` and `segmentsToHtml` (pure, zero
+Vue imports, built on `findSearchMatches` and the bidi helpers), the SSR-safe `useSnippet` and the
+`<HighlightText>` component do it by whole letters and whole words:
+
+```ts
+import { buildSnippet, segmentsToHtml } from 'vue-rtl-kit'
+
+const snippet = buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })
+snippet.segments.map(segment => segment.text) // ['ذهب ', 'مُحَمَّدٌ', ' إلى المدرسة', '\u200F…\u200F']
+snippet.truncatedEnd // true
+snippet.matchCount // 1
+snippet.dir // 'rtl'
+segmentsToHtml(snippet.segments) // 'ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة\u200F…\u200F'
+buildSnippet('زارت فاطمة المكتبة', ['فاطمه', 'مكتبه']).matchCount // 2
+segmentsToHtml(buildSnippet('<b>سعر</b> & "خصم"', 'خصم').segments) // '&lt;b&gt;سعر&lt;/b&gt; &amp; &quot;<mark>خصم</mark>&quot;'
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `radius` | `60` | Characters of context on each side of a match. A letter with its harakat, tatweel or joiner, an emoji sequence and a flag each count as one. `0` keeps the matched word alone; `Infinity` keeps the whole text. |
+| `maxMatches` | `3` | Most matches to highlight, from the start of the text. `matchCount` still reports every match. |
+| `ellipsis` | `'…'` | Marker for left-out text; `''` writes none. |
+| `wordBoundary` | `true` | Widen each cut to the nearest whitespace so no word is shown in part. |
+| `search` | `{}` | The `taMarbuta`, `alefMaqsura` and `digits` switches of the [search helpers](#search-helpers). |
+
+`buildSnippet(text, query, options?)` finds matches with the search helpers' folding (harakat,
+tatweel, alef and hamza forms, `ى`/`ي`, `ة`/`ه`, digit shapes, letter case), for one query or an
+array of queries, and returns `{ segments, truncatedStart, truncatedEnd, matchCount, dir }`. Joining
+the `text` of every `{ text, match }` segment gives the excerpt. Windows that meet are merged, so
+matches closer than the radius share one window; the others are joined by one ellipsis. No cut and
+no highlight ever splits a letter from its combining marks, tatweel, ZWNJ or ZWJ, an emoji ZWJ
+sequence or a flag, and the clusters come from one regular expression rather than `Intl.Segmenter`,
+so the server and the browser cut at the same offsets. An ellipsis is written only where text was
+left out, and each one sits between two direction marks (RLM when `dir` is `'rtl'`, LRM otherwise),
+so it stays on the side of the cut in RTL and LTR containers. `dir` is `detectDirection` of the whole
+text. Bidi controls such as `U+202E` are removed from the input, and with no match, an empty query or
+a query longer than the text the result is the start of the text. `segmentsToHtml(segments, { tag =
+'mark', className? })` escapes `&`, `<`, `>` and both quotes and returns HTML that is safe for
+`v-html`; `<HighlightText :text="body" :query="query" />` renders text nodes and `<mark>` elements
+without any HTML string. See the [search result snippets guide](./site/guide/snippet.md)
+([العربية](./site/ar/guide/snippet.md)).
 
 ### Locale-aware comparison and sorting
 

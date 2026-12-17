@@ -120,6 +120,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Text diffs: review edits to Arabic text', 'Compare Arabic revisions word by word with diffText and diffStats: ignore tashkeel, tatweel, alef variants and local digits, keep graphemes and ZWJ emoji intact, and render isolated ins and del in logical RTL order with TextDiff and useTextDiff.'],
     ar: ['فروق النص: مراجعة التعديلات على النص العربي', 'قارن المراجعات العربية كلمة بكلمة عبر diffText وdiffStats: تجاهل التشكيل والتطويل وأشكال الألف والأرقام المحلية، وأبقِ العناقيد ومتتاليات ZWJ سليمة، واعرض ins وdel معزولة بالترتيب المنطقي في RTL عبر TextDiff وuseTextDiff.'],
   },
+  'guide/snippet': {
+    en: ['Search result snippets with highlighted Arabic matches', 'Cut a short excerpt around search matches with buildSnippet, useSnippet and HighlightText: folded Arabic matching, cuts that never split a letter from its harakat, word boundaries, and ellipses that stay on the correct side in RTL.'],
+    ar: ['مقتطفات نتائج البحث مع إبراز المطابقات العربية', 'اقصص مقتطفًا قصيرًا حول مطابقات البحث عبر buildSnippet وuseSnippet وHighlightText: مطابقة عربية موحَّدة، وقصّ لا يفصل الحرف عن حركاته، وحدود كلمات، وعلامات حذف تبقى في الجهة الصحيحة في RTL.'],
+  },
   'guide/kashida': {
     en: ['Kashida justification for Arabic headings', 'Fit a single-line Arabic heading to its width with useKashidaJustify. Learn where tatweel can extend a join without breaking lam-alef or separating a diacritic.'],
     ar: ['ضبط عرض العناوين العربية بالكشيدة', 'اضبط عرض عنوان عربي من سطر واحد باستخدام useKashidaJustify، وتعرّف على مواضع التطويل التي تحافظ على اتصال الحروف واللام ألف والتشكيل.'],

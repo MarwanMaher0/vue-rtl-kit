@@ -318,6 +318,53 @@ Sources:
 - [الوسوم والإشارات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tags)
 - [Hashtags and mentions API](https://marwanmaher0.github.io/vue-rtl-kit/api#tags)
 
+## Search result snippets: buildSnippet, segmentsToHtml, useSnippet, and HighlightText
+
+A result list shows a short excerpt of each hit with the search words highlighted. `text.slice(index - 60, index + 60)` counts UTF-16 code units, so it cuts a letter from its harakat, splits an emoji or a flag and stops inside a word; `indexOf` does not find `محمد` in `مُحَمَّدٌ`; and the `…` added to a cut end is a neutral character that the bidi algorithm can move to the other side of the line. `buildSnippet` and `segmentsToHtml` in `src/snippet.ts` are pure (no Vue, no DOM, no Intl; they import only `findSearchMatches` and the bidi helpers), `useSnippet` is the SSR-safe composable, and `HighlightText` is the component.
+
+- `buildSnippet(text, query, { radius = 60, maxMatches = 3, ellipsis = '…', wordBoundary = true, search? }?)` returns `{ segments, truncatedStart, truncatedEnd, matchCount, dir }`. `segments` is the excerpt in reading order as `{ text, match }` pieces (context, matches and ellipses); joining every `text` gives the excerpt. `query` is a string or an array of strings. Matches come from `findSearchMatches` with the `search` switches, so harakat, tatweel, alef and hamza forms, `ى`/`ي`, `ة`/`ه`, digit shapes and letter case are ignored and the highlighted segment keeps the spelling of the text. Bidi control characters in `text` (U+202E and the others) are removed first. Never throws; empty or non-string `text` gives no segments and `dir: 'ltr'`.
+- Windows: each of the first `maxMatches` matches in text order gets `radius` characters of context on both sides. The radius is counted in clusters: a letter with its combining marks, tatweel, ZWNJ or ZWJ; an emoji with its modifiers and a whole ZWJ sequence; a flag; CRLF. No cut and no highlight ever ends inside a cluster. With `wordBoundary` each cut moves outwards to the nearest whitespace; a word that continues for more than 32 characters past the window is cut between two clusters instead. Whitespace at the edges of a window is dropped. Windows that meet are merged, so matches closer than the radius share one window and no text repeats; windows that stay apart are joined by one ellipsis with a space on each side. `radius: 0` keeps the matched word alone and `Infinity` the whole text. The clusters come from one regular expression, so the server and the browser cut at the same offsets.
+- Matches: overlapping matches of several queries become one highlight and count once; matches that only touch stay separate. `matchCount` is every match in the text and can exceed the highlighted segments. The excerpt stops before the first match that is not shown, so it never shows a hit without a highlight.
+- No match: with no match, an empty or marks-only query, or a query longer than the text, the result is the start of the text, `2 × radius` characters long, with `matchCount: 0`.
+- Ellipsis and direction: an ellipsis is written only where text was left out (`truncatedStart`, `truncatedEnd`, and between windows). `dir` is `detectDirection` of the whole text, so every excerpt of one text reads the same way. Each ellipsis is its own segment between two direction marks, RLM (U+200F) when `dir` is `'rtl'` and LRM (U+200E) otherwise: it stays after the last word of an Arabic excerpt inside a left-to-right container (a bare `…` is drawn beside the first word), and it does not join two Latin windows into one left-to-right run. Set `dir` on the element that shows the excerpt. `ellipsis: ''` writes none.
+- `segmentsToHtml(segments, { tag = 'mark', className? }?)` returns an HTML string with matches in `<mark>`. It escapes `&`, `<`, `>`, `"` and `'` in every segment and in the class, so the result is safe for `v-html` and `innerHTML`. A `tag` that is not a plain element name, or whose content is not escaped text (`script`, `style`, `iframe`, `textarea`, `template`, `svg`), falls back to `mark`.
+- `useSnippet(text, query, options?)` accepts a value, ref or getter for each argument and returns one read-only `ComputedRef<SnippetResult>`. It holds only a computed ref and is SSR-safe.
+- `HighlightText` (import locally) takes `text`, `query` (string or array), `as` (default `'span'`), `radius`, `maxMatches`, `ellipsis`, `wordBoundary`, `search` and `markClass`. It renders plain segments as text nodes and matches as `<mark>` elements inside a root element that carries the `dir` of the text, never uses `v-html`, and renders the same markup on the server and the client. `:radius="Infinity"` highlights inside the whole text.
+
+```ts
+import { buildSnippet, segmentsToHtml } from 'vue-rtl-kit'
+
+const snippet = buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })
+snippet.segments.map(segment => segment.text) // ['ذهب ', 'مُحَمَّدٌ', ' إلى المدرسة', '\u200F…\u200F']
+snippet.truncatedEnd // true
+snippet.matchCount // 1
+snippet.dir // 'rtl'
+segmentsToHtml(snippet.segments) // 'ذهب <mark>مُحَمَّدٌ</mark> إلى المدرسة\u200F…\u200F'
+buildSnippet('زارت فاطمة المكتبة', ['فاطمه', 'مكتبه']).matchCount // 2
+segmentsToHtml(buildSnippet('<b>سعر</b> & "خصم"', 'خصم').segments) // '&lt;b&gt;سعر&lt;/b&gt; &amp; &quot;<mark>خصم</mark>&quot;'
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { HighlightText } from 'vue-rtl-kit'
+
+defineProps<{ body: string }>()
+const query = ref('محمد')
+</script>
+
+<template>
+  <HighlightText as="p" :text="body" :query="query" :radius="40" mark-class="hit" />
+</template>
+```
+
+Limits: exact matching after folding only (no stemming, fuzzy matching or ranking); `maxMatches` takes the first matches, not the best; word boundaries are whitespace, so text without spaces is cut between characters; Hangul jamo and Indic conjuncts are not kept as one cluster; the whole text is scanned on every call.
+
+Sources:
+- [Search result snippets](https://marwanmaher0.github.io/vue-rtl-kit/guide/snippet)
+- [مقتطفات نتائج البحث](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/snippet)
+- [Snippets API](https://marwanmaher0.github.io/vue-rtl-kit/api#snippet)
+
 ## Kashida justification for Arabic headings
 
 Import kashidaPoints, stretchWord, justifyLine, and useKashidaJustify from 'vue-rtl-kit'. The first three are pure, Vue-free string helpers. Kashida is a typographic extension of a join with tatweel (ـ, U+0640), not extra space between words.
@@ -2084,6 +2131,7 @@ Core types:
 - LogicalStyleOptions contains optional size, values, and shorthands flags.
 - ScrollInlineOptions contains optional behavior; ScrollInlineEdges contains atStart and atEnd; UseInlineScrollOptions contains optional tolerance; UseInlineScrollReturn exposes readonly offset, max, atStart, atEnd plus scrollTo, scrollBy, scrollToStart, and scrollToEnd.
 - SearchOptions contains optional taMarbuta, alefMaqsura, and digits booleans (all defaulting to true); SearchMatch contains start and end UTF-16 offsets in the original string.
+- SnippetOptions contains optional radius (default 60), maxMatches (default 3), ellipsis (default '…'), wordBoundary (default true), and search (SearchOptions); SnippetSegment contains text and match; SnippetResult contains segments, truncatedStart, truncatedEnd, matchCount, and dir ('ltr' | 'rtl'); SegmentsToHtmlOptions contains optional tag (default 'mark') and className; useSnippet returns ComputedRef<SnippetResult>.
 - TypeaheadOptions contains optional selector, label, timeout, skipDisabled, wrap, and onMatch; TypeaheadMatchDetail contains index, element, and query; TypeaheadController exposes destroy, refresh, and reset.
 - DigitsDirectiveValue is { to?: 'latn' | 'arab' | 'arabext'; decimal?: boolean } | undefined; import this type for a reactive directive binding.
 - TruncateOptions contains optional ellipsis (string, default U+2026), unit ('grapheme' | 'word', default 'grapheme'), locale (BCP 47 string for Intl.Segmenter; invalid tags fall back to the runtime default locale), and isolate (boolean, default false) for truncateText.
@@ -2126,6 +2174,8 @@ BidiText أداة مبسطة لعزل مقاطع النص العادي، ولي�
 لتنسيق المدد الزمنية استخدم `formatDuration`؛ فمثلًا تعيد `formatDuration({ hours: 2, minutes: 3 }, { locale: 'ar', numberingSystem: 'latn' })` النص `ساعتان و3 دقائق`، وتعيد `formatDuration(3_723_000, { locale: 'ar-EG', numberingSystem: 'arab', style: 'digital' })` النص `١:٠٢:٠٣`. تأتي صيغ المثنى والجمع وواو العطف والأرقام من بيانات CLDR عبر `Intl.DurationFormat`، وعند غيابه تُنسَّق كل وحدة عبر `Intl.NumberFormat` ثم تُربط عبر `Intl.ListFormat`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
 لتطبيع أرقام الهاتف العربية والتحقق منها وتنسيقها، استخدم الدوال النقية `normalizePhone` و`validatePhone` و`formatPhone` للمناطق الثماني (`SA` و`AE` و`KW` و`QA` و`BH` و`OM` و`EG` و`JO`). تحوّل `normalizePhone` الأرقام العربية الهندية والفارسية وتزيل محارف الاتجاه والمسافات والشرطات والنقاط والأقواس وتقبل `+` و`00` وصفر الاتصال المحلي وترفض الحروف لتعيد صيغة E.164 أو `''`، وتتحقق `validatePhone` من الأطوال والبادئات وفق خطط الهيئات التنظيمية مع خيارات `regions` و`mobileOnly`، وتجمّع `formatPhone` الأرقام وتغلفها بـ `LRI ... PDI` افتراضيًا فتبقى علامة `+` على اليسار داخل النص العربي.
 لتنسيق أحجام الملفات استخدم `formatFileSize`؛ فمثلًا تعيد `formatFileSize(1_500_000, { locale: 'ar-EG', numberingSystem: 'arab' })` النص `١٫٥ ميغابايت`، وتعيد `formatFileSize(1_572_864, { locale: 'ar-EG', numberingSystem: 'arab', standard: 'iec' })` النص `١٫٥ \u2066MiB\u2069` مع بقاء الرمز اللاتيني من اليسار إلى اليمين داخل العزل. تحجم الدالة عدد البايتات إلى أكبر وحدة تبلغ قيمتها 1 على الأقل، وتأتي أسماء الوحدات وصيغ جمعها وأرقامها من CLDR عبر `Intl.NumberFormat`. ويحتفظ `bigint` بقيمته الدقيقة فوق `Number.MAX_SAFE_INTEGER`. المدخلات غير الصالحة ترمي `TypeError` في التطوير وتعيد سلسلة فارغة في الإنتاج.
+
+لعرض مقتطف من نتيجة البحث مع إبراز المطابقات استخدم `buildSnippet` و`segmentsToHtml` والدالة التركيبية `useSnippet` والمكوّن `HighlightText`؛ فمثلًا تعيد `buildSnippet('ذهب مُحَمَّدٌ إلى المدرسة صباحًا', 'محمد', { radius: 6 })` القطع `ذهب ` ثم `مُحَمَّدٌ` (مطابقة) ثم ` إلى المدرسة` ثم علامة الحذف، مع `truncatedEnd: true` و`matchCount: 1` و`dir: 'rtl'`. تتبع المطابقة قواعد دوال البحث (الحركات والتطويل وأشكال الألف والياء والألف المقصورة والتاء المربوطة)، ويُعدّ نصف القطر ويقع القطع بعناقيد كاملة فلا يُفصل الحرف عن حركاته أو تطويله أو رابطه ولا يُشطر إيموجي أو علَم، وتتسع النافذة إلى حدود الكلمات، وتُدمج النوافذ التي تلتقي. لا تُكتب علامة الحذف إلا في جهة القطع، وتقع بين علامتي اتجاه (RLM في النص العربي وLRM في غيره) فتبقى في جهتها الصحيحة. وتُحذف محارف التحكم بالاتجاه مثل `U+202E` من المدخل، وعند غياب المطابقة تعود بداية النص. وتهرّب `segmentsToHtml` المحارف `&` و`<` و`>` وعلامات التنصيص، ويعرض `HighlightText` عُقدًا نصية وعناصر `<mark>` دون `v-html`. راجع [مقتطفات نتائج البحث](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/snippet).
 
 لأسماء الملفات المرفوعة والمنزّلة استخدم `sanitizeFilename` و`inspectFilename` و`displayFilename` والدالة التركيبية `useFileName`؛ فمثلًا تعيد `sanitizeFilename('invoice_\u202Efdp.exe')` النص `invoice_fdp.exe`، وتعيد `sanitizeFilename('CON.txt')` النص `_CON.txt`، وتحتفظ بالحروف العربية والتشكيل وتقصّ ببايتات UTF-8 دون فصل الحرف عن تشكيله مع الإبقاء على الامتداد. وتكون `inspectFilename(name).spoofRisk` صحيحة إذا احتوى الاسم على محرف تحكم بالاتجاه أو خلط أنظمة كتابة قد تغيّر الامتداد الظاهر، وتضع `displayFilename` الأساس داخل FSI ... PDI والاسم كله داخل LRI ... PDI فيظهر الامتداد الحقيقي في آخره. راجع [أسماء ملفات آمنة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/filenames).
 
