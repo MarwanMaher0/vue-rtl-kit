@@ -125,6 +125,8 @@ result against the size and dependency limits below:
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
 | `{ valueToRatio }` | 453 B / < 3072 B | `vue`, components, directives, collation |
 | `{ useRangeSlider }` | 2917 B / < 3072 B | components, directives, collation |
+| `{ moveItem }` | 0.18 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useReorderList }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -350,6 +352,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
@@ -539,6 +542,46 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### RTL keyboard reordering
+
+Use `useReorderList` to let users reorder items with native button handles. Render the preview `items`, using the same stable key for Vue and the handle bindings:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useReorderList } from 'vue-rtl-kit'
+
+const dir = 'rtl'
+const locale = 'ar'
+const model = ref([
+  { id: 'overview', label: 'نظرة عامة' },
+  { id: 'reports', label: 'Reports' },
+])
+const { items, itemProps, announcement } = useReorderList(model, {
+  getKey: item => item.id,
+  orientation: 'horizontal',
+  dir,
+  locale,
+})
+</script>
+
+<template>
+  <div :dir="dir" :lang="locale">
+    <p id="reorder-help">اضغط مفتاح المسافة أو Enter للالتقاط أو الإفلات، والسهمين للنقل، وEscape للإلغاء.</p>
+    <ol style="display: flex; gap: 2rem">
+      <li v-for="item in items" :key="item.id">
+        <button type="button" aria-describedby="reorder-help" v-bind="itemProps(item.id)">
+          <bdi>{{ item.label }}</bdi>
+        </button>
+      </li>
+    </ol>
+    <p aria-live="polite" aria-atomic="true" :lang="locale">{{ announcement }}</p>
+  </div>
+</template>
+```
+
+Arrows and Home/End move focus while idle and preview a move while grabbed. Space or Enter drops the item to commit; Escape cancels, and Tab cancels without trapping focus. In a horizontal list or grid, Left advances in RTL and Right advances in LTR. Match the composable's direction to the list's layout without reversing the array or using `row-reverse`. Keep the live region mounted so it can announce changes, including the original position on cancellation. Arabic uses Arabic-Indic digits by default; `ar-u-nu-latn` keeps the Arabic announcement but uses Western digits. Use `moveItem`, `reorderKey`, and `reorderAnnouncement` outside Vue. See the [keyboard reordering guide](./site/guide/reorder.md) ([العربية](./site/ar/guide/reorder.md)).
 
 ### Keyboard shortcuts
 
