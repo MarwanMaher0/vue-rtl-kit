@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 444.92 kB / ≤ 445.17 kB | 144.17 kB / ≤ 144.27 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 332.89 kB / ≤ 333.14 kB | 126.43 kB / ≤ 126.53 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 456.09 kB / ≤ 456.34 kB | 147.09 kB / ≤ 147.19 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 340.98 kB / ≤ 341.23 kB | 128.91 kB / ≤ 129.01 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, if `{ comboboxFilter }` (which must not import Vue) exceeds 4 kB gzip or `{ ComboBox }` exceeds 6.5 kB gzip (the component reuses `fuzzyMatch` and `formatCount`, so its floor is above 4 kB), or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, if `{ comboboxFilter }` (which must not import Vue) exceeds 4 kB gzip or `{ ComboBox }` exceeds 6.7 kB gzip (the component reuses `fuzzyMatch` and `formatCount`, so its floor is above 4 kB), or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ result against the size and dependency limits below:
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ comboboxFilter }` | 2.91 kB / < 4.00 kB | `vue`, components, directives, collation |
-| `{ ComboBox }` | 6.29 kB / ≤ 6.50 kB | collation |
+| `{ ComboBox }` | 6.67 kB / ≤ 6.70 kB | collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |

@@ -1659,7 +1659,7 @@ const city = ref<string | null>(null)
 </template>
 ```
 
-Tree-shaking: `{ comboboxFilter }` stays under 4 kB gzip (2.91 kB measured, no Vue); `{ ComboBox }` is budgeted at 6.5 kB gzip (6.29 kB measured) because it reuses `fuzzyMatch` (2.34 kB) and `formatCount` (1.16 kB) on top of the search folding.
+Tree-shaking: `{ comboboxFilter }` stays under 4 kB gzip (2.91 kB measured, no Vue); `{ ComboBox }` is budgeted at 6.7 kB gzip (6.67 kB measured) because it reuses `fuzzyMatch` (2.34 kB) and `formatCount` (1.16 kB) on top of the search folding.
 
 Sources:
 - [Arabic combobox (autocomplete)](https://marwanmaher0.github.io/vue-rtl-kit/guide/combobox)

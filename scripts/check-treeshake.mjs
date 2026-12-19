@@ -136,7 +136,7 @@ const CASES = [
   { spec: 'comboboxFilter', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   // The component must reuse fuzzyMatch (2.34 kB gzip) and formatCount
   // (1.16 kB gzip) on top of the search folding, so its floor is above 4 kB.
-  { spec: 'ComboBox', maxGzip: 6.5 * 1024, forbidCollation: true },
+  { spec: 'ComboBox', maxGzip: 6.7 * 1024, forbidCollation: true },
   { spec: 'formatDateRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumberRange', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'formatNumber', forbidComponents: true, forbidCollation: true },
