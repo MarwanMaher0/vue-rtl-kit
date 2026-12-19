@@ -347,4 +347,89 @@ describe('useCombobox', () => {
       }
     })
   })
+
+  describe('closing', () => {
+    async function openList() {
+      const onSelect = vi.fn()
+      const query = ref('')
+      const { combobox, wrapper } = mountCombobox({ items: names, query, onSelect })
+      const input = wrapper.get('input')
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      expect(combobox.open.value).toBe(true)
+      expect(combobox.active.value).toBe(0)
+      return { combobox, wrapper, input, onSelect }
+    }
+
+    it('closes on blur and clears the active option', async () => {
+      const { combobox, wrapper, input } = await openList()
+      try {
+        await input.trigger('blur')
+        expect(combobox.open.value).toBe(false)
+        expect(combobox.active.value).toBeNull()
+        expect(input.attributes('aria-expanded')).toBe('false')
+        expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('closes on Tab without trapping the focus move', async () => {
+      const { combobox, wrapper, input } = await openList()
+      try {
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+        input.element.dispatchEvent(tab)
+        expect(tab.defaultPrevented).toBe(false)
+        await nextTick()
+        expect(combobox.open.value).toBe(false)
+        expect(combobox.active.value).toBeNull()
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('closes on a press outside, but not inside the input or the listbox', async () => {
+      const { combobox, wrapper, input } = await openList()
+      try {
+        const press = (target: Element) => target.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+        press(input.element)
+        press(wrapper.get('[role="listbox"]').element)
+        press(wrapper.findAll('[role="option"]')[1]!.element)
+        expect(combobox.open.value).toBe(true)
+        press(document.body)
+        await nextTick()
+        expect(combobox.open.value).toBe(false)
+        expect(combobox.active.value).toBeNull()
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('still commits an option click: mousedown keeps focus and the list open', async () => {
+      const { combobox, wrapper, onSelect } = await openList()
+      try {
+        const option = wrapper.findAll('[role="option"]')[2]!
+        const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+        option.element.dispatchEvent(down)
+        expect(down.defaultPrevented).toBe(true)
+        expect(combobox.open.value).toBe(true)
+        await option.trigger('click')
+        expect(onSelect).toHaveBeenCalledWith('خالد', 2)
+        expect(combobox.open.value).toBe(false)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('stops listening for outside presses after unmount', async () => {
+      const { combobox, wrapper } = await openList()
+      wrapper.unmount()
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      expect(combobox.open.value).toBe(true)
+    })
+  })
 })

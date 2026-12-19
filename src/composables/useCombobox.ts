@@ -55,6 +55,7 @@ export interface ComboboxInputProps extends ComboboxInputAria {
   autocomplete: 'off'
   onInput: (event: Event) => void
   onCompositionend: (event: Event) => void
+  onBlur: () => void
   onKeydown: (event: KeyboardEvent) => void
 }
 
@@ -105,6 +106,10 @@ let detachedId = 0
  * 'nearest' })` after each DOM update, client-side only. When the filtered
  * list changes while an option is active, the highlight follows the same item
  * (by identity) to its new position and clears if the item is gone.
+ *
+ * Blur, Tab and a pointer press outside the input and the listbox close the
+ * popup; clicking an option does not, because its `mousedown` is prevented
+ * and keeps the focus in the input.
  *
  * `announcement` is {@link comboboxAnnounce} in the scope's locale while
  * the popup is open. All listeners are bound through the returned props,
@@ -192,8 +197,22 @@ export function useCombobox<T>({
   // Some browsers report the composing state only as keyCode 229 on keydown.
   const isComposingKey = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
 
+  function close(): void {
+    open.value = false
+    active.value = null
+  }
+
+  function onBlur(): void {
+    if (!disposed && open.value) close()
+  }
+
   function onKeydown(event: KeyboardEvent): void {
     if (disposed || event.defaultPrevented || isComposingKey(event) || event.ctrlKey || event.metaKey) return
+    // Tab leaves the field: close the popup and let the focus move on.
+    if (event.key === 'Tab') {
+      if (open.value) close()
+      return
+    }
     if (event.altKey && event.key !== 'ArrowDown') return
     const key = event.altKey ? 'Alt+ArrowDown' : event.key
     const result = comboboxKeyboard(key, {
@@ -222,6 +241,22 @@ export function useCombobox<T>({
     }, { flush: 'post' })
   }
 
+  // A press outside the input and the listbox closes the popup. Options keep
+  // the focus in the input (mousedown is prevented), so clicking one is inside.
+  if (isClient) {
+    const onPress = (event: Event): void => {
+      if (disposed || !open.value) return
+      const target = event.target as Node | null
+      const inside = [baseId, `${baseId}-listbox`].some(id => document.getElementById(id)?.contains(target))
+      if (!inside) close()
+    }
+    watch(open, (isOpen, _was, onCleanup) => {
+      if (!isOpen) return
+      document.addEventListener('pointerdown', onPress, true)
+      onCleanup(() => document.removeEventListener('pointerdown', onPress, true))
+    }, { flush: 'post' })
+  }
+
   const inputProps = computed<ComboboxInputProps>(() => ({
     ...aria.value.inputProps,
     id: baseId,
@@ -231,6 +266,7 @@ export function useCombobox<T>({
     autocomplete: 'off',
     onInput,
     onCompositionend,
+    onBlur,
     onKeydown,
   }))
 
