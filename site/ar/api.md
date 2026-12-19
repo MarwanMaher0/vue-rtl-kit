@@ -28,6 +28,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useMenu` | `(options: UseMenuOptions) => UseMenuReturn` | حالة [قائمة متداخلة](#menu): المسار المفتوح ومفاتيح تتبع الاتجاه وإدارة التركيز وخصائص ARIA وموضع القوائم الفرعية. آمنة مع SSR. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [إعادة ترتيب القوائم والشبكات بلوحة المفاتيح](#reorder) مع تركيز يتكيّف مع RTL ومعاينة قابلة للإلغاء وإعلانات موطّنة؛ آمنة مع SSR. |
 | `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | [عرض دوّار](#carousel) تفاعلي بحساب الخطوات ومفاتيح تنعكس في RTL وإزاحة موقّعة وتشغيل تلقائي يحترم تقليل الحركة وخصائص إتاحة لوسومك الخاصة؛ آمن مع SSR. |
+| `useMarquee` | `(options?: UseMarqueeOptions) => UseMarqueeReturn` | [شريط متحرّك](#marquee) تفاعلي يتبع الاتجاه مع قياس عبر `ResizeObserver` وإيقاف مؤقت عند التمرير والتركيز وإخفاء التبويب وإيقاف كامل عند تقليل الحركة؛ آمن مع SSR. |
 | `useStepper` | `(options: UseStepperOptions) => UseStepperReturn` | [أداة خطوات](#stepper) تفاعلية بحالات الخطوات وتنقّل متكيّف مع الاتجاه وخصائص جاهزة للربط للعناصر والقائمة وتقدّم؛ آمنة مع SSR. |
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | تربط مرجعًا عدديًا قابلًا للكتابة بأداة [تقييم بالنجوم](#rating) تراعي الاتجاه وتعرض معاينة عند تمرير المؤشر. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
@@ -86,6 +87,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
 | `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | مكوّن محيط يُستورد محليًا، [يعكس الأيقونة الاتجاهية](#rtl-icon) في RTL ويُبقي الأيقونات المحايدة كما رُسمت. |
 | `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | [عرض دوّار](#carousel) يُستورد محليًا ويتقدّم نحو نهاية السطر بتحويل واحد، بأزرار صحيحة الاتجاه ومنافذ للشرائح ومحتوى الأزرار. |
+| `MarqueeTrack` | `<MarqueeTrack :speed="60" flow="end" label="آخر الأخبار" />` | [شريط متحرّك](#marquee) يُستورد محليًا يتحرّك نحو نهاية السطر ويكرّر المنفذ الافتراضي دون فراغات ويسم النسخ المكرّرة بـ`aria-hidden` ويتوقّف عند تقليل الحركة. |
 | `StepperNav` | `<StepperNav v-model:current="current" :steps="steps" />` | [أداة خطوات](#stepper) مع روابط بين الخطوات وشريط تقدّم متكيّف مع الاتجاه. استوردها محليًا؛ فهي غير مسجّلة عمومًا. |
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | مكوّن [تقييم بالنجوم](#rating) يُستورد محليًا ويدعم أنصاف النجوم ومنفذ `#star` ذا النطاق. |
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [قائمة متداخلة](#menu) خلف زر فتح. تُفتح القوائم الفرعية في جهة نهاية السطر وتنتقل عند حافة نافذة العرض؛ وتتبع أسهم التنقّل `dir`. استورد المكوّن محليًا. |
@@ -806,6 +808,54 @@ export interface UseTabsOptions {
 | --- | --- | --- |
 | `#default` | `CarouselSlideSlotProps`: `{ dir: Direction }` | الشرائح. تُغلَّف كل شريحة في عنصر يحمل خصائص إتاحة الشريحة. |
 | `#prev` و`#next` | `CarouselControlSlotProps`: `{ disabled: boolean, dir: Direction, label: string }` | أيقونة السهم في الزر المعني. |
+
+## الشريط المتحرّك {#marquee}
+
+استورد `marqueeDirection` و`marqueeLoop` و`marqueeDuration` و`marqueeKeyframes` و`marqueeStyle` و`marqueeAria` و`useMarquee` و`MarqueeTrack` من `vue-rtl-kit`. الدوال الست موجودة في `src/marquee.ts` ولا تستورد إلا الأنواع ولا تلمس DOM؛ وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل الشريط المتحرّك](/ar/guide/marquee) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال الاتجاه والتكرار والتنسيق
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `marqueeDirection` | `(flow?: MarqueeFlow, dir?: Direction) => MarqueeDirection` | الاتجاه الفيزيائي الأفقي (`'left'` أو `'right'`). قيمة `flow` الافتراضية هي `'end'`، فيتحرّك RTL نحو `'left'`. |
+| `marqueeLoop` | `(options: MarqueeLoopOptions) => MarqueeLoopResult` | تحسب `{ copies, distance, shift }` لملء الحاوية مع نسخة إضافية؛ العروض الصفرية أو `NaN` تعيد `{ copies: 1, distance: 0, shift: 0 }`. |
+| `marqueeDuration` | `(options: MarqueeDurationOptions) => number` | تحوّل المسافة `distance` والسرعة `speed` (افتراضيًا `60` بكسل/ثانية) إلى ثوانٍ محصورة بين `5` و`240`. |
+| `marqueeKeyframes` | `(name: string, options: MarqueeKeyframesOptions) => string` | تبني قاعدة CSS `@keyframes` باستخدام `translate3d`. |
+| `marqueeStyle` | `(options: MarqueeStyleOptions) => MarqueeStyleObject` | كائن التنسيق السطري للمسار، أو `{ animation: 'none' }` عند تفعيل `reducedMotion`. |
+| `marqueeAria` | `(options?: MarqueeAriaOptions) => MarqueeAria` | تعيد `region` (`role="marquee"` و`aria-live` و`aria-label` اختياريًا) و`copy(index)` التي تسم النسخ المكرّرة بـ`aria-hidden`. |
+
+### `useMarquee`
+
+يتلقى `UseMarqueeOptions` الخيارات الاختيارية `speed` (افتراضيًا `60`) و`flow` (`'end' | 'start'`، افتراضيًا `'end'`) و`dir` (مرجع `ref` أو دالة قراءة أو قيمة؛ يرث أقرب نطاق اتجاه ثم `'ltr'`) و`gap` (افتراضيًا `24`) و`minCopies` (افتراضيًا `2`) و`pauseOnHover` (افتراضيًا `true`) و`pauseOnFocus` (افتراضيًا `true`) و`reducedMotion` (افتراضيًا من `window.matchMedia('(prefers-reduced-motion: reduce)')`) و`name`.
+
+| العضو في `UseMarqueeReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `copies` | `ComputedRef<number>` | عدد النسخ المعروضة (`1` على الخادم أو عند تقليل الحركة أو قبل القياس). |
+| `style` | `ComputedRef<MarqueeStyleObject>` | كائن تنسيق المسار التفاعلي (`{ animation: 'none' }` على الخادم أو عند تقليل الحركة). |
+| `paused` | `ComputedRef<boolean>` | `true` عند الإيقاف اليدوي أو التمرير أو التركيز أو إخفاء التبويب أو تقليل الحركة أو على الخادم. |
+| `pause` و`resume` و`toggle` | `() => void` | التحكم اليدوي في الإيقاف المؤقت. |
+| `measure` | `(content, container) => void` | قياس عرض النسخة الأولى والحاوية ومراقبتهما عبر `ResizeObserver`. |
+| `dir` و`direction` و`distance` و`duration` و`reducedMotion` | `ComputedRef<...>` | الاتجاه الكتابي والاتجاه الفيزيائي ومسافة الدورة بالبكسل والمدة بالثواني وحالة تقليل الحركة. |
+| `rootProps` | `MarqueeRootProps` | معالجات المؤشر والتركيز للإيقاف المؤقت عند التمرير والتركيز. |
+
+### `MarqueeTrack`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `speed` | `number` | `60` |
+| `flow` | `MarqueeFlow` | `'end'` |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `label` | `string` | `undefined` |
+| `pauseOnHover` | `boolean` | `true` |
+| `pauseOnFocus` | `boolean` | `true` |
+| `gap` | `number` | `24` |
+| `live` | `MarqueeLive` | `'off'` |
+
+يكرّر المكوّن المنفذ الافتراضي بعدد `copies`، ويسم النسخ من `1` فأعلى بـ`aria-hidden="true"`، ويحقن ورقة أنماط `@keyframes` مرة واحدة لكل مستند دون `v-html`، ويستخدم خصائص CSS المنطقية فقط.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#default` | `MarqueeSlotProps`: `{ dir: Direction, paused: boolean, copy: number }` | نسخة واحدة من محتوى الشريط، تُكرَّر تلقائيًا لملء الحاوية. |
 
 ## أداة الخطوات {#stepper}
 

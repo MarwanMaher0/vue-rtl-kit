@@ -133,6 +133,8 @@ result against the size and dependency limits below:
 | `{ RtlIcon }` | 2.53 kB / < 3.00 kB | collation |
 | `{ carouselNext }` | 0.40 kB / < 3.00 kB | `vue` |
 | `{ CarouselTrack }` | 2.98 kB / < 3.00 kB | — |
+| `{ marqueeLoop }` | 0.29 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ MarqueeTrack }` | 2.70 kB / < 3.00 kB | collation |
 | `{ progressInline }` | 0.32 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
 | `{ ratingFromPointer }` | 0.27 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -406,6 +408,7 @@ excluded from `ModuleOptions`.
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
+| `useMarquee(options?)` | `UseMarqueeReturn` | Reactive [marquee and ticker](#rtl-marquee-and-ticker) with direction-aware flow, `ResizeObserver` loop sizing, hover/focus/hidden-tab pausing, and complete reduced-motion shutdown; SSR-safe. |
 | `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
 | `useRating(options)` | `UseRatingReturn` | [Star rating](#rtl-star-ratings) bindings for custom markup with a hover preview, keyboard controls and localized ARIA values. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
@@ -465,6 +468,7 @@ excluded from `ModuleOptions`.
 | `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
 | `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
 | `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
+| `<MarqueeTrack>` | `speed` (`60`), `flow` (`'end'`), `dir`, `label`, `pauseOnHover` (`true`), `pauseOnFocus` (`true`), `gap` (`24`), `live` (`'off'`) | [RTL marquee and ticker](#rtl-marquee-and-ticker) that scrolls toward the inline end, repeats its default slot seamlessly, marks repeated copies `aria-hidden`, injects keyframes once per document with logical properties only, and stops under reduced motion. Import locally. |
 | `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
 | `<RatingStars>` | `v-model`, `max` (`5`), `step` (`1`), `readonly`, `dir`, `label` | [RTL star ratings](#rtl-star-ratings) with whole or half stars and a scoped `#star` slot. Import locally. |
 | `<TabList>` | `modelValue`, `items` (required), `dir?`, `orientation` (`'horizontal' \| 'vertical'`), `label?` | [RTL tabs](#rtl-tabs) with `#tab` and `#panel` scoped slots, logical-only CSS indicator positioning, `ResizeObserver` updates, `prefers-reduced-motion` transition disabling, and no `v-html`. Import locally. |
@@ -882,6 +886,28 @@ const index = ref(0)
 ```
 
 The track advances toward the inline end in both directions: the transform comes from the Vue-free `slidePosition`, which is positive in LTR and negative in RTL, so one `translateX(-offset)` serves both and flipping `dir` at runtime only changes the sign. `carouselNext` owns the step maths (count `0`, a `perView` above the count, and `NaN` all resolve to a valid index), and `carouselKeyboard` maps the inline-end arrow to next and the inline-start arrow to previous, so `ArrowRight` and `ArrowLeft` swap in RTL while Home and End jump. `prev` and `next` stay in logical order and only their arrows swap. Autoplay never starts on the server or under reduced motion, pauses on hover, on focus, and while the tab is hidden, and clears its timer and listener on unmount. Use `useCarousel` for your own markup, `carouselAria` for the region and slide props, or `carouselBounds` for `maxIndex` and `pageCount`. See the [carousel guide](./site/guide/carousel.md) ([العربية](./site/ar/guide/carousel.md)).
+
+### RTL marquee and ticker
+
+Import `MarqueeTrack` locally. Put your ticker items in the default slot and name the region with `label`:
+
+```vue
+<script setup lang="ts">
+import { MarqueeTrack } from 'vue-rtl-kit'
+
+const headlines = ['إطلاق الإصدار الجديد', 'دعم كامل للغة العربية', 'خصم خاص اليوم']
+</script>
+
+<template>
+  <MarqueeTrack :speed="60" flow="end" label="آخر الأخبار">
+    <span v-for="item in headlines" :key="item" style="margin-inline-end: 24px">
+      {{ item }}
+    </span>
+  </MarqueeTrack>
+</template>
+```
+
+Content flows toward the inline end by default (`marqueeDirection('end', 'rtl') === 'left'`, moving right to left in Arabic, and `'right'` in LTR; `flow="start"` reverses both). `marqueeLoop` computes `{ copies, distance, shift }` to fill narrow containers without blank gaps (zero or `NaN` widths give `copies: 1`), `marqueeDuration` clamps speed-based durations to `5..240` seconds, `marqueeKeyframes` builds a `translate3d` `@keyframes` rule, `marqueeStyle` returns `{ animation: 'none' }` under reduced motion, and `marqueeAria` sets `role="marquee"` (`aria-live="off"` by default) while marking repeated copies `aria-hidden="true"`. `useMarquee` re-measures with a `ResizeObserver`, pauses on hover, focus, and hidden tabs, runs nothing on the server or under reduced motion, and disconnects all observers on unmount. `MarqueeTrack` uses logical CSS properties only, never uses `v-html`, injects its keyframes once per document, and handles runtime `dir` changes seamlessly. See the [marquee guide](./site/guide/marquee.md) ([العربية](./site/ar/guide/marquee.md)).
 
 ### Steppers and progress bars
 

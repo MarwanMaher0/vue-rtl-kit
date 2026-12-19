@@ -327,6 +327,40 @@ export type { ToastItemProps, ToastRegionProps, UseToastsOptions, UseToastsRetur
 export { ToastRegion } from './components/ToastRegion'
 export type { ToastRegionExposed, ToastSlotProps } from './components/ToastRegion'
 
+export {
+  marqueeAria,
+  marqueeDirection,
+  marqueeDuration,
+  marqueeKeyframes,
+  marqueeLoop,
+  marqueeStyle,
+} from './marquee'
+export type {
+  MarqueeAria,
+  MarqueeAriaOptions,
+  MarqueeCopyProps,
+  MarqueeDirection,
+  MarqueeDurationOptions,
+  MarqueeFlow,
+  MarqueeKeyframesOptions,
+  MarqueeLive,
+  MarqueeLoopOptions,
+  MarqueeLoopResult,
+  MarqueeRegionProps,
+  MarqueeStyleObject,
+  MarqueeStyleOptions,
+} from './marquee'
+export { useMarquee } from './composables/useMarquee'
+export type {
+  MarqueeFocusEvent,
+  MarqueeMeasureTarget,
+  MarqueeRootProps,
+  UseMarqueeOptions,
+  UseMarqueeReturn,
+} from './composables/useMarquee'
+export { MarqueeTrack } from './components/MarqueeTrack'
+export type { MarqueeSlotProps } from './components/MarqueeTrack'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
