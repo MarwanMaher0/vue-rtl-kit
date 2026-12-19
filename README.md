@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 392.66 kB / ≤ 392.91 kB | 128.29 kB / ≤ 128.95 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 295.33 kB / ≤ 295.58 kB | 113.56 kB / ≤ 113.79 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 434.31 kB / ≤ 434.56 kB | 141.23 kB / ≤ 141.33 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 324.98 kB / ≤ 325.23 kB | 124.11 kB / ≤ 124.21 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -140,12 +140,12 @@ result against the size and dependency limits below:
 | `{ tabKeyboard }` | 0.49 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ TabList }` | 2.99 kB / < 3.00 kB | collation |
 | `{ collapseBreadcrumbs }` | 0.31 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ BreadcrumbNav }` | 2.97 kB / < 3.00 kB | directives, collation |
+| `{ BreadcrumbNav }` | 3.00 kB / < 3.00 kB | directives, collation |
 | `{ menuKeyboard }` | 0.75 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ MenuList }` | 3.80 kB / < 4.00 kB | components, directives, collation |
-| `{ createToastQueue }` | 0.89 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ useToasts }` | 2.62 kB / < 3.00 kB | components, directives, collation |
-| `{ ToastRegion }` | 2.95 kB / < 3.00 kB | collation |
+| `{ MenuList }` | 3.92 kB / < 4.00 kB | components, directives, collation |
+| `{ createToastQueue }` | 0.90 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useToasts }` | 2.64 kB / < 3.00 kB | components, directives, collation |
+| `{ ToastRegion }` | 2.97 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
