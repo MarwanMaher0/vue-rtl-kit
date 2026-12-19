@@ -8,7 +8,7 @@
  * touches the DOM on the server, and scope disposal clears everything.
  */
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, getCurrentScope, hasInjectionContext, inject, isReadonly, isRef, onScopeDispose, shallowRef, toValue, watch } from 'vue'
+import { computed, getCurrentInstance, getCurrentScope, hasInjectionContext, inject, isReadonly, isRef, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import type {
   ComboboxInputAria,
   ComboboxListboxAria,
@@ -86,7 +86,12 @@ export interface UseComboboxReturn<T> {
   announcement: ComputedRef<string>
 }
 
-let uid = 0
+interface ScopedAppContext {
+  _rtlC?: number
+}
+
+/** Fallback numbering for use outside a component (no app to scope it to). */
+let detachedId = 0
 
 /**
  * Bind an Arabic-aware combobox to your own `<input>` and listbox markup.
@@ -118,7 +123,12 @@ export function useCombobox<T>({
   items, getLabel, value, query, mode, dir, label, id, onSelect,
 }: UseComboboxOptions<T>): UseComboboxReturn<T> {
   const scope = hasInjectionContext() ? inject(directionScopeKey, null) ?? inject(rtlInstanceKey, null) : null
-  const baseId = id ?? `rtl-combobox-${++uid}`
+  // Numbered per app, like useTabs, so every server render of the same tree
+  // produces the same ids and hydration finds matching `aria-controls`.
+  const instance = getCurrentInstance()
+  const baseId = id ?? `rtl-combobox-${instance
+    ? ((instance.appContext as ScopedAppContext)._rtlC = ((instance.appContext as ScopedAppContext)._rtlC || 0) + 1)
+    : ++detachedId}`
   const open = shallowRef(false)
   const active = shallowRef<number | null>(null)
   let disposed = false

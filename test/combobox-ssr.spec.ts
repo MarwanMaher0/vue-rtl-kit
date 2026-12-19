@@ -66,3 +66,21 @@ it('server-renders an open popup driven by the composable', async () => {
   expect(html).toContain('id="open-ssr-option-0"')
   expect(html).toContain('أَحْمَد')
 })
+it('numbers ComboBox ids per app, so every server render produces the same ids', async () => {
+  const { ComboBox } = await import('../src')
+  const makeApp = () => createSSRApp({
+    render: () => h('div', [
+      h(ComboBox, { items: ['أَحْمَد'], label: 'الأول' }),
+      h(ComboBox, { items: ['خالد'], label: 'الثاني' }),
+    ]),
+  })
+  const first = await renderToString(makeApp())
+  const second = await renderToString(makeApp())
+  const third = await renderToString(makeApp())
+  expect(second).toBe(first)
+  expect(third).toBe(first)
+  expect(first).toContain('id="rtl-combobox-1"')
+  expect(first).toContain('aria-controls="rtl-combobox-1-listbox"')
+  expect(first).toContain('id="rtl-combobox-2"')
+  expect(first).toContain('aria-controls="rtl-combobox-2-listbox"')
+})
