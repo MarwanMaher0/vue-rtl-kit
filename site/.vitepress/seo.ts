@@ -344,6 +344,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],
   },
+  'guide/combobox': {
+    en: ['Arabic combobox (autocomplete) for Vue', 'Filter Arabic options without tashkeel across alef forms, ta marbuta, and digit systems, keep ArrowLeft and ArrowRight for the caret in RTL, and announce result counts with the Arabic dual and plural via comboboxFilter, useCombobox, and ComboBox.'],
+    ar: ['الإكمال التلقائي بالعربية في Vue', 'صفِّ الخيارات العربية دون تشكيل مع توحيد أشكال الألف والتاء المربوطة وأنظمة الأرقام، وأبقِ ArrowLeft وArrowRight لمؤشر الكتابة في RTL، وأعلن عدد النتائج بصيغ المثنى والجمع العربية عبر comboboxFilter وuseCombobox وComboBox.'],
+  },
   'guide/shortcuts': {
     en: ['Keyboard shortcuts for Arabic layouts and RTL hints', 'Match keys across keyboard layouts with parseShortcut and matchShortcut, bind shortcuts in Vue with useShortcut, and display Arabic names and platform-specific labels with ShortcutHint.'],
     ar: ['اختصارات لوحة المفاتيح للتخطيطات العربية وواجهات RTL', 'طابق ضغطات المفاتيح عبر تخطيطات مختلفة باستخدام parseShortcut وmatchShortcut، واربط الاختصارات في Vue عبر useShortcut، واعرض أسماء المفاتيح بالعربية وفق المنصّة عبر ShortcutHint.'],

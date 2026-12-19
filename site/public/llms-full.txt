@@ -1630,6 +1630,43 @@ Sources:
 - [البحث بالكتابة في القوائم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/typeahead)
 - [Typeahead API](https://marwanmaher0.github.io/vue-rtl-kit/api#typeahead)
 
+## Combobox (autocomplete): comboboxFilter, useCombobox, and ComboBox
+
+Arabic-aware autocomplete for an `<input>` with a listbox popup. The four helpers in `src/combobox.ts` are Vue-free, DOM-free, and SSR-safe; `useCombobox(options)` binds them to reactive state, and `ComboBox` is the ready-made locally imported component. Filtering folds both sides with `foldSearchText`, so `احمد` finds `أَحْمَد`, `فاطمه` finds `فَاطِمَة`, and `123` finds `١٢٣`.
+
+- `comboboxFilter(items, query, { getLabel, mode, limit })` returns `{ item, index }` pairs in source order. Modes: `'contains'` (default, folded substring via `matchesSearch`), `'prefix'` (folded prefix), and `'fuzzy'` (typo-tolerant ranking through `fuzzyMatch`, threshold `0.6`, minimum folded query length `2`, re-sorted into source order). An empty query — or a diacritics-only one such as `ًٌٍ` — lists everything up to `limit` (default `50`; below `1` returns `[]`). Labels come from `getLabel` or the item itself (a string, or a string `label`, `name` or `text` property); `null`/`undefined` items are skipped and the function never throws.
+- `comboboxKeyboard(key, { open, active, count, disabled, autoSelect, composing })` is a pure state machine returning `{ open, active, commit, close }`. ArrowDown/ArrowUp open or move with wrap-around, skipping disabled indexes; `'Alt+ArrowDown'` opens without moving; Home/End jump to the first/last enabled option only while open; Enter commits only while open with an active, enabled option; Escape closes first keeping `active`, then clears it on the next press. ArrowLeft and ArrowRight are never intercepted in any direction — they move the caret, in RTL as in LTR. `composing: true` handles nothing, and unhandled keys return the input state unchanged.
+- `comboboxAria({ id, open, active, label, multiple })` returns the ARIA 1.2 pattern: `inputProps` (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `aria-activedescendant` only while open with an active option), `listboxProps` (`role="listbox"`, `aria-multiselectable` when `multiple`), and `optionProps(index, selected, disabled)` with `${id}-option-${index}` ids, `role="option"`, `aria-selected`, and `aria-disabled="true"` when disabled.
+- `comboboxAnnounce(count, locale)` writes the live-region text via `formatCount`: `نتيجة واحدة` (1), `نتيجتان` (2), `{n} نتائج` (3–10), `{n} نتيجة` (11+) for Arabic locales with Arabic-Indic digits (unless the tag names another numbering system), `1 result` / `{n} results` elsewhere, and `''` for zero, negative, or non-finite counts.
+- `useCombobox({ items, getLabel, value, query, mode, dir, label, id, onSelect })` returns `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)`, and `announcement`. A writable `query` ref is updated on input; the active option scrolls into view client-side after each DOM update; an out-of-range active index resets when the filtered list shrinks while open; `dir`/`locale` default to the nearest `<RtlProvider>` / `createRtl()` scope; nothing touches the DOM on the server.
+- `ComboBox` takes `items`, `modelValue`, `label`, `mode`, `dir`, and `placeholder`, emits `update:modelValue` and `select` with `(item, index)` in source order, writes the chosen label back into the input, and exposes `#option="{ item, index, label, active, selected }"`. The popup uses logical properties (`inset-inline-start`, `inset-block-start`) and renders option content as text, never `v-html`; a visually hidden `role="status"` live region announces the result count.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ComboBox } from 'vue-rtl-kit'
+
+const cities = ['أَحْمَد آباد', 'الإسكندرية', 'خالد سيتي', 'فَاطِمَة بور']
+const city = ref<string | null>(null)
+</script>
+
+<template>
+  <ComboBox v-model="city" :items="cities" dir="rtl" label="المدينة" placeholder="اكتب اسم المدينة">
+    <template #option="{ label, active }">
+      <strong :data-active="active">{{ label }}</strong>
+    </template>
+  </ComboBox>
+</template>
+```
+
+Tree-shaking: `{ comboboxFilter }` stays under 4 kB gzip (2.91 kB measured, no Vue); `{ ComboBox }` is budgeted at 6.5 kB gzip (6.29 kB measured) because it reuses `fuzzyMatch` (2.34 kB) and `formatCount` (1.16 kB) on top of the search folding.
+
+Sources:
+- [Arabic combobox (autocomplete)](https://marwanmaher0.github.io/vue-rtl-kit/guide/combobox)
+- [الإكمال التلقائي بالعربية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/combobox)
+- [Combobox API](https://marwanmaher0.github.io/vue-rtl-kit/api#combobox)
+- [مرجع الإكمال التلقائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#combobox)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.

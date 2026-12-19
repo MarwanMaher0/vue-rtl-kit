@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, if `{ comboboxFilter }` (which must not import Vue) exceeds 4 kB gzip or `{ ComboBox }` exceeds 6.5 kB gzip (the component reuses `fuzzyMatch` and `formatCount`, so its floor is above 4 kB), or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -217,6 +217,8 @@ result against the size and dependency limits below:
 | `{ TreeView }` | 2.03 kB / < 3.00 kB | collation |
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
+| `{ comboboxFilter }` | 2.91 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ ComboBox }` | 6.29 kB / ≤ 6.50 kB | collation |
 | `{ formatNumber }` | 0.75 kB | components, directives, collation |
 | `{ compareText }` | 0.95 kB / ≤ 2.00 kB | `vue` |
 | `{ sortByLocale }` | 1.00 kB / ≤ 2.00 kB | `vue` |
@@ -412,6 +414,7 @@ excluded from `ModuleOptions`.
 | `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
 | `useRating(options)` | `UseRatingReturn` | [Star rating](#rtl-star-ratings) bindings for custom markup with a hover preview, keyboard controls and localized ARIA values. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
+| `useCombobox(options)` | `UseComboboxReturn` (`filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps`, `announcement`) | Arabic-aware [combobox (autocomplete)](#combobox-autocomplete) state for your own input and listbox: folded filtering, a keyboard state machine that never intercepts ArrowLeft/ArrowRight, ARIA 1.2 bindings, scroll-into-view for the active option, and a localized result-count announcement; SSR-safe. |
 | `useIconMirror(name, options?)` | `UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, so [directional icons](#rtl-icons) flip in RTL and neutral ones do not. Follows the current direction scope or a `dir` option; SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
@@ -475,6 +478,7 @@ excluded from `ModuleOptions`.
 | `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `toggleLabel`, `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<MenuList>` | `items` (required), `dir`, `label` | [Nested menu](#menus-and-submenus) behind a trigger button: submenus open on the inline-end side (left in RTL), flip at the viewport edge, and the arrow keys follow `dir`. Emits `select`. Import locally. |
 | `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
+| `<ComboBox>` | `items` (required), `v-model`, `label`, `mode` (`'contains'`), `dir`, `placeholder` | [Arabic-aware autocomplete](#combobox-autocomplete) with a listbox popup, folded contains/prefix/fuzzy matching, caret-safe arrow keys in RTL, a scoped `#option` slot, logical-property layout, and a polite live region. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -646,6 +650,34 @@ const typeahead = createTypeahead(list, {
 ```
 
 Options: `selector` (default `[data-typeahead]`, else `[role="option"]`, `[role="menuitem"]`, `[role="treeitem"]`, `[role="tab"]`), `label` (default `aria-label`, else `textContent`), `timeout` (`500` ms between keys before the buffer resets), `skipDisabled` (`true`; skips `disabled`, `aria-disabled`, and hidden items), `wrap` (`true`), and `onMatch`. Search starts after the focused item; repeating one character cycles through the items that start with it. Printable keys move focus and call `preventDefault()` only when a match moves it; already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), spaces with an empty buffer, and typing inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets one `tabindex="0"` and the rest to `-1`, and dispatches a bubbling `typeahead-match` `CustomEvent` with `{ index, element, query }`. A `MutationObserver` refreshes the items. Use `useTypeahead(containerRef, options)` in Vue or pure, Vue-free `createTypeahead(root, options)` in plain DOM. See the [typeahead guide](./site/guide/typeahead.md) ([العربية](./site/ar/guide/typeahead.md)).
+
+#### Combobox (autocomplete)
+
+Autocomplete inputs break in Arabic twice over: `label.includes(query)` never matches `أَحْمَد` when the user types `احمد`, and a keyboard handler that grabs ArrowLeft/ArrowRight steals the caret keys — in an RTL input those arrows move the caret, not the selection. `ComboBox` (and the Vue-free helpers behind it) fixes both.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ComboBox } from 'vue-rtl-kit'
+
+const cities = ['أَحْمَد آباد', 'الإسكندرية', 'خالد سيتي', 'فَاطِمَة بور']
+const city = ref<string | null>(null)
+</script>
+
+<template>
+  <ComboBox v-model="city" :items="cities" dir="rtl" label="المدينة" placeholder="اكتب اسم المدينة">
+    <template #option="{ label, active }">
+      <strong :data-active="active">{{ label }}</strong>
+    </template>
+  </ComboBox>
+</template>
+```
+
+`comboboxFilter(items, query, { getLabel, mode, limit })` returns `{ item, index }` pairs in source order with both sides folded by `foldSearchText`: `'contains'` (default) matches a folded substring, `'prefix'` only at the start, and `'fuzzy'` tolerates typos through `fuzzyMatch` before restoring source order. An empty query — or a diacritics-only one such as `ًٌٍ` — lists everything up to `limit` (default `50`). `comboboxKeyboard(key, { open, active, count, disabled, autoSelect, composing })` is a pure state machine: ArrowDown/ArrowUp open or move with wrap-around and skip disabled options, Alt+ArrowDown opens without moving, Home/End jump to the edges while open, Enter commits only with an active option, Escape closes first and clears on the next press, and ArrowLeft/ArrowRight are never intercepted in any direction. `comboboxAria({ id, open, active, label, multiple })` returns the ARIA 1.2 `inputProps`, `listboxProps` and `optionProps(index, selected, disabled)`; `comboboxAnnounce(count, locale)` writes the live-region text with the Arabic singular, dual (`نتيجتان`) and plural forms via `formatCount`, and `''` for zero.
+
+`useCombobox({ items, getLabel, value, query, mode, dir, onSelect })` binds all of it to your own markup: `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)` and `announcement`. The active option scrolls into view after each DOM update, an out-of-range active index resets when the items change while open, and nothing touches the DOM on the server. See the [combobox guide](./site/guide/combobox.md) ([العربية](./site/ar/guide/combobox.md)).
+
+**الإكمال التلقائي:** يطابق `احمد` العنوان `أَحْمَد` و`123` الرقم `١٢٣`، والسهمان الأفقيان يحرّكان مؤشر الكتابة دائمًا في RTL كما في LTR، بينما تتنقّل الأسهم الرأسية بين الخيارات. راجع [دليل الإكمال التلقائي](./site/ar/guide/combobox.md).
 
 ### RTL chart axes
 

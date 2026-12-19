@@ -32,6 +32,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useStepper` | `(options: UseStepperOptions) => UseStepperReturn` | Reactive [stepper](#stepper) with step states, direction-aware navigation, ready-to-bind item and list props, and progress; SSR-safe. |
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | Bind a writable number ref to a custom [star rating](#rating) with hover preview and RTL-aware controls. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive [combobox (autocomplete)](#combobox) state: folded `filtered` options, `open`/`active` refs, ready-to-bind `inputProps`/`listboxProps`/`optionProps`, and a localized `announcement`; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -91,6 +92,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | Locally imported [star rating](#rating) with whole or half stars and a scoped `#star` slot. |
 | `BreadcrumbNav` | `<BreadcrumbNav :items="trail" dir="rtl" />` | [Breadcrumb trail](#breadcrumbs) as an ordered list with a reveal button, mirrored separators, isolated labels, scoped slots, and optional JSON-LD. Import locally. |
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [Nested menu](#menu) behind a trigger button. Submenus open on the inline-end side and flip at the viewport edge; the arrow keys follow `dir`. Import locally. |
+| `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | Locally imported [Arabic-aware autocomplete](#combobox) with a listbox popup, folded matching, caret-safe arrow keys, and a scoped `#option` slot. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -983,6 +985,78 @@ export interface TypeaheadController {
 ```
 
 Items default to `[data-typeahead]`, falling back to `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]` when no `[data-typeahead]` items exist. The label defaults to `aria-label`, then `textContent`. Search starts after the currently focused item and wraps by default; repeating one character cycles through the items that start with it. The buffer resets after `timeout` milliseconds (default `500`). `skipDisabled` (default `true`) skips `disabled`, `aria-disabled="true"`, `hidden`, `aria-hidden="true"`, `display: none`, and `visibility: hidden` items. Printable keys move focus and call `preventDefault()` only when a match moves it; spaces with an empty buffer, already-cancelled (`defaultPrevented`) keys, `Ctrl`/`Alt`/`Meta` combos, IME composition (`isComposing`, `keyCode === 229`), and keys typed inside nested inputs, textareas, selects, or contenteditable elements are ignored. A match sets `tabindex="0"` on the item and `-1` on the rest, and dispatches a bubbling `typeahead-match` `CustomEvent<TypeaheadMatchDetail>`.
+
+## Combobox (autocomplete) {#combobox}
+
+Arabic-aware autocomplete for an `<input>` with a listbox popup. The four helpers in `src/combobox.ts` are Vue-free, DOM-free and SSR-safe; `useCombobox` binds them to reactive state, and `ComboBox` is the ready-made component. Filtering folds both sides with `foldSearchText`, the fuzzy mode reuses `fuzzyMatch`, and the announcement reuses `formatCount`, so `احمد` finds `أَحْمَد`, `فاطمه` finds `فَاطِمَة`, `123` finds `١٢٣`, and the result count is announced with the Arabic dual and plural forms. See the [combobox guide](/guide/combobox) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `comboboxFilter` | `<T>(items: readonly T[] \| null \| undefined, query: string \| null \| undefined, options?: ComboboxFilterOptions<T>) => ComboboxOption<T>[]` | Folded filtering in source order; an empty or marks-only query lists everything up to `limit`. |
+| `comboboxKeyboard` | `(key: string, state: ComboboxKeyboardState) => ComboboxKeyboardResult` | Pure keyboard state machine; never intercepts ArrowLeft/ArrowRight. |
+| `comboboxAria` | `(options: ComboboxAriaOptions) => ComboboxAria` | ARIA 1.2 `inputProps`, `listboxProps` and `optionProps(index, selected, disabled)`. |
+| `comboboxAnnounce` | `(count: number, locale?: string) => string` | Live-region result-count text; `''` for zero, negative or non-finite counts. |
+| `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive combobox state and bindings; SSR-safe, cleans up on scope dispose. |
+| `ComboBox` | `<ComboBox v-model="value" :items="items" />` | Locally imported component with an `#option` slot and a polite live region. |
+
+```ts
+export type ComboboxMode = 'contains' | 'prefix' | 'fuzzy'
+
+export interface ComboboxOption<T> {
+  item: T
+  index: number
+}
+
+export interface ComboboxFilterOptions<T> {
+  getLabel?: (item: T, index: number) => string | null | undefined
+  mode?: ComboboxMode // default 'contains'
+  limit?: number // default 50
+}
+
+export interface ComboboxKeyboardState {
+  open: boolean
+  active: number | null
+  count: number
+  disabled?: readonly number[]
+  autoSelect?: boolean // default false
+  composing?: boolean // default false
+}
+
+export interface ComboboxKeyboardResult {
+  open: boolean
+  active: number | null
+  commit: boolean
+  close: boolean
+}
+
+export interface ComboboxAriaOptions {
+  id: string
+  open: boolean
+  active: number | null
+  label?: string
+  multiple?: boolean
+}
+
+export interface UseComboboxOptions<T> {
+  items: MaybeRefOrGetter<readonly T[] | null | undefined>
+  getLabel?: (item: T, index: number) => string
+  value?: MaybeRefOrGetter<T | null | undefined>
+  query?: MaybeRefOrGetter<string | null | undefined>
+  mode?: MaybeRefOrGetter<ComboboxMode | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  label?: MaybeRefOrGetter<string | null | undefined>
+  id?: string
+  onSelect?: (item: T, index: number) => void
+}
+```
+
+`comboboxFilter` skips `null`/`undefined` items, reads labels from `getLabel` or from the item itself (a string, or a string `label`, `name` or `text` property), and never throws. `'contains'` matches a folded substring (`matchesSearch`), `'prefix'` a folded prefix, and `'fuzzy'` ranks with `fuzzyMatch` (default threshold `0.6`, minimum folded query length `2`) before restoring source order; a `limit` below `1` returns `[]`.
+
+`comboboxKeyboard` takes a `KeyboardEvent.key` (pass `'Alt+ArrowDown'` for the Alt combination) and returns the state to apply. ArrowDown opens or moves down with wrap-around, ArrowUp likewise upward, both skipping `disabled` indexes; with `autoSelect`, opening activates the first (down) or last (up) enabled option. Alt+ArrowDown opens without moving. Home/End jump to the first/last enabled option only while open. Enter sets `commit` and `close` only while open with an active, enabled option. Escape closes first keeping `active`, then clears `active` on the next press; with nothing open and nothing active it is not handled. ArrowLeft and ArrowRight are never intercepted in any direction — they move the caret. `composing: true` handles nothing, and unhandled keys return the input state unchanged so the caller can decide whether to `preventDefault()`.
+
+`comboboxAria` wires `${id}-listbox` and `${id}-option-${index}` ids: the input gets `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` only while open with an active option; the listbox gets `role="listbox"` and `aria-multiselectable="true"` when `multiple`; options get `role="option"`, `aria-selected` and `aria-disabled="true"` when disabled. A `label` becomes `aria-label` on the input and the listbox.
+
+`comboboxAnnounce` writes `نتيجة واحدة` (1), `نتيجتان` (2), `{n} نتائج` (3–10) and `{n} نتيجة` (11+) for Arabic locales with Arabic-Indic digits (unless the tag names another numbering system) and a Unicode isolate, and `1 result` / `{n} results` elsewhere. `useCombobox` returns `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)` and `announcement`; a writable `query` ref is updated on input, the active option scrolls into view client-side, an out-of-range active index resets when the filtered list shrinks, and `dir`/`locale` default to the nearest `<RtlProvider>` / `createRtl()` scope. `ComboBox` takes `items`, `modelValue`, `label`, `mode`, `dir` and `placeholder`, emits `update:modelValue` and `select`, writes the chosen label back into the input, and exposes `#option="{ item, index, label, active, selected }"`; its popup uses logical properties and renders option content as text, never `v-html`.
 
 ## Keyboard shortcuts {#keyboard-shortcuts}
 

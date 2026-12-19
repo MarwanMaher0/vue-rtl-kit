@@ -32,6 +32,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useStepper` | `(options: UseStepperOptions) => UseStepperReturn` | [أداة خطوات](#stepper) تفاعلية بحالات الخطوات وتنقّل متكيّف مع الاتجاه وخصائص جاهزة للربط للعناصر والقائمة وتقدّم؛ آمنة مع SSR. |
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | تربط مرجعًا عدديًا قابلًا للكتابة بأداة [تقييم بالنجوم](#rating) تراعي الاتجاه وتعرض معاينة عند تمرير المؤشر. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة [الإكمال التلقائي](#combobox) التفاعلية: خيارات `filtered` مطويّة، ومراجع `open`/`active`، وخصائص `inputProps`/`listboxProps`/`optionProps` جاهزة للربط، و`announcement` موطّن؛ آمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | مراجع محسوبة `mirrored` و`style` و`class` لاسم أيقونة، تتبع نطاق الاتجاه الحالي أو الخيار `dir`. راجع [عكس الأيقونات](#rtl-icon). آمنة مع SSR. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -91,6 +92,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `StepperNav` | `<StepperNav v-model:current="current" :steps="steps" />` | [أداة خطوات](#stepper) مع روابط بين الخطوات وشريط تقدّم متكيّف مع الاتجاه. استوردها محليًا؛ فهي غير مسجّلة عمومًا. |
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | مكوّن [تقييم بالنجوم](#rating) يُستورد محليًا ويدعم أنصاف النجوم ومنفذ `#star` ذا النطاق. |
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [قائمة متداخلة](#menu) خلف زر فتح. تُفتح القوائم الفرعية في جهة نهاية السطر وتنتقل عند حافة نافذة العرض؛ وتتبع أسهم التنقّل `dir`. استورد المكوّن محليًا. |
+| `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | مكوّن [إكمال تلقائي](#combobox) واعٍ بالعربية يُستورد محليًا، بقائمة منبثقة ومطابقة مطويّة وأسهم لا تسرق مؤشر الكتابة ومنفذ `#option` ذي نطاق. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -983,6 +985,78 @@ export interface TypeaheadController {
 ```
 
 تُختار العناصر افتراضيًا عبر `[data-typeahead]`، وإذا لم توجد فعبر `[role="option"], [role="menuitem"], [role="treeitem"], [role="tab"]`. يأتي العنوان من `aria-label` ثم `textContent`. يبدأ البحث بعد العنصر المركّز حاليًا ويلتف افتراضيًا، وتكرار الحرف نفسه يتنقّل بين العناصر التي تبدأ به. ويُصفَّر المخزن بعد `timeout` بالمللي ثانية (افتراضيًا `500`). ويتجاوز `skipDisabled` (افتراضيًا `true`) عناصر `disabled` و`aria-disabled="true"` و`hidden` و`aria-hidden="true"` و`display: none` و`visibility: hidden`. تنقل المحارف المطبوعة التركيز وتستدعي `preventDefault()` فقط عندما ينتقل التركيز فعليًا؛ وتُتجاهل المسافة مع مخزن فارغ والأحداث الملغاة (`defaultPrevented`) واختصارات `Ctrl`/`Alt`/`Meta` وتركيب IME (`isComposing` و`keyCode === 229`) والكتابة داخل حقول الإدخال والنص والاختيار والمحتوى القابل للتحرير المتداخلة. وتضبط المطابقة `tabindex="0"` على العنصر و`-1` على البقية، وتُطلق الحدث الصاعد `typeahead-match` من نوع `CustomEvent<TypeaheadMatchDetail>`.
+
+## الإكمال التلقائي {#combobox}
+
+إكمال تلقائي واعٍ بالعربية لحقل `<input>` مع قائمة منبثقة. الدوال الأربع في `src/combobox.ts` مستقلة عن Vue وعن DOM وآمنة مع SSR؛ و`useCombobox` تربطها بحالة تفاعلية، و`ComboBox` هو المكوّن الجاهز. تطوي التصفية الطرفين عبر `foldSearchText`، ويعيد الوضع التقريبي استخدام `fuzzyMatch`، ويعيد الإعلان استخدام `formatCount`، فيجد `احمد` العنوان `أَحْمَد`، ويجد `فاطمه` العنوان `فَاطِمَة`، ويجد `123` الرقم `١٢٣`، ويُعلن عدد النتائج بصيغ المثنى والجمع العربية. راجع [دليل الإكمال التلقائي](/ar/guide/combobox) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `comboboxFilter` | `<T>(items: readonly T[] \| null \| undefined, query: string \| null \| undefined, options?: ComboboxFilterOptions<T>) => ComboboxOption<T>[]` | تصفية مطويّة بترتيب المصدر؛ الاستعلام الفارغ أو المكوّن من حركات فقط يسرد كل العناصر حتى `limit`. |
+| `comboboxKeyboard` | `(key: string, state: ComboboxKeyboardState) => ComboboxKeyboardResult` | آلة حالة نقية للوحة المفاتيح؛ لا تعترض ArrowLeft/ArrowRight أبدًا. |
+| `comboboxAria` | `(options: ComboboxAriaOptions) => ComboboxAria` | سمات ARIA 1.2: `inputProps` و`listboxProps` و`optionProps(index, selected, disabled)`. |
+| `comboboxAnnounce` | `(count: number, locale?: string) => string` | نص منطقة حيّة لعدد النتائج؛ `''` للعدد صفر أو السالب أو غير المنتهي. |
+| `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة إكمال تلقائي تفاعلية وخصائص جاهزة للربط؛ آمنة مع SSR وتنظّف عند إيقاف النطاق. |
+| `ComboBox` | `<ComboBox v-model="value" :items="items" />` | مكوّن يُستورد محليًا بمنفذ `#option` ومنطقة حيّة مهذّبة. |
+
+```ts
+export type ComboboxMode = 'contains' | 'prefix' | 'fuzzy'
+
+export interface ComboboxOption<T> {
+  item: T
+  index: number
+}
+
+export interface ComboboxFilterOptions<T> {
+  getLabel?: (item: T, index: number) => string | null | undefined
+  mode?: ComboboxMode // default 'contains'
+  limit?: number // default 50
+}
+
+export interface ComboboxKeyboardState {
+  open: boolean
+  active: number | null
+  count: number
+  disabled?: readonly number[]
+  autoSelect?: boolean // default false
+  composing?: boolean // default false
+}
+
+export interface ComboboxKeyboardResult {
+  open: boolean
+  active: number | null
+  commit: boolean
+  close: boolean
+}
+
+export interface ComboboxAriaOptions {
+  id: string
+  open: boolean
+  active: number | null
+  label?: string
+  multiple?: boolean
+}
+
+export interface UseComboboxOptions<T> {
+  items: MaybeRefOrGetter<readonly T[] | null | undefined>
+  getLabel?: (item: T, index: number) => string
+  value?: MaybeRefOrGetter<T | null | undefined>
+  query?: MaybeRefOrGetter<string | null | undefined>
+  mode?: MaybeRefOrGetter<ComboboxMode | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  label?: MaybeRefOrGetter<string | null | undefined>
+  id?: string
+  onSelect?: (item: T, index: number) => void
+}
+```
+
+تتجاوز `comboboxFilter` عناصر `null`/`undefined`، وتقرأ التسميات من `getLabel` أو من العنصر نفسه (نص، أو خاصية نصية `label` أو `name` أو `text`)، ولا ترمي أخطاءً أبدًا. يطابق `'contains'` مقطعًا مطويًا في أي موضع (`matchesSearch`)، و`'prefix'` بداية مطويّة فقط، ويرتّب `'fuzzy'` عبر `fuzzyMatch` (عتبة افتراضية `0.6` وحد أدنى لطول الاستعلام المطوي `2`) ثم يعيد ترتيب المصدر؛ و`limit` الأقل من `1` يعيد `[]`.
+
+تأخذ `comboboxKeyboard` قيمة `KeyboardEvent.key` (مرّر `'Alt+ArrowDown'` لاختصار Alt) وتعيد الحالة الواجب تطبيقها. يفتح ArrowDown القائمة أو يتحرك نزولًا مع الالتفاف، وكذلك ArrowUp صعودًا، وكلاهما يتجاوز فهارس `disabled`؛ ومع `autoSelect` يفعّل الفتح أول خيار متاح (نزولًا) أو آخره (صعودًا). ويفتح Alt+ArrowDown دون تحريك. وينتقل Home/End إلى أول/آخر خيار متاح أثناء الفتح فقط. ويضبط Enter العلمين `commit` و`close` فقط أثناء الفتح مع خيار نشط غير معطّل. ويغلق Escape أولًا مع إبقاء `active`، ثم يمسح `active` في الضغطة التالية؛ ومع عدم وجود قائمة مفتوحة أو خيار نشط لا يُعالَج المفتاح. ولا يُعترض ArrowLeft وArrowRight أبدًا في أي اتجاه — فهما يحرّكان مؤشر الكتابة. و`composing: true` لا يعالج شيئًا، والمفاتيح غير المعالَجة تعيد الحالة كما هي ليقرّر المستدعي استدعاء `preventDefault()` من عدمه.
+
+تربط `comboboxAria` المعرّفات `${id}-listbox` و`${id}-option-${index}`: يحصل الحقل على `role="combobox"` و`aria-expanded` و`aria-controls` و`aria-autocomplete="list"` و`aria-activedescendant` فقط أثناء الفتح مع خيار نشط؛ وتحصل القائمة على `role="listbox"` و`aria-multiselectable="true"` عند `multiple`؛ وتحصل الخيارات على `role="option"` و`aria-selected` و`aria-disabled="true"` عند التعطيل. وتصبح `label` تسمية `aria-label` على الحقل والقائمة.
+
+تكتب `comboboxAnnounce` الصيغ `نتيجة واحدة` (1) و`نتيجتان` (2) و`{n} نتائج` (3–10) و`{n} نتيجة` (11+) للغات العربية بأرقام عربية هندية (ما لم يسمّ الوسم نظام أرقام آخر) وعزل Unicode، و`1 result` / `{n} results` لغيرها. وتعيد `useCombobox` المراجع `filtered` و`open` و`active` و`inputProps` و`listboxProps` و`optionProps(index)` و`announcement`؛ ويُحدَّث مرجع `query` القابل للكتابة عند الإدخال، ويُمرَّر الخيار النشط إلى العرض في جهة العميل، ويُصفَّر الفهرس النشط الخارج عن النطاق عند تقلّص القائمة المصفّاة، ويأتي `dir`/`locale` افتراضيًا من أقرب نطاق `<RtlProvider>` / `createRtl()`. يأخذ `ComboBox` الخصائص `items` و`modelValue` و`label` و`mode` و`dir` و`placeholder`، ويطلق الحدثين `update:modelValue` و`select`، ويكتب تسمية الخيار المختار في الحقل، ويتيح المنفذ `#option="{ item, index, label, active, selected }"`؛ وتستخدم قائمته المنبثقة خصائص منطقية ويعرض محتوى الخيارات نصًا، دون `v-html` أبدًا.
 
 ## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
 
