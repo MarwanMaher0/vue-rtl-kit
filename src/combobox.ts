@@ -422,20 +422,22 @@ const ENGLISH_COUNT_FORMS = {
  * `{n} نتائج` for 3–10 and `{n} نتيجة` for 11+, with Arabic-Indic digits
  * (unless the locale tag names another numbering system) and a Unicode
  * isolate around the number. Other locales get `1 result` / `{n} results`
- * with the locale's own digits. A count of `0`, a negative or non-finite
- * count returns `''` — an empty live region announces nothing. Never throws.
+ * with the locale's own digits. A count of `0` announces that there are no
+ * results (`لا توجد نتائج` / `No results`); a negative or non-finite count
+ * returns `''` — an empty live region announces nothing. Never throws.
  *
  * @example
  * comboboxAnnounce(2, 'ar') // 'نتيجتان'
  * comboboxAnnounce(11, 'ar') // '\u2068١١\u2069 نتيجة'
  * comboboxAnnounce(1, 'en') // '\u20681\u2069 result'
- * comboboxAnnounce(0, 'ar') // ''
+ * comboboxAnnounce(0, 'ar') // 'لا توجد نتائج'
  */
 export function comboboxAnnounce(count: number, locale = 'en'): string {
   try {
-    if (!Number.isFinite(count) || count <= 0) return ''
+    if (!Number.isFinite(count) || count < 0) return ''
     const tag = typeof locale === 'string' && locale.trim() ? locale.trim() : 'en'
     const arabic = /^ar(?:[-_]|$)/i.test(tag)
+    if (count === 0) return arabic ? 'لا توجد نتائج' : 'No results'
     return formatCount(count, arabic ? ARABIC_COUNT_FORMS : ENGLISH_COUNT_FORMS, {
       locale: tag,
       numberingSystem: arabic ? 'arab' : undefined,

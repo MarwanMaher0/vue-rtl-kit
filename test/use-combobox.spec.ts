@@ -139,7 +139,7 @@ describe('useCombobox', () => {
       await input.setValue('خالد')
       expect(combobox.active.value).toBeNull()
       expect(combobox.filtered.value).toEqual([])
-      expect(combobox.announcement.value).toBe('')
+      expect(combobox.announcement.value).toBe('No results')
     }
     finally {
       wrapper.unmount()
@@ -431,5 +431,23 @@ describe('useCombobox', () => {
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
       expect(combobox.open.value).toBe(true)
     })
+  })
+
+  it('announces when the query matches nothing, and stays silent while closed', async () => {
+    const query = ref('')
+    const { combobox, wrapper } = mountCombobox({ items: names, query })
+    try {
+      expect(combobox.announcement.value).toBe('')
+      await wrapper.get('input').setValue('zzz')
+      expect(combobox.filtered.value).toHaveLength(0)
+      expect(combobox.open.value).toBe(true)
+      expect(combobox.announcement.value).toBe('No results')
+      expect(wrapper.get('[role="status"]').text()).toBe('No results')
+      await wrapper.get('input').trigger('blur')
+      expect(wrapper.get('[role="status"]').text()).toBe('')
+    }
+    finally {
+      wrapper.unmount()
+    }
   })
 })

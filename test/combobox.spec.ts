@@ -219,12 +219,14 @@ describe('comboboxAnnounce', () => {
     expect(comboboxAnnounce(3, 'ar-u-nu-latn')).toBe(`${FSI}3${PDI} نتائج`)
   })
 
-  it('uses English forms for other locales and empty text for nothing to announce', () => {
+  it('uses English forms for other locales, a no-results message for zero, and empty text for invalid counts', () => {
     expect(comboboxAnnounce(1, 'en')).toBe(`${FSI}1${PDI} result`)
     expect(comboboxAnnounce(2, 'en')).toBe(`${FSI}2${PDI} results`)
     expect(comboboxAnnounce(11)).toBe(`${FSI}11${PDI} results`)
-    expect(comboboxAnnounce(0, 'ar')).toBe('')
-    expect(comboboxAnnounce(0, 'en')).toBe('')
+    expect(comboboxAnnounce(0, 'ar')).toBe('لا توجد نتائج')
+    expect(comboboxAnnounce(0, 'ar-EG')).toBe('لا توجد نتائج')
+    expect(comboboxAnnounce(0, 'en')).toBe('No results')
+    expect(comboboxAnnounce(0)).toBe('No results')
     expect(comboboxAnnounce(-2, 'ar')).toBe('')
     expect(comboboxAnnounce(Number.NaN, 'ar')).toBe('')
     expect(comboboxAnnounce(Number.POSITIVE_INFINITY)).toBe('')

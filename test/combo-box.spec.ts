@@ -156,10 +156,22 @@ describe('ComboBox', () => {
       expect(input.attributes('aria-activedescendant')).toBeUndefined()
       await input.setValue('لا يوجد')
       expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
-      expect(wrapper.get('[role="status"]').text()).toBe('')
+      expect(wrapper.get('[role="status"]').text()).toBe('No results')
       // Enter with nothing active never commits.
       await input.trigger('keydown', { key: 'Enter' })
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('announces zero results in the live region', async () => {
+    const wrapper = mount(ComboBox, { props: { items: cities, dir: 'rtl' }, attachTo: document.body })
+    try {
+      await wrapper.get('input').setValue('لا شيء مطابق')
+      expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+      expect(wrapper.get('[role="status"]').text()).toBe('No results')
     }
     finally {
       wrapper.unmount()
