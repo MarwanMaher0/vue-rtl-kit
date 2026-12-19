@@ -1057,6 +1057,19 @@ Sources:
 - [نسخ النص ثنائي الاتجاه إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard)
 - [Clipboard API](https://marwanmaher0.github.io/vue-rtl-kit/api#clipboard)
 
+## RTL tabs: tabKeyboard, tabIndicator, tabScrollTarget, tabAria, useTabs, and TabList
+
+`tabKeyboard(key, { index, count, dir, orientation = 'horizontal', activation = 'auto', disabled = [] })` is a pure, Vue-free helper returning `{ index, activate }`. In horizontal orientation, `ArrowRight` advances (`+1`) in LTR and moves to the previous tab (`-1`) in RTL, while `ArrowLeft` advances (`+1`) in RTL and moves to the previous tab (`-1`) in LTR. In `'vertical'` orientation, only `ArrowDown` (`+1`) and `ArrowUp` (`-1`) move focus. `Home` and `End` jump to the first and last enabled tabs; `Enter` and `' '` activate the current enabled tab for `'manual'` activation mode. Disabled tabs (`number[]`, `boolean[]`, or `Set<number>`) are skipped with wrap-around, and an empty or all-disabled list returns `{ index: -1, activate: false }`.
+
+`tabIndicator(rects, activeIndex, { dir, container })` takes `{ left, width }` rects from `getBoundingClientRect()` and returns `{ insetInlineStart, inlineSize }` in pixels measured from the inline-start edge (`rect.left - container.left` in LTR, `(container.left + container.width) - (rect.left + rect.width)` in RTL). `tabScrollTarget(rects, activeIndex, { dir, viewport, scrollStart, padding = 16 })` computes the logical inline scroll offset (`>= 0`) that brings the active tab fully into view with `padding` clearance. `tabAria({ id, index, selected, panelId })` returns `{ tabProps, panelProps }` with linked WAI-ARIA `role`, `id`, `aria-selected`, `aria-controls`, `tabindex`, `aria-labelledby`, and `hidden` attributes.
+
+`useTabs({ count, modelValue, dir, orientation, activation, disabled })` connects those pure helpers to Vue reactivity: `dir` accepts a value, ref, or getter and defaults to `useDirection().dir`; `indicatorStyle` is `{}` on the server (no `ResizeObserver`) and updates via `ResizeObserver` on the client; `scrollIntoView(i)` scrolls horizontally with negative `scrollLeft` in RTL; and removing a selected tab or flipping `dir` at runtime clamps `active` (and writable `modelValue`), preserves keyboard focus inside the tablist, and re-measures the indicator. `TabList` renders accessible `<button role="tab">` and `<div role="tabpanel">` elements with `modelValue`, `items`, `dir`, `orientation`, `label`, scoped slots `#tab` and `#panel`, logical-only CSS indicator styles, `prefers-reduced-motion: reduce` transition disabling, and no `v-html`.
+
+Sources:
+- [RTL tabs](https://marwanmaher0.github.io/vue-rtl-kit/guide/tabs)
+- [علامات التبويب في واجهات RTL](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tabs)
+- [Tabs API](https://marwanmaher0.github.io/vue-rtl-kit/api#tabs)
+
 ## Roving focus: createRovingFocus, useRovingFocus, and v-roving
 
 Direction-aware roving tabindex focus management for composite widgets (toolbars, tab lists, menus, and radio groups). `createRovingFocus(root, options?)` is a pure DOM helper with zero Vue imports returning `{ destroy, refresh, focus(index) }`. `useRovingFocus(containerRef, options?)` is a Vue composable that tracks reactive container refs and options and cleans up on unmount. `v-roving` (`vRoving` / `rovingDirective`) is a Vue directive registered globally by `createRtl()` as `roving` (unless `registerGlobals: false`). All three are SSR-safe.

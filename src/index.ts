@@ -112,6 +112,38 @@ export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './compon
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 
+export { tabAria, tabIndicator, tabKeyboard, tabScrollTarget } from './tabs'
+export type {
+  TabActivation,
+  TabAriaOptions,
+  TabAriaPanelProps,
+  TabAriaResult,
+  TabAriaTabProps,
+  TabDisabled,
+  TabIndicatorOptions,
+  TabIndicatorPosition,
+  TabKeyboardOptions,
+  TabKeyboardResult,
+  TabOrientation,
+  TabRect,
+  TabScrollTargetOptions,
+} from './tabs'
+export { useTabs } from './composables/useTabs'
+export type {
+  TabIndicatorStyle,
+  TabKeyEvent,
+  UseTabProps,
+  UseTabsOptions,
+  UseTabsReturn,
+} from './composables/useTabs'
+export { TabList } from './components/TabList'
+export type {
+  TabListItem,
+  TabListObjectItem,
+  TabPanelSlotProps,
+  TabSlotProps,
+} from './components/TabList'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'

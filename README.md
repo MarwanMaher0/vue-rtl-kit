@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 258.26 kB / ≤ 258.51 kB | 86.62 kB / ≤ 86.71 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 194.56 kB / ≤ 194.81 kB | 76.57 kB / ≤ 76.67 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -123,6 +123,8 @@ result against the size and dependency limits below:
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ tabKeyboard }` | 0.49 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ TabList }` | 2.99 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -344,6 +346,7 @@ excluded from `ModuleOptions`.
 | `useInlineScroll(target, options?)` | `UseInlineScrollReturn` | Readonly `offset`, `max`, `atStart`, `atEnd` refs plus `scrollTo()`, `scrollBy()`, `scrollToStart()`, `scrollToEnd()`. Uses a passive `scroll` listener and `ResizeObserver`, re-reads on `target` and `useDirection().dir` changes, cleans up on dispose, and is SSR-safe. Horizontal writing modes only. |
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useTabs(options)` | `UseTabsReturn` | Headless [RTL tabs](#rtl-tabs) (`active`, `dir`, `listRef`, `onKeydown`, `tabProps(i)`, `panelProps(i)`, `indicatorStyle`, `scrollIntoView(i)`, `select(i)`) with `ResizeObserver`-backed logical indicator positioning and RTL inline scrolling; SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
@@ -388,6 +391,7 @@ excluded from `ModuleOptions`.
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
+| `<TabList>` | `modelValue`, `items` (required), `dir?`, `orientation` (`'horizontal' \| 'vertical'`), `label?` | [RTL tabs](#rtl-tabs) with `#tab` and `#panel` scoped slots, logical-only CSS indicator positioning, `ResizeObserver` updates, `prefers-reduced-motion` transition disabling, and no `v-html`. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -533,6 +537,30 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### RTL tabs
+
+Import `TabList` locally for an accessible WAI-ARIA tab bar whose active indicator uses CSS logical properties only (`inset-inline-start`, `inline-size`, `inset-block-end`, `block-size`) and disables transitions automatically under `prefers-reduced-motion`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TabList } from 'vue-rtl-kit'
+
+const active = ref(0)
+const tabs = ['نظرة عامة', 'الفواتير', 'الفريق']
+</script>
+
+<template>
+  <TabList v-model="active" :items="tabs" label="أقسام الحساب">
+    <template #panel="{ item }">
+      <p>{{ item }}</p>
+    </template>
+  </TabList>
+</template>
+```
+
+In `dir="rtl"`, `ArrowLeft` advances toward inline-end and `ArrowRight` moves to the previous tab (with wrap-around and disabled-tab skipping); `'vertical'` orientation uses `ArrowUp` and `ArrowDown` only; `Home` and `End` jump to the first and last enabled tabs. If `dir` changes at runtime or a selected tab is removed, selection clamps to a valid enabled tab, keyboard focus stays inside the tab list, and `ResizeObserver` re-measures the indicator. Use `useTabs` for custom markup (`indicatorStyle` is `{}` on the server), or tree-shake the Vue-free `tabKeyboard`, `tabIndicator`, `tabScrollTarget`, and `tabAria` helpers directly. See the [tabs guide](./site/guide/tabs.md) ([العربية](./site/ar/guide/tabs.md)).
 
 ### Keyboard shortcuts
 
