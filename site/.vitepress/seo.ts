@@ -240,6 +240,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],
   },
+  'guide/toast': {
+    en: ['RTL toasts for Vue: ToastRegion and useToasts', 'Show toasts at a logical corner that moves with the direction, with mirrored swipe dismissal, reading-time durations, pause on hover and focus, and no slide under reduced motion.'],
+    ar: ['الإشعارات المنبثقة في Vue مع ToastRegion وuseToasts', 'اعرض الإشعارات في زاوية منطقية تنتقل مع الاتجاه، مع إغلاق بالسحب ينعكس في RTL، ومدة تناسب طول الرسالة، وإيقاف مؤقت عند التحويم والتركيز، ودون انزلاق عند تقليل الحركة.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],

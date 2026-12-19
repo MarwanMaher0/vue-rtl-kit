@@ -193,6 +193,104 @@ export interface RovingFocusController {
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
 
+## الإشعارات المنبثقة {#toasts}
+
+استورد `toastPlacement` و`toastDuration` و`createToastQueue` و`swipeDismiss` و`toastAria` و`useToasts` و`ToastRegion` من `vue-rtl-kit`. الخمس الأولى لا تعتمد على Vue ولا على DOM، والسبع كلها تعمل عند العرض على الخادم. راجع [دليل الإشعارات](/ar/guide/toast) للأمثلة.
+
+### دوال الموضع والمدة والسحب والدور
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `toastPlacement` | `(position?: ToastPosition, dir?: Direction) => ToastPlacement` | تحوّل موضعًا منطقيًا إلى إزاحات منطقية وإلى الجهة التي يدخل منها الإشعار. الافتراضيان: `'top-end'` و`'ltr'`. |
+| `toastDuration` | `(text: string, options?: ToastDurationOptions) => number` | المدة التي تحتاج إليها الرسالة على الشاشة بالمللي ثانية، بحسب عدد كلماتها. |
+| `swipeDismiss` | `(delta: number, options?: SwipeDismissOptions) => SwipeDismissResult` | تحدّد هل يغلق السحب الأفقي الإشعار، أم يعيده إلى مكانه، أم لا يُعدّ سحبًا. |
+| `toastAria` | `(toast: { kind?: ToastKind }) => ToastAria` | قيمة `role` و`aria-live` لإشعار من ذلك النوع. |
+
+قيم `ToastPosition` هي `'top-start'` و`'top-end'` و`'top-center'` و`'bottom-start'` و`'bottom-end'` و`'bottom-center'`. يُعامل أي موضع خارج هذه القائمة على أنه `'top-end'`، وأي اتجاه غير `'rtl'` على أنه `'ltr'`.
+
+النوع `ToastPlacement` هو `{ block, inline, insets, enter }`. قيمة `block` هي `'start'` أو `'end'`، وقيمة `inline` هي `'start'` أو `'center'` أو `'end'`. `insets` كائن من النوع `ToastInsets` يُنشر في النمط: `insetBlock` قيمتها `'0 auto'` أو `'auto 0'`، و`insetInline` قيمتها `'0 auto'` أو `'auto 0'`، أو `'0'` لمنطقة في الوسط تمتدّ على المحور السطري كله. تتوقف الإزاحات على الموضع وحده، ويحلّها المتصفّح بحسب اتجاه العنصر. `enter` هو `{ x, y }`، وكل منهما `-1` أو `0` أو `1` بوحدة حجم الإشعار نفسه على المحورين الفعليين. الموضع عند البداية أو النهاية يدخل من حافته السطرية، فتكون `x` مساوية `1` إذا كانت المنطقة على اليمين و`-1` إذا كانت على اليسار. الموضع في الوسط يدخل من حافته الكتلية: `y` تساوي `-1` في الأعلى و`1` في الأسفل.
+
+يتضمن `ToastDurationOptions` الحقول `base` (افتراضيًا `3000`) و`perWord` (`250`) و`min` (`3000`) و`max` (`10000`)، وكلها بالمللي ثانية. الناتج هو `base + words * perWord` مقرّبًا ومحصورًا بين `min` و`max`. الكلمة هي تتابع محارف بين مسافات يحتوي حرفًا أو رقمًا، فتُعدّ العربية المشكولة عدًّا عاديًا ولا تُعدّ علامات الترقيم المنفردة. إذا لم يكن التقدير عددًا، فالناتج `min`.
+
+يتضمن `SwipeDismissOptions` الحقول `dir` (افتراضيًا `'ltr'`) و`position` (`'top-end'`) و`threshold` (`60`). `delta` هي المسافة الأفقية بالبكسل، موجبة نحو اليمين. يغادر الإشعار نحو الحافة السطرية التي يقع عندها: الناتج `'dismiss'` إذا قطع السحب `threshold` بكسل على الأقل نحو تلك الحافة، و`'snap-back'` إذا قطع أقل، و`'none'` إذا اتجه إلى الجهة الأخرى أو كان صفرًا أو لم يكن عددًا. يقبل إشعار الوسط الجهتين.
+
+تعيد `toastAria` القيمة `{ role: 'alert', 'aria-live': 'assertive' }` للنوعين `'warning'` و`'error'`، والقيمة `{ role: 'status', 'aria-live': 'polite' }` للنوعين `'info'` و`'success'` وعند غياب النوع.
+
+### `createToastQueue`
+
+تتلقى `createToastQueue(options?: ToastQueueOptions): ToastQueue` الخيار `limit` (افتراضيًا `3`؛ القيم الأقل من `1` تصبح `1` وتُقتطع الكسور) والخيار `dedupe` (افتراضيًا `true`). القائمة غير قابلة للتعديل: تعيد كل دالة القائمة التالية وتترك الحالية دون تغيير. لا تقرأ القائمة ساعة ولا تضبط مؤقّتًا؛ مرّر كل وقت عددًا منتهيًا بالمللي ثانية.
+
+| العضو في `ToastQueue` | النوع | الوصف |
+| --- | --- | --- |
+| `toasts` | `readonly Toast[]` | الإشعارات في القائمة، الأقدم أولًا. |
+| `nextExpiry` | `number \| null` | أقرب وقت انتهاء بين الإشعارات الجارية، أو `null` إذا لم يكن هناك عدّ تنازلي. |
+| `add` | `(toast: ToastInput, now: number) => ToastAddResult` | تضيف إشعارًا أو تستبدله أو تدمجه. تعيد `{ queue, id, evicted, deduped }`. |
+| `dismiss` | `(id: string) => ToastQueueStep` | تزيل إشعارًا. |
+| `pause` | `(id: string, t: number) => ToastQueueStep` | توقف العدّ التنازلي لإشعار وتحفظ ما تبقّى من وقته. |
+| `resume` | `(id: string, t: number) => ToastQueueStep` | تستأنف العدّ من الوقت المحفوظ. |
+| `tick` | `(t: number) => ToastQueueStep` | تزيل كل إشعار حلّ وقت انتهائه عند `t` أو قبله. |
+| `setLimit` | `(limit: number) => { queue: ToastQueue, evicted: string[] }` | تغيّر الحدّ وتزيل ما يزيد عليه. |
+
+النوع `ToastQueueStep` هو `{ queue, expired }`، ولا تتضمن `expired` معرّفات إلا مع `tick`. تعيد `dismiss` و`pause` و`resume` و`tick` كائن القائمة نفسه إذا لم تغيّر شيئًا، كما في معرّف غير موجود أو إشعار موقوف أصلًا.
+
+النوع `ToastInput` هو `{ text: string, id?: string, kind?: ToastKind, duration?: number, sticky?: boolean, data?: unknown }`. قيم `ToastKind` هي `'info'` (الافتراضي) و`'success'` و`'warning'` و`'error'`. القيمة الافتراضية لـ`duration` هي `toastDuration(text)`، وتُستخدم أيضًا للقيم الصفرية والسالبة وغير العددية. الإشعار ذو `sticky` لا ينتهي ولا يُزاح. تُولَّد المعرّفات بالصيغة `toast-1` ثم `toast-2` وهكذا؛ تجنّب هذه الصيغة في معرّفاتك.
+
+تتبع `add` هذه القواعد:
+
+- مع `id` موجود في القائمة، يحلّ الإشعار الجديد محلّ القديم في مكانه، بعدد `1` ومؤقّت جديد.
+- دون `id` ومع تفعيل `dedupe`، يُدمج الإشعار الذي يطابق `kind` و`text` لإشعار في القائمة: يزيد `count` واحدًا، ويبدأ المؤقّت من جديد بالمدة الجديدة، وتُستبدل `data`، وتكون `deduped` مساوية `true`.
+- في غير ذلك يُضاف الإشعار إلى آخر القائمة. إذا تجاوزت القائمة حدّها، تُزال أقدم الإشعارات غير الثابتة وتُذكر في `evicted`. لا يُزاح الإشعار المضاف للتوّ ولا الإشعارات الثابتة، فقد تتجاوز قائمة من الإشعارات الثابتة حدّها.
+- الإشعار الذي يستبدل إشعارًا موقوفًا أو يُدمج فيه يبقى موقوفًا.
+
+يتضمن `Toast` الحقول `id` و`text` و`kind` و`duration` و`sticky` و`count` و`expiresAt` و`paused` و`remaining` و`data`، وكلها للقراءة فقط. قيمة `expiresAt` هي `Infinity` ما دام الإشعار موقوفًا أو ثابتًا. `remaining` هو الوقت المتبقّي عند آخر بدء أو توقف للعدّ.
+
+### `useToasts`
+
+تغلّف `useToasts(options?: UseToastsOptions): UseToastsReturn` قائمة انتظار في حالة تفاعلية لوسومك الخاصة. تعمل داخل مكوّن أو نطاق تأثيرات أو منفردة، وتوقف مؤقّتها ومستمعها عند التخلّص من المكوّن أو النطاق.
+
+| الحقل في `UseToastsOptions` | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `limit` | `MaybeRefOrGetter<number \| undefined>` | `3` |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | اتجاه أقرب `<RtlProvider>` أو مخزن `createRtl()`، ثم `'ltr'` |
+| `position` | `MaybeRefOrGetter<ToastPosition \| undefined>` | `'top-end'` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | `الإشعارات` إذا كانت لغة النطاق عربية، وإلا `Notifications` |
+| `dedupe` | `boolean` | `true` |
+| `threshold` | `number` | `60` |
+
+| العضو في `UseToastsReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `toasts` | `ComputedRef<readonly Toast[]>` | الإشعارات الظاهرة، الأقدم أولًا. |
+| `push` | `(toast: ToastInput \| string) => string` | تعرض إشعارًا وتعيد معرّفه. النص اختصار لـ`{ text }`. |
+| `dismiss` | `(id: string) => void` | تزيل إشعارًا واحدًا. |
+| `clear` | `() => void` | تزيل كل الإشعارات. |
+| `pauseAll` و`resumeAll` | `() => void` | توقفان كل العدّ التنازلي وتستأنفانه. الإشعارات المضافة أثناء التوقف تنتظر بوقتها كاملًا. |
+| `placement` | `ComputedRef<ToastPlacement>` | الموضع بحسب الموضع المنطقي والاتجاه الحاليين. |
+| `regionProps` | `ComputedRef<ToastRegionProps>` | اربطه بالحاوي: `role="region"` و`aria-label` و`dir`، ونمط `style` فيه `position: fixed` والإزاحات المنطقية وشبكة من عمود واحد محاذية للموضع و`pointer-events: none`. |
+| `itemProps` | `(id: string) => ToastItemProps` | اربطه بكل إشعار: `role` و`aria-live` و`data-toast-id` و`data-kind` و`tabindex="0"` ونمط `style` ومستمعات المؤشر والتركيز ولوحة المفاتيح. |
+
+تحتفظ الدالة بمؤقّت واحد مضبوط على أقرب انتهاء ويُعاد ضبطه بعد كل تغيير. لا تضبط مؤقّتًا على الخادم. يتوقف العدّ ما دامت `document.hidden` صحيحة، ويُستأنف بالوقت المتبقّي عند ظهور التبويب. تقليل قيمة `limit` التفاعلية يزيل أقدم الإشعارات غير الثابتة.
+
+توقف مستمعات `itemProps` الإشعار ما دام المؤشر فوقه أو التركيز داخله أو السحب جاريًا، ويُستأنف إذا انتفت الثلاثة. يغلق Escape الإشعار ويستدعي `preventDefault()`، إلا إذا كان الحدث ملغى من قبل. الضغط بالزر الأساسي خارج الروابط والأزرار وحقول النماذج يبدأ سحبًا: يحصل `style` على قيمة `transform` تتبع المؤشر نحو حافة الإشعار وعلى `transition: none`، وتُزالان عند الإفلات. يُمرَّر الإفلات إلى `swipeDismiss` بالاتجاه والموضع الساريين لحظتها. أضف انتقالًا على `transform` في CSS لتحريك العودة.
+
+### `ToastRegion`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `limit` | `number` | `3` |
+| `position` | `ToastPosition` | `'top-end'` |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `label` | `string` | `الإشعارات` أو `Notifications` |
+
+استورد المكوّن محليًا؛ لا تسجّله `createRtl()`. يعرض `<div class="rtl-toast-region">` بسمات `regionProps`، وبداخله `<div class="rtl-toast">` لكل إشعار بسمات `itemProps`. السمات الأخرى التي تمرّرها، ومنها `class` و`style`، تُضاف إلى المنطقة. لا يضيف المكوّن ألوانًا ولا مسافات ولا `z-index`.
+
+مرجع القالب إلى المكوّن من النوع `ToastRegionExposed`: فيه `push` و`dismiss` و`clear` و`pauseAll` و`resumeAll` كما في `useToasts`، ومعها `toasts` مصفوفة تفاعلية من النوع `readonly Toast[]`.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#toast` | `ToastSlotProps`: `{ toast: Toast, dismiss: () => void }` | محتوى إشعار واحد. الافتراضي عنصر `<span dir="auto">` فيه النص، متبوعًا بـ`×N` إذا زاد `count` على `1`. |
+
+تدخل الإشعارات الجديدة بحركة من Web Animations API مدتها ٢٠٠ مللي ثانية: تلاشٍ مع انزلاق من `placement.enter`. لا تُحرَّك الإشعارات إذا تحقّق `prefers-reduced-motion: reduce` أو غابت الواجهة. الإشعارات الظاهرة لا تُحرَّك مرة أخرى عند تغيّر الموضع أو الاتجاه.
+
 ## البحث بالكتابة {#typeahead}
 
 بحث بالبداية واعٍ بالعربية لقوائم الاختيار والقوائم والأشجار. لا تعتمد `createTypeahead` على Vue وهي آمنة مع SSR، بينما تكون `useTypeahead` غلافها التركيبي لـ Vue. تطوي كلتاهما المخزن المكتوب وكل عنوان عبر `foldSearchText`، فتطابق الحروف المجرّدة العناوين المشكولة وأشكال الألف والتاء المربوطة والألف المقصورة والأرقام المختلفة. راجع [دليل البحث بالكتابة](/ar/guide/typeahead) للاطلاع على الأمثلة.
