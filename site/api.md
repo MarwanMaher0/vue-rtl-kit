@@ -995,7 +995,7 @@ Arabic-aware autocomplete for an `<input>` with a listbox popup. The four helper
 | `comboboxFilter` | `<T>(items: readonly T[] \| null \| undefined, query: string \| null \| undefined, options?: ComboboxFilterOptions<T>) => ComboboxOption<T>[]` | Folded filtering in source order; an empty or marks-only query lists everything up to `limit`. |
 | `comboboxKeyboard` | `(key: string, state: ComboboxKeyboardState) => ComboboxKeyboardResult` | Pure keyboard state machine; never intercepts ArrowLeft/ArrowRight. |
 | `comboboxAria` | `(options: ComboboxAriaOptions) => ComboboxAria` | ARIA 1.2 `inputProps`, `listboxProps` and `optionProps(index, selected, disabled)`. |
-| `comboboxAnnounce` | `(count: number, locale?: string) => string` | Live-region result-count text; `''` for zero, negative or non-finite counts. |
+| `comboboxAnnounce` | `(count: number, locale?: string) => string` | Live-region result-count text; `'No results'` / `'لا توجد نتائج'` for zero; `''` for negative or non-finite counts. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive combobox state and bindings; SSR-safe, cleans up on scope dispose. |
 | `ComboBox` | `<ComboBox v-model="value" :items="items" />` | Locally imported component with an `#option` slot and a polite live region. |
 
@@ -1045,6 +1045,7 @@ export interface UseComboboxOptions<T> {
   mode?: MaybeRefOrGetter<ComboboxMode | undefined>
   dir?: MaybeRefOrGetter<Direction | undefined>
   label?: MaybeRefOrGetter<string | null | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
   id?: string
   onSelect?: (item: T, index: number) => void
 }
@@ -1056,7 +1057,7 @@ export interface UseComboboxOptions<T> {
 
 `comboboxAria` wires `${id}-listbox` and `${id}-option-${index}` ids: the input gets `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` only while open with an active option; the listbox gets `role="listbox"` and `aria-multiselectable="true"` when `multiple`; options get `role="option"`, `aria-selected` and `aria-disabled="true"` when disabled. A `label` becomes `aria-label` on the input and the listbox.
 
-`comboboxAnnounce` writes `نتيجة واحدة` (1), `نتيجتان` (2), `{n} نتائج` (3–10) and `{n} نتيجة` (11+) for Arabic locales with Arabic-Indic digits (unless the tag names another numbering system) and a Unicode isolate, and `1 result` / `{n} results` elsewhere. `useCombobox` returns `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)` and `announcement`; a writable `query` ref is updated on input, the active option scrolls into view client-side, an out-of-range active index resets when the filtered list shrinks, and `dir`/`locale` default to the nearest `<RtlProvider>` / `createRtl()` scope. `ComboBox` takes `items`, `modelValue`, `label`, `mode`, `dir` and `placeholder`, emits `update:modelValue` and `select`, writes the chosen label back into the input, and exposes `#option="{ item, index, label, active, selected }"`; its popup uses logical properties and renders option content as text, never `v-html`.
+`comboboxAnnounce` writes `نتيجة واحدة` (1), `نتيجتان` (2), `{n} نتائج` (3–10) and `{n} نتيجة` (11+) for Arabic locales with Arabic-Indic digits (unless the tag names another numbering system) and a Unicode isolate, and `1 result` / `{n} results` elsewhere. `useCombobox` returns `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)` and `announcement`; a writable `query` ref is updated on input, the active option scrolls into view client-side, the highlight follows the same item when items change while open (cleared if it is gone), blur, Tab and an outside press close the popup, ids are numbered per app, and `dir`/`locale` default to the nearest `<RtlProvider>` / `createRtl()` scope. `ComboBox` takes `items`, `modelValue`, `label`, `mode`, `dir`, `placeholder` and `locale`, emits `update:modelValue` and `select`, writes the chosen label back into the input, and exposes `#option="{ item, index, label, active, selected }"`; its popup uses logical properties and renders option content as text, never `v-html`.
 
 ## Keyboard shortcuts {#keyboard-shortcuts}
 

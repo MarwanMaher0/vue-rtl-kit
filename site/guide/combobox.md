@@ -100,7 +100,7 @@ The input carries `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-aut
 
 ## Announcements
 
-`comboboxAnnounce(count, locale)` writes the live-region text with the grammatical Arabic count through `formatCount`: the singular for 1, the dual for 2, `{n} نتائج` for 3–10 and `{n} نتيجة` for 11+, with Arabic-Indic digits (unless the locale tag names another numbering system) and a Unicode isolate around the number. Zero, negative and non-finite counts return `''` — an empty live region announces nothing.
+`comboboxAnnounce(count, locale)` writes the live-region text with the grammatical Arabic count through `formatCount`: the singular for 1, the dual for 2, `{n} نتائج` for 3–10 and `{n} نتيجة` for 11+, with Arabic-Indic digits (unless the locale tag names another numbering system) and a Unicode isolate around the number. Zero announces `لا توجد نتائج` (`No results` for other locales), so an empty list is not silent; negative and non-finite counts return `''` — an empty live region announces nothing.
 
 ```ts
 import { comboboxAnnounce } from 'vue-rtl-kit'
@@ -108,7 +108,7 @@ import { comboboxAnnounce } from 'vue-rtl-kit'
 comboboxAnnounce(1, 'ar') // → 'نتيجة واحدة'
 comboboxAnnounce(2, 'ar') // → 'نتيجتان'
 comboboxAnnounce(11, 'ar') // → '\u2068١١\u2069 نتيجة'
-comboboxAnnounce(0, 'ar') // → ''
+comboboxAnnounce(0, 'ar') // → 'لا توجد نتائج'
 comboboxAnnounce(1, 'en') // → '\u20681\u2069 result'
 ```
 
@@ -150,7 +150,7 @@ const { filtered, open, inputProps, listboxProps, optionProps, announcement } = 
 </template>
 ```
 
-`filtered` follows `items`, `query` and `mode` reactively. Typing opens the popup and resets the active option; a writable `query` ref is updated on input, while a getter is read-only. The active option scrolls into view with `scrollIntoView({ block: 'nearest' })` after each DOM update, client-side only. When the filtered list shrinks while open — items changed, or a narrower query — an out-of-range active index resets to `null`. `announcement` is `comboboxAnnounce` in the nearest `<RtlProvider>` / `createRtl()` locale while the popup is open. All listeners are bound through the returned props, so unmount removes them, and nothing touches the DOM on the server.
+`filtered` follows `items`, `query` and `mode` reactively. Typing opens the popup and resets the active option; a writable `query` ref is updated on input, while a getter is read-only. The active option scrolls into view with `scrollIntoView({ block: 'nearest' })` after each DOM update, client-side only. When the items change while an option is active, the highlight follows the same item to its new position and clears if that item is gone; it never moves silently to another item. Blur, `Tab` and a pointer press outside the input and the listbox close the popup, while clicking an option does not (its `mousedown` is prevented, so focus stays in the input). IME input is applied on `compositionend`, and `keyCode` 229 counts as composing. `announcement` is `comboboxAnnounce` in the `locale` option, else the nearest `<RtlProvider>` / `createRtl()` locale, while the popup is open; ids are numbered per app, so server renders produce the same ids. All listeners are bound through the returned props, so unmount removes them, and nothing touches the DOM on the server.
 
 ## Edge cases
 

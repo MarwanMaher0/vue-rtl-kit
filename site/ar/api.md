@@ -995,7 +995,7 @@ export interface TypeaheadController {
 | `comboboxFilter` | `<T>(items: readonly T[] \| null \| undefined, query: string \| null \| undefined, options?: ComboboxFilterOptions<T>) => ComboboxOption<T>[]` | تصفية مطويّة بترتيب المصدر؛ الاستعلام الفارغ أو المكوّن من حركات فقط يسرد كل العناصر حتى `limit`. |
 | `comboboxKeyboard` | `(key: string, state: ComboboxKeyboardState) => ComboboxKeyboardResult` | آلة حالة نقية للوحة المفاتيح؛ لا تعترض ArrowLeft/ArrowRight أبدًا. |
 | `comboboxAria` | `(options: ComboboxAriaOptions) => ComboboxAria` | سمات ARIA 1.2: `inputProps` و`listboxProps` و`optionProps(index, selected, disabled)`. |
-| `comboboxAnnounce` | `(count: number, locale?: string) => string` | نص منطقة حيّة لعدد النتائج؛ `''` للعدد صفر أو السالب أو غير المنتهي. |
+| `comboboxAnnounce` | `(count: number, locale?: string) => string` | نص منطقة حيّة لعدد النتائج؛ `'لا توجد نتائج'` / `'No results'` للعدد صفر، و`''` للعدد السالب أو غير المنتهي. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة إكمال تلقائي تفاعلية وخصائص جاهزة للربط؛ آمنة مع SSR وتنظّف عند إيقاف النطاق. |
 | `ComboBox` | `<ComboBox v-model="value" :items="items" />` | مكوّن يُستورد محليًا بمنفذ `#option` ومنطقة حيّة مهذّبة. |
 
@@ -1045,6 +1045,7 @@ export interface UseComboboxOptions<T> {
   mode?: MaybeRefOrGetter<ComboboxMode | undefined>
   dir?: MaybeRefOrGetter<Direction | undefined>
   label?: MaybeRefOrGetter<string | null | undefined>
+  locale?: MaybeRefOrGetter<string | undefined>
   id?: string
   onSelect?: (item: T, index: number) => void
 }
@@ -1056,7 +1057,7 @@ export interface UseComboboxOptions<T> {
 
 تربط `comboboxAria` المعرّفات `${id}-listbox` و`${id}-option-${index}`: يحصل الحقل على `role="combobox"` و`aria-expanded` و`aria-controls` و`aria-autocomplete="list"` و`aria-activedescendant` فقط أثناء الفتح مع خيار نشط؛ وتحصل القائمة على `role="listbox"` و`aria-multiselectable="true"` عند `multiple`؛ وتحصل الخيارات على `role="option"` و`aria-selected` و`aria-disabled="true"` عند التعطيل. وتصبح `label` تسمية `aria-label` على الحقل والقائمة.
 
-تكتب `comboboxAnnounce` الصيغ `نتيجة واحدة` (1) و`نتيجتان` (2) و`{n} نتائج` (3–10) و`{n} نتيجة` (11+) للغات العربية بأرقام عربية هندية (ما لم يسمّ الوسم نظام أرقام آخر) وعزل Unicode، و`1 result` / `{n} results` لغيرها. وتعيد `useCombobox` المراجع `filtered` و`open` و`active` و`inputProps` و`listboxProps` و`optionProps(index)` و`announcement`؛ ويُحدَّث مرجع `query` القابل للكتابة عند الإدخال، ويُمرَّر الخيار النشط إلى العرض في جهة العميل، ويُصفَّر الفهرس النشط الخارج عن النطاق عند تقلّص القائمة المصفّاة، ويأتي `dir`/`locale` افتراضيًا من أقرب نطاق `<RtlProvider>` / `createRtl()`. يأخذ `ComboBox` الخصائص `items` و`modelValue` و`label` و`mode` و`dir` و`placeholder`، ويطلق الحدثين `update:modelValue` و`select`، ويكتب تسمية الخيار المختار في الحقل، ويتيح المنفذ `#option="{ item, index, label, active, selected }"`؛ وتستخدم قائمته المنبثقة خصائص منطقية ويعرض محتوى الخيارات نصًا، دون `v-html` أبدًا.
+تكتب `comboboxAnnounce` الصيغ `نتيجة واحدة` (1) و`نتيجتان` (2) و`{n} نتائج` (3–10) و`{n} نتيجة` (11+) للغات العربية بأرقام عربية هندية (ما لم يسمّ الوسم نظام أرقام آخر) وعزل Unicode، و`1 result` / `{n} results` لغيرها. وتعيد `useCombobox` المراجع `filtered` و`open` و`active` و`inputProps` و`listboxProps` و`optionProps(index)` و`announcement`؛ ويُحدَّث مرجع `query` القابل للكتابة عند الإدخال، ويُمرَّر الخيار النشط إلى العرض في جهة العميل، ويتبع التمييز العنصر نفسه عند تغيّر العناصر أثناء الفتح (ويُمسح إن اختفى)، ويغلق فقدُ التركيز و`Tab` والضغطُ خارجًا القائمةَ، وتُرقَّم المعرّفات لكل تطبيق، ويأتي `dir`/`locale` افتراضيًا من أقرب نطاق `<RtlProvider>` / `createRtl()`. يأخذ `ComboBox` الخصائص `items` و`modelValue` و`label` و`mode` و`dir` و`placeholder` و`locale`، ويطلق الحدثين `update:modelValue` و`select`، ويكتب تسمية الخيار المختار في الحقل، ويتيح المنفذ `#option="{ item, index, label, active, selected }"`؛ وتستخدم قائمته المنبثقة خصائص منطقية ويعرض محتوى الخيارات نصًا، دون `v-html` أبدًا.
 
 ## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
 
