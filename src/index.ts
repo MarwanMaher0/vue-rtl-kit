@@ -337,6 +337,30 @@ export type {
   TypeaheadOptions,
 } from './typeahead'
 
+export { comboboxAnnounce, comboboxAria, comboboxFilter, comboboxKeyboard } from './combobox'
+export type {
+  ComboboxAria,
+  ComboboxAriaOptions,
+  ComboboxFilterOptions,
+  ComboboxInputAria,
+  ComboboxKeyboardResult,
+  ComboboxKeyboardState,
+  ComboboxListboxAria,
+  ComboboxMode,
+  ComboboxOption,
+  ComboboxOptionAria,
+} from './combobox'
+export { useCombobox } from './composables/useCombobox'
+export type {
+  ComboboxInputProps,
+  ComboboxListboxProps,
+  ComboboxOptionProps,
+  UseComboboxOptions,
+  UseComboboxReturn,
+} from './composables/useCombobox'
+export { ComboBox } from './components/ComboBox'
+export type { ComboBoxOptionSlotProps } from './components/ComboBox'
+
 export {
   getScrollInline,
   getScrollInlineMax,

@@ -1,0 +1,225 @@
+/**
+ * useCombobox: an Arabic-aware autocomplete input with a listbox popup.
+ *
+ * Wraps the pure helpers in `combobox.ts` with reactive state: the filtered
+ * list follows `items`, `query` and `mode`, the keyboard state machine drives
+ * `open` and `active`, the active option scrolls into view after each DOM
+ * update, and a localized announcement follows the result count. Nothing
+ * touches the DOM on the server, and scope disposal clears everything.
+ */
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
+import { computed, getCurrentScope, hasInjectionContext, inject, isReadonly, isRef, onScopeDispose, shallowRef, toValue, watch } from 'vue'
+import type {
+  ComboboxInputAria,
+  ComboboxListboxAria,
+  ComboboxMode,
+  ComboboxOption,
+  ComboboxOptionAria,
+} from '../combobox'
+import { comboboxAnnounce, comboboxAria, comboboxFilter, comboboxKeyboard } from '../combobox'
+import { isClient } from '../env'
+import { directionScopeKey, rtlInstanceKey } from '../keys'
+import type { Direction } from '../types'
+
+/** Options for {@link useCombobox}. */
+export interface UseComboboxOptions<T> {
+  /** The full option list; a ref or getter, `null` / `undefined` mean none. */
+  items: MaybeRefOrGetter<readonly T[] | null | undefined>
+  /** Read the searchable text of an item; defaults to the `comboboxFilter` label rules. */
+  getLabel?: (item: T, index: number) => string
+  /** The currently selected value, compared to items by identity for `aria-selected`. */
+  value?: MaybeRefOrGetter<T | null | undefined>
+  /**
+   * The input text. A writable ref is updated on input; a getter is
+   * read-only and the caller owns the text.
+   */
+  query?: MaybeRefOrGetter<string | null | undefined>
+  /** Matching mode; a ref or getter. Defaults to `'contains'`. */
+  mode?: MaybeRefOrGetter<ComboboxMode | undefined>
+  /** Direction; defaults to the nearest `<RtlProvider>` / `createRtl()` scope, else `'ltr'`. */
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  /** Accessible name shared by the input and the listbox. */
+  label?: MaybeRefOrGetter<string | null | undefined>
+  /** Base id for the ARIA wiring; generated when omitted. */
+  id?: string
+  /** Called with the committed item and its index in the source array. */
+  onSelect?: (item: T, index: number) => void
+}
+
+/** Attributes and listeners for the combobox `<input>` (`v-bind="inputProps"`). */
+export interface ComboboxInputProps extends ComboboxInputAria {
+  id: string
+  type: 'text'
+  dir: Direction
+  value: string
+  autocomplete: 'off'
+  onInput: (event: Event) => void
+  onKeydown: (event: KeyboardEvent) => void
+}
+
+/** Attributes for the listbox popup (`v-bind="listboxProps"`). */
+export type ComboboxListboxProps = ComboboxListboxAria
+
+/** Attributes and listeners for one option (`v-bind="optionProps(index)"`). */
+export interface ComboboxOptionProps extends ComboboxOptionAria {
+  onMouseenter: () => void
+  onMousedown: (event: MouseEvent) => void
+  onClick: () => void
+}
+
+/** Reactive state and bindings returned by {@link useCombobox}. */
+export interface UseComboboxReturn<T> {
+  /** The filtered options, in source order. */
+  filtered: ComputedRef<ComboboxOption<T>[]>
+  /** Whether the popup is open. */
+  open: Ref<boolean>
+  /** Active option index in `filtered`, or `null`. */
+  active: Ref<number | null>
+  /** Ready-to-bind input attributes and listeners. */
+  inputProps: ComputedRef<ComboboxInputProps>
+  /** Ready-to-bind listbox attributes. */
+  listboxProps: ComputedRef<ComboboxListboxProps>
+  /** Ready-to-bind attributes and listeners for the option at `index` in `filtered`. */
+  optionProps: (index: number) => ComboboxOptionProps
+  /** Live-region text for the current result count while open, else `''`. */
+  announcement: ComputedRef<string>
+}
+
+let uid = 0
+
+/**
+ * Bind an Arabic-aware combobox to your own `<input>` and listbox markup.
+ *
+ * `filtered` is {@link comboboxFilter} over `items`, `query` and `mode`.
+ * Typing opens the popup and resets the active option; ArrowDown / ArrowUp
+ * open or move with wrap-around, Home / End jump to the edges, Enter
+ * commits through `onSelect` and closes, Escape closes then clears, and
+ * ArrowLeft / ArrowRight always reach the caret — in RTL as in LTR. The
+ * active option is scrolled into view with `scrollIntoView({ block:
+ * 'nearest' })` after each DOM update, client-side only. When the filtered
+ * list shrinks while open, an out-of-range active index resets to `null`.
+ *
+ * `announcement` is {@link comboboxAnnounce} in the scope's locale while
+ * the popup is open. All listeners are bound through the returned props,
+ * so unmount removes them, and scope disposal stops the watchers. On the
+ * server no DOM API runs and the popup starts closed.
+ *
+ * @example
+ * const query = ref('')
+ * const { filtered, inputProps, listboxProps, optionProps } = useCombobox({
+ *   items: ['أَحْمَد', 'خالد', 'فاطمة'],
+ *   query,
+ *   onSelect: item => { query.value = item },
+ * })
+ */
+export function useCombobox<T>({
+  items, getLabel, value, query, mode, dir, label, id, onSelect,
+}: UseComboboxOptions<T>): UseComboboxReturn<T> {
+  const scope = hasInjectionContext() ? inject(directionScopeKey, null) ?? inject(rtlInstanceKey, null) : null
+  const baseId = id ?? `rtl-combobox-${++uid}`
+  const open = shallowRef(false)
+  const active = shallowRef<number | null>(null)
+  let disposed = false
+  if (getCurrentScope()) onScopeDispose(() => { disposed = true })
+
+  const filtered = computed(() => comboboxFilter(toValue(items), toValue(query), {
+    getLabel,
+    mode: toValue(mode),
+  }))
+
+  // Items change while open: an active index past the new end resets.
+  watch(filtered, (list) => {
+    if (active.value !== null && active.value >= list.length) active.value = null
+  })
+
+  const aria = computed(() => comboboxAria({
+    id: baseId,
+    open: open.value,
+    active: active.value,
+    label: toValue(label) ?? undefined,
+  }))
+
+  function commit(index: number | null): void {
+    if (index === null) return
+    const entry = filtered.value[index]
+    if (!entry) return
+    open.value = false
+    active.value = null
+    onSelect?.(entry.item, entry.index)
+  }
+
+  function onInput(event: Event): void {
+    if (disposed || (event as InputEvent).isComposing) return
+    const text = (event.target as HTMLInputElement | null)?.value ?? ''
+    if (isRef(query) && !isReadonly(query)) (query as Ref<string>).value = text
+    active.value = null
+    open.value = true
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (disposed || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return
+    if (event.altKey && event.key !== 'ArrowDown') return
+    const key = event.altKey ? 'Alt+ArrowDown' : event.key
+    const result = comboboxKeyboard(key, {
+      open: open.value,
+      active: active.value,
+      count: filtered.value.length,
+      composing: event.isComposing,
+    })
+    const navigation = key === 'ArrowDown' || key === 'ArrowUp' || key === 'Alt+ArrowDown' || key === 'Home' || key === 'End'
+    const handled = result.commit || result.close
+      || result.open !== open.value || result.active !== active.value
+      || (navigation && open.value)
+    if (!handled) return
+    event.preventDefault()
+    open.value = result.open
+    active.value = result.active
+    if (result.commit) commit(result.active)
+  }
+
+  // After Vue patches the options, keep the active one visible. Client only.
+  if (isClient) {
+    watch(active, (index) => {
+      if (index === null || !open.value) return
+      const element = document.getElementById(`${baseId}-option-${index}`)
+      if (element && typeof element.scrollIntoView === 'function') element.scrollIntoView({ block: 'nearest' })
+    }, { flush: 'post' })
+  }
+
+  const inputProps = computed<ComboboxInputProps>(() => ({
+    ...aria.value.inputProps,
+    id: baseId,
+    type: 'text',
+    dir: toValue(dir) ?? scope?.dir.value ?? 'ltr',
+    value: toValue(query) ?? '',
+    autocomplete: 'off',
+    onInput,
+    onKeydown,
+  }))
+
+  const listboxProps = computed<ComboboxListboxProps>(() => aria.value.listboxProps)
+
+  function optionProps(index: number): ComboboxOptionProps {
+    const entry = filtered.value[index]
+    const selected = entry !== undefined && entry.item === toValue(value)
+    return {
+      ...aria.value.optionProps(index, selected),
+      onMouseenter() {
+        if (!disposed) active.value = index
+      },
+      onMousedown(event) {
+        // Keep focus (and the caret) in the input while clicking an option.
+        event.preventDefault()
+      },
+      onClick() {
+        if (!disposed) commit(index)
+      },
+    }
+  }
+
+  const announcement = computed(() => (open.value
+    ? comboboxAnnounce(filtered.value.length, scope?.locale.value ?? 'en')
+    : ''))
+
+  return { filtered, open, active, inputProps, listboxProps, optionProps, announcement }
+}
