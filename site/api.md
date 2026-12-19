@@ -24,6 +24,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | Headless [RTL tabs](#tabs) with direction-mirrored keyboard navigation, linked ARIA attributes, `ResizeObserver`-driven logical `indicatorStyle`, and `scrollIntoView`; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
+| `useMenu` | `(options: UseMenuOptions) => UseMenuReturn` | State for a nested [menu](#menu): the open path, direction-aware keys, focus handling, ARIA props, and submenu placement. SSR-safe. |
 | `useBreadcrumbs` | `<T>(options: UseBreadcrumbsOptions<T>) => UseBreadcrumbsReturn<T>` | Reactive [breadcrumbs](#breadcrumbs) with a collapsible middle, direction-aware separators, isolated labels, a schema.org list, and optional width fitting; SSR-safe. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [Keyboard reordering](#reorder) for lists and grids with RTL-aware focus, a cancellable preview, and localized announcements; SSR-safe. |
 | `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | Reactive [carousel](#carousel) with step maths, mirrored keys, a signed offset, autoplay that respects reduced motion, and ARIA props for your own markup; SSR-safe. |
@@ -87,6 +88,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `StepperNav` | `<StepperNav v-model:current="current" :steps="steps" />` | [Stepper](#stepper) with connectors and a direction-aware progress bar. Import locally; it is not registered globally. |
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | Locally imported [star rating](#rating) with whole or half stars and a scoped `#star` slot. |
 | `BreadcrumbNav` | `<BreadcrumbNav :items="trail" dir="rtl" />` | [Breadcrumb trail](#breadcrumbs) as an ordered list with a reveal button, mirrored separators, isolated labels, scoped slots, and optional JSON-LD. Import locally. |
+| `MenuList` | `<MenuList :items="items" dir="rtl" />` | [Nested menu](#menu) behind a trigger button. Submenus open on the inline-end side and flip at the viewport edge; the arrow keys follow `dir`. Import locally. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -288,6 +290,86 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Menus {#menu}
+
+Import `menuKeyboard`, `submenuSide`, `menuTypeahead`, and `menuAria` from `vue-rtl-kit`. They are Vue-free and safe during SSR. `useMenu` and `MenuList` build on them. See the [menu guide](/guide/menu) for component and custom-markup examples.
+
+`MenuItem` describes one entry: `label?: string`, `separator?: true` (drawn as a divider and skipped by the keyboard), `disabled?: true`, and `items?: MenuItem[]`. An entry with a non-empty `items` array is a submenu trigger. Widen an entry with your own data through the generic type: `MenuItem<{ value: string }>`. Extra properties are passed through untouched, including to `onSelect` and the `#item` slot.
+
+### Keyboard and placement helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `menuKeyboard` | `(key: string, options: MenuKeyOptions) => MenuKeyResult` | Apply one key to an open path and return the new `{ path, action }`. The key that opens a submenu follows `dir`: ArrowLeft in RTL, ArrowRight in LTR. |
+| `submenuSide` | `(rect: MenuRect, submenuWidth: number, viewport?: number \| MenuViewport, dir: Direction) => MenuSide` | Return `'end'` (the inline-end side of the entry: right in LTR, left in RTL) or `'start'` when the submenu would overflow the viewport. |
+| `menuTypeahead` | `<Extra>(items: readonly MenuItem<Extra>[], buffer: string, current?: number) => number` | Index of the next entry whose folded `label` starts with the folded `buffer`, searching from `current + 1` with wrap. `-1` when nothing matches. |
+| `menuAria` | `(options?: MenuAriaOptions) => { menu, menuitem, group }` | Props for the `menu`, `menuitem`, and `group` roles of a menu tree. |
+
+`MenuKeyOptions` has `path: readonly number[]` (index of the current entry at every open level, outermost first; `[]` when closed), `items: readonly MenuItem[]`, `dir: Direction`, and `orientation?: 'vertical' | 'horizontal'` (default `'vertical'`). `MenuKeyResult` has the new `path` and an `action`:
+
+| Action | Keys | Meaning |
+| --- | --- | --- |
+| `'move'` | ArrowDown, ArrowUp, Home, End | The last index of the path changed. Wraps around and skips disabled entries and separators. |
+| `'open'` | The inline-end arrow on a submenu trigger, or ArrowDown / ArrowUp / Enter / Space on a closed menu | A level opened; the path ends at the entry to focus (its first enabled child, or the first or last entry of the root menu). |
+| `'close'` | The inline-start arrow inside a submenu, or Escape | One level closed. An empty path means the whole menu closed. |
+| `'activate'` | Enter, Space on a leaf entry | The entry at the path was chosen. |
+| `'none'` | Anything else, or a key that has no effect here | Leave the keyboard event alone. |
+
+In a horizontal menu (`orientation: 'horizontal'`) ArrowLeft and ArrowRight move and ArrowDown opens a submenu; ArrowUp closes it. Enter and Space on a submenu trigger open it instead of activating. A path that no longer matches the tree (an entry was removed, became a separator, or lost its submenu) is treated as its longest valid prefix, so `menuKeyboard` never throws.
+
+`submenuSide` takes the `left` and `right` of the parent entry as `getBoundingClientRect()` reports them, the width of the submenu, and the viewport either as a width (`number`, starting at `0`) or as `{ left?: number; width: number }`. It tries the inline-end side first and returns `'start'` when that side has less room than the submenu needs; when neither side fits, the side with more room wins. A non-finite width or viewport width (the default) never flips, so the answer is `'end'`.
+
+`menuTypeahead` folds labels with [`foldSearchText`](/guide/text-helpers), so `احمد` finds `أَحْمَد`. Disabled entries, separators, and entries without a label are skipped. Pass the index of the current entry as `current` so the search starts after it and wraps around; pass `-1` to start at the first entry.
+
+`menuAria` accepts `id?: string` (DOM id of the `role="menu"` element), `level?: number` (depth of the item; default `0`), `expanded?: boolean`, `hasPopup?: boolean`, and `orientation?: MenuOrientation`. `menuitem` gets `tabindex="0"` at level `0` and `tabindex="-1"` deeper, `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls` when `hasPopup` is set. `menuAria` does not set `aria-disabled`; add it yourself for disabled entries. `menu` carries the `id` and `aria-orientation` (`'vertical'` for every submenu), and `group` is `role="group"`.
+
+### `useMenu`
+
+`UseMenuOptions<Extra>` takes:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | `MaybeRefOrGetter<MenuItem<Extra>[]>` | Required | The entry tree. A ref, a getter, or a plain array. |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | Scope direction, then `'ltr'` | Direction the keys and submenu sides follow. |
+| `onSelect` | `(item: MenuItem<Extra>, path: number[]) => void` | | Called with the chosen leaf entry and its path. The menu closes afterwards. |
+| `trigger` | `MaybeRefOrGetter<HTMLElement \| null \| undefined>` | The focused element at `open()` | Element focus returns to when the menu closes. |
+| `hoverDelay` | `number` | `100` | Milliseconds an entry must be hovered before its submenu opens or a sibling's closes. |
+| `id` | `string` | `rtl-menu-N` | Base for the generated DOM ids. |
+
+| `UseMenuReturn` member | Type | Description |
+| --- | --- | --- |
+| `path` | `Ref<number[]>` | Index of the current entry at every open level, outermost first. `[]` while closed. |
+| `isOpen` | `ComputedRef<boolean>` | `true` while at least one level is open. |
+| `dir` | `ComputedRef<Direction>` | Resolved direction. |
+| `open` | `(path?: number[]) => void` | Open at `path`, or on the first enabled entry, and focus that entry. |
+| `close` | `(restoreFocus?: boolean) => void` | Close every level. Focus returns to the trigger unless `restoreFocus` is `false`. |
+| `activate` | `(path: number[]) => void` | Run a leaf entry through `onSelect`, or toggle the submenu of a trigger entry. |
+| `onKeydown` | `(event: MenuKeyEvent) => void` | Bind to the root menu's `keydown`. Applies `menuKeyboard`; Tab closes without moving focus. Printable keys are left alone for `menuTypeahead`. |
+| `itemProps` | `(path: number[]) => MenuItemProps` | Props for the entry at `path`: `id`, `role`, roving `tabindex`, `aria-disabled`, `aria-haspopup`, `aria-expanded`, `aria-controls`, `data-menu-path`, click and pointer handlers, and the `ref` used to focus and measure entries. |
+| `menuProps` | `(level?: number) => MenuProps` | Props for the menu element at `level`: `id`, `role="menu"`, `aria-orientation`, and `aria-labelledby` for submenus. Level `0` adds the `ref` and `onKeydown` that recognise outside presses and route keys. |
+| `side` | `(level?: number, submenuWidth?: number) => MenuSide` | Side for the submenu at `level` (`1` is the first submenu level; default: the deepest open level). Uses the parent entry's width unless you pass one. |
+| `hover`, `cancelHover` | `(path: number[]) => void`, `() => void` | Open the submenu of a trigger entry, or make a leaf entry current, after `hoverDelay`. `cancelHover` drops the pending timer; it is also cleared on unmount. |
+
+`MenuKeyEvent` accepts a `KeyboardEvent` or any object with `key` and `preventDefault()`. Modifier keys, `defaultPrevented` events, and IME composition are ignored.
+
+A pointer press outside the menu and its trigger closes the menu without moving focus. When the item tree changes while the menu is open, the path shrinks to the entries that still exist and focus follows. On the server nothing is measured, focused, or listened for, and `side()` answers `'end'`.
+
+### `MenuList`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `items` | `MenuItem[]` | Required |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `label` | `string` | `Menu`, or `القائمة` in RTL |
+
+The component emits `select` with the chosen entry and its path. The trigger is a button with `aria-haspopup="menu"` and `aria-expanded`; the root menu drops below it and each submenu is placed with `inset-inline-start` or `inset-inline-end` against the `dir` of the wrapper, so the same style puts it on the left in RTL and the right in LTR, and flips to the other side when the viewport has no room. Clicking the trigger toggles the menu; ArrowDown and ArrowUp on the trigger open it on the first or last entry, and Escape on the trigger closes it. Import the component locally.
+
+| Slot | Slot props | Replaces |
+| --- | --- | --- |
+| `#item` | `MenuItemSlotProps`: `{ item, path, index, active, disabled, hasPopup, expanded, activate }` | The label of every entry. `active` marks the current entry of the deepest open level; `activate()` chooses the entry. |
+
+Labels are rendered as text, never as HTML. Submenus fade in over 120 ms and appear at once under `prefers-reduced-motion`.
 
 ## Breadcrumbs {#breadcrumbs}
 

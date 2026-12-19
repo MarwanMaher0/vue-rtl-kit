@@ -286,6 +286,25 @@ export type {
   TabSlotProps,
 } from './components/TabList'
 
+export { menuKeyboard, submenuSide, menuTypeahead, menuAria } from './menu'
+export type {
+  MenuAction,
+  MenuAriaOptions,
+  MenuAriaProps,
+  MenuItem,
+  MenuKeyOptions,
+  MenuKeyResult,
+  MenuOrientation,
+  MenuRect,
+  MenuRoleProps,
+  MenuSide,
+  MenuViewport,
+} from './menu'
+export { useMenu } from './composables/useMenu'
+export type { MenuItemProps, MenuKeyEvent, MenuProps, UseMenuOptions, UseMenuReturn } from './composables/useMenu'
+export { MenuList } from './components/MenuList'
+export type { MenuItemSlotProps } from './components/MenuList'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'

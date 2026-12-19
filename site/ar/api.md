@@ -25,6 +25,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useBreadcrumbs` | `<T>(options: UseBreadcrumbsOptions<T>) => UseBreadcrumbsReturn<T>` | [مسار تنقّل تفاعلي](#breadcrumbs) مع طيّ للوسط وفواصل تتكيّف مع الاتجاه وتسميات معزولة وقائمة schema.org وملاءمة اختيارية للعرض؛ آمنة مع SSR. |
 | `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | [علامات تبويب مجردة لواجهات RTL](#tabs) مع تنقّل بالأسهم ينعكس حسب الاتجاه وسمات ARIA مترابطة ومؤشر منطقي يحدّثه `ResizeObserver` وتمرير `scrollIntoView`؛ آمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
+| `useMenu` | `(options: UseMenuOptions) => UseMenuReturn` | حالة [قائمة متداخلة](#menu): المسار المفتوح ومفاتيح تتبع الاتجاه وإدارة التركيز وخصائص ARIA وموضع القوائم الفرعية. آمنة مع SSR. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [إعادة ترتيب القوائم والشبكات بلوحة المفاتيح](#reorder) مع تركيز يتكيّف مع RTL ومعاينة قابلة للإلغاء وإعلانات موطّنة؛ آمنة مع SSR. |
 | `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | [عرض دوّار](#carousel) تفاعلي بحساب الخطوات ومفاتيح تنعكس في RTL وإزاحة موقّعة وتشغيل تلقائي يحترم تقليل الحركة وخصائص إتاحة لوسومك الخاصة؛ آمن مع SSR. |
 | `useStepper` | `(options: UseStepperOptions) => UseStepperReturn` | [أداة خطوات](#stepper) تفاعلية بحالات الخطوات وتنقّل متكيّف مع الاتجاه وخصائص جاهزة للربط للعناصر والقائمة وتقدّم؛ آمنة مع SSR. |
@@ -87,6 +88,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | [عرض دوّار](#carousel) يُستورد محليًا ويتقدّم نحو نهاية السطر بتحويل واحد، بأزرار صحيحة الاتجاه ومنافذ للشرائح ومحتوى الأزرار. |
 | `StepperNav` | `<StepperNav v-model:current="current" :steps="steps" />` | [أداة خطوات](#stepper) مع روابط بين الخطوات وشريط تقدّم متكيّف مع الاتجاه. استوردها محليًا؛ فهي غير مسجّلة عمومًا. |
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | مكوّن [تقييم بالنجوم](#rating) يُستورد محليًا ويدعم أنصاف النجوم ومنفذ `#star` ذا النطاق. |
+| `MenuList` | `<MenuList :items="items" dir="rtl" />` | [قائمة متداخلة](#menu) خلف زر فتح. تُفتح القوائم الفرعية في جهة نهاية السطر وتنتقل عند حافة نافذة العرض؛ وتتبع أسهم التنقّل `dir`. استورد المكوّن محليًا. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -288,6 +290,86 @@ export interface GridFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## القوائم والقوائم الفرعية {#menu}
+
+استورد `menuKeyboard` و`submenuSide` و`menuTypeahead` و`menuAria` من `vue-rtl-kit`. كلها لا تعتمد على Vue وآمنة عند العرض على الخادم، ويُبنى عليها `useMenu` و`MenuList`. راجع [دليل القوائم](/ar/guide/menu) لأمثلة المكوّن والوسوم المخصّصة.
+
+يصف `MenuItem` عنصرًا واحدًا: `label?: string` و`separator?: true` (يُرسم فاصلًا ويتخطّاه التنقّل) و`disabled?: true` و`items?: MenuItem[]`. العنصر الذي يحمل مصفوفة `items` غير الفارغة هو زر قائمة فرعية. وسّع العنصر ببياناتك عبر النوع العام: `MenuItem<{ value: string }>`. تُمرَّر الخصائص الإضافية كما هي، بما فيها إلى `onSelect` ومنفذ `#item`.
+
+### دوال لوحة المفاتيح والموضع
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `menuKeyboard` | `(key: string, options: MenuKeyOptions) => MenuKeyResult` | تطبّق مفتاحًا واحدًا على مسار مفتوح وتعيد `{ path, action }` الجديدة. المفتاح الذي يفتح قائمة فرعية يتبع `dir`: السهم الأيسر في RTL والأيمن في LTR. |
+| `submenuSide` | `(rect: MenuRect, submenuWidth: number, viewport?: number \| MenuViewport, dir: Direction) => MenuSide` | تعيد `'end'` (الجهة التي تنتهي عليها الأسطر: يمين في LTR ويسار في RTL) أو `'start'` عندما تتجاوز القائمة الفرعية نافذة العرض. |
+| `menuTypeahead` | `<Extra>(items: readonly MenuItem<Extra>[], buffer: string, current?: number) => number` | فهرس العنصر التالي الذي يبدأ عنوانه المطوي بـ`buffer` المطوي، بحثًا من `current + 1` مع الالتفاف. `-1` عندما لا يجد شيئًا. |
+| `menuAria` | `(options?: MenuAriaOptions) => { menu, menuitem, group }` | خصائص أدوار `menu` و`menuitem` و`group` في شجرة قائمة. |
+
+يحمل `MenuKeyOptions` الحقل `path: readonly number[]` (فهرس العنصر الحالي في كل مستوى مفتوح من الخارج إلى الداخل؛ و`[]` عند الإغلاق) والحقل `items: readonly MenuItem[]` والحقل `dir: Direction` والحقل الاختياري `orientation?: 'vertical' | 'horizontal'` (الافتراضي `'vertical'`). ويحمل `MenuKeyResult` المسار الجديد `path` وإجراءً `action`:
+
+| الإجراء | المفاتيح | المعنى |
+| --- | --- | --- |
+| `'move'` | ArrowDown وArrowUp وHome وEnd | تغيّر آخر فهرس في المسار. يلتفّ ويتخطّى العناصر المعطّلة والفواصل. |
+| `'open'` | سهم نهاية السطر على زر قائمة فرعية، أو ArrowDown / ArrowUp / Enter / Space على قائمة مغلقة | فُتح مستوى؛ وينتهي المسار عند العنصر الذي يجب التركيز عليه (أول عنصر متاح فيه، أو أول أو آخر عنصر في القائمة الجذرية). |
+| `'close'` | سهم بداية السطر داخل قائمة فرعية، أو Escape | أُغلق مستوى واحد. المسار الفارغ يعني إغلاق القائمة كلها. |
+| `'activate'` | Enter وSpace على عنصر ورقي | اختير العنصر الذي يشير إليه المسار. |
+| `'none'` | أي شيء آخر، أو مفتاح لا يؤدي شيئًا هنا | ترك حدث لوحة المفاتيح كما هو. |
+
+في القائمة الأفقية (`orientation: 'horizontal'`) يتحرك ArrowLeft وArrowRight ويفتح ArrowDown القائمة الفرعية، ويغلقها ArrowUp. وEnter وSpace على زر قائمة فرعية يفتحانه بدل اختياره. المسار الذي لم يعد يطابق الشجرة (حُذف عنصر أو صار فاصلًا أو فقد قائمته الفرعية) يُعامَل كأطول بادئة صالحة منه، فلا ترمي `menuKeyboard` أي خطأ.
+
+تأخذ `submenuSide` الحقلين `left` و`right` للعنصر الأب كما يعيدهما `getBoundingClientRect()`، وعرض القائمة الفرعية، ونافذة العرض إمّا كعرض (`number` يبدأ من `0`) أو بالصيغة `{ left?: number; width: number }`. تجرّب جهة نهاية السطر أولًا وتعيد `'start'` عندما تكون المساحة فيها أقل من حاجة القائمة الفرعية؛ وإذا لم تتّسع أي من الجهتين تفوز الجهة الأوسع. العرض أو عرض النافذة غير المحدود (الافتراضي) لا يقلب الجهة أبدًا، فتكون النتيجة `'end'`.
+
+يطوي `menuTypeahead` العناوين بـ[`foldSearchText`](/ar/guide/text-helpers)، فيجد `احمد` العنوان `أَحْمَد`. تُتخطّى العناصر المعطّلة والفواصل والعناصر بلا عنوان. مرّر فهرس العنصر الحالي في `current` ليبدأ البحث بعده ويلتفّ؛ ومرّر `-1` للبدء من العنصر الأول.
+
+يقبل `menuAria` الحقول `id?: string` (معرّف DOM لعنصر `role="menu"`) و`level?: number` (عمق العنصر؛ الافتراضي `0`) و`expanded?: boolean` و`hasPopup?: boolean` و`orientation?: MenuOrientation`. يحصل `menuitem` على `tabindex="0"` في المستوى `0` و`tabindex="-1"` في المستويات الأعمق، وعلى `aria-haspopup="menu"` و`aria-expanded` و`aria-controls` عند ضبط `hasPopup`. لا تضبط `menuAria` الخاصية `aria-disabled`؛ أضفها بنفسك للعناصر المعطّلة. يحمل `menu` الخاصية `id` و`aria-orientation` (`'vertical'` لكل قائمة فرعية)، و`group` هي `role="group"`.
+
+### `useMenu`
+
+يأخذ `UseMenuOptions<Extra>` الخيارات:
+
+| الخيار | النوع | الافتراضي | الوصف |
+| --- | --- | --- | --- |
+| `items` | `MaybeRefOrGetter<MenuItem<Extra>[]>` | مطلوب | شجرة العناصر: مرجع أو دالة جالب أو مصفوفة عادية. |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | اتجاه النطاق، ثم `'ltr'` | الاتجاه الذي يتبعه المفاتيح ومواضع القوائم الفرعية. |
+| `onSelect` | `(item: MenuItem<Extra>, path: number[]) => void` | | يُستدعى مع العنصر الورقي المختار ومساره. تُغلق القائمة بعده. |
+| `trigger` | `MaybeRefOrGetter<HTMLElement \| null \| undefined>` | العنصر المركّز عليه عند `open()` | العنصر الذي يعود إليه التركيز عند إغلاق القائمة. |
+| `hoverDelay` | `number` | `100` | الملّي ثانية التي يبقى فيها المؤشّر فوق عنصر قبل أن تُفتح قائمته الفرعية أو تُغلق قائمة أخيه. |
+| `id` | `string` | `rtl-menu-N` | أساس معرّفات DOM المولّدة. |
+
+| عضو `UseMenuReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `path` | `Ref<number[]>` | فهرس العنصر الحالي في كل مستوى مفتوح من الخارج إلى الداخل. `[]` عند الإغلاق. |
+| `isOpen` | `ComputedRef<boolean>` | `true` ما دام مستوى واحد على الأقل مفتوحًا. |
+| `dir` | `ComputedRef<Direction>` | الاتجاه المحلول. |
+| `open` | `(path?: number[]) => void` | يفتح عند `path`، أو عند أول عنصر متاح، ويركّز على ذلك العنصر. |
+| `close` | `(restoreFocus?: boolean) => void` | يغلق كل المستويات. يعود التركيز إلى زر الفتح ما لم يكن `restoreFocus` بالقيمة `false`. |
+| `activate` | `(path: number[]) => void` | يمرّر عنصرًا ورقيًا إلى `onSelect`، أو يبدّل القائمة الفرعية لزر قائمة فرعية. |
+| `onKeydown` | `(event: MenuKeyEvent) => void` | اربطه بحدث `keydown` في القائمة الجذرية. يطبّق `menuKeyboard`؛ ويغلق Tab دون تحريك التركيز. تُترك المفاتيح القابلة للطباعة إلى `menuTypeahead`. |
+| `itemProps` | `(path: number[]) => MenuItemProps` | خصائص العنصر عند `path`: `id` و`role` و`tabindex` المتنقّل و`aria-disabled` و`aria-haspopup` و`aria-expanded` و`aria-controls` و`data-menu-path` ومعالجات النقر والمؤشّر، و`ref` الذي يُستخدم للتركيز على العناصر وقياسها. |
+| `menuProps` | `(level?: number) => MenuProps` | خصائص عنصر القائمة في المستوى `level`: `id` و`role="menu"` و`aria-orientation` و`aria-labelledby` للقوائم الفرعية. يضيف المستوى `0` الخاصية `ref` و`onKeydown` اللذين يتعرّفان على الضغطات الخارجية ويوجّهان المفاتيح. |
+| `side` | `(level?: number, submenuWidth?: number) => MenuSide` | جهة القائمة الفرعية في المستوى `level` (`1` هو أول مستوى فرعي؛ الافتراضي أعمق مستوى مفتوح). يستخدم عرض العنصر الأب ما لم تمرّر عرضًا. |
+| `hover`، `cancelHover` | `(path: number[]) => void`، `() => void` | فتح القائمة الفرعية لزر قائمة فرعية، أو جعل عنصر ورقي هو الحالي، بعد `hoverDelay`. يلغي `cancelHover` المؤقّت المعلّق؛ ويُمسح أيضًا عند إزالة المكوّن. |
+
+يقبل `MenuKeyEvent` حدث `KeyboardEvent` أو أي كائن يحمل `key` و`preventDefault()`. تُهمَل مفاتيح التعديل والأحداث التي تكون `defaultPrevented` ومرحلة تكوين الكتابة (IME).
+
+ضغطة مؤشّر خارج القائمة وزر فتحها تغلق القائمة دون تحريك التركيز. وإذا تغيّرت شجرة العناصر بينما القائمة مفتوحة، يتقلّص المسار إلى العناصر الموجودة ويتبعه التركيز. على الخادم لا يُقاس أي شيء ولا يُركّز عليه ولا تُربط مستمعات، وتعيد `side()` القيمة `'end'`.
+
+### `MenuList`
+
+| الخاصية | النوع | الافتراضي |
+| --- | --- | --- |
+| `items` | `MenuItem[]` | مطلوب |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `label` | `string` | `Menu`، أو `القائمة` في RTL |
+
+يُطلق المكوّن `select` مع العنصر المختار ومساره. زر الفتح هو `<button>` يحمل `aria-haspopup="menu"` و`aria-expanded`؛ وتنزل القائمة الجذرية تحته، ويوضع كل قائمة فرعية بـ`inset-inline-start` أو `inset-inline-end` بحسب `dir` على الغلاف، فيضع النمط نفسه القائمة يسارًا في RTL ويمينًا في LTR، وتنتقل إلى الجهة الأخرى عندما لا تتّسع نافذة العرض. النقر على زر الفتح يبدّل القائمة؛ وArrowDown وArrowUp على الزر يفتحانها عند العنصر الأول أو الأخير، وEscape على الزر يغلقها. استورد المكوّن محليًا.
+
+| المنفذ | خصائص المنفذ | يستبدل |
+| --- | --- | --- |
+| `#item` | `MenuItemSlotProps`: `{ item, path, index, active, disabled, hasPopup, expanded, activate }` | عنوان كل عنصر. `active` يعني العنصر الحالي في أعمق مستوى مفتوح؛ و`activate()` تختار العنصر. |
+
+تُعرض العناوين كنص وليس كـ HTML أبدًا. تظهر القوائم الفرعية بتلاشٍ خلال 120 ملّي ثانية وتظهر فورًا مع `prefers-reduced-motion`.
 
 ## مسار التنقّل {#breadcrumbs}
 

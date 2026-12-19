@@ -304,6 +304,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],
   },
+  'guide/menu': {
+    en: ['Direction-aware menus and submenus for Vue', 'Open nested menus on the inline-end side, flip them at the viewport edge, and bind ArrowLeft or ArrowRight from dir with menuKeyboard, useMenu, and MenuList.'],
+    ar: ['قوائم وقوائم فرعية تتبع الاتجاه في Vue', 'افتح القوائم المتداخلة في جهة نهاية السطر وانقلها عند حافة نافذة العرض، واربط السهم الأيسر أو الأيمن بحسب dir عبر menuKeyboard وuseMenu وMenuList.'],
+  },
   'guide/breadcrumb': {
     en: ['RTL breadcrumbs for Vue: BreadcrumbNav and useBreadcrumbs', 'Render breadcrumb trails whose separators point toward the inline end, with isolated mixed-direction labels, a collapsible middle that keeps the current page, schema.org JSON-LD, and width fitting.'],
     ar: ['مسار التنقّل في Vue مع BreadcrumbNav وuseBreadcrumbs', 'اعرض مسارات تنقّل تشير فواصلها نحو نهاية السطر، مع تسميات معزولة تجمع العربية والإنجليزية، ووسط قابل للطيّ يُبقي الصفحة الحالية، وبيانات JSON-LD من schema.org، وملاءمة للعرض.'],
