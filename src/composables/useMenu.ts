@@ -6,7 +6,7 @@
  * and focuses nothing, and `side()` answers the default inline-end side.
  */
 import type { ComponentPublicInstance, ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, getCurrentScope, hasInjectionContext, inject, nextTick, onScopeDispose, ref, toValue, watch } from 'vue'
+import { computed, getCurrentInstance, getCurrentScope, hasInjectionContext, inject, nextTick, onScopeDispose, ref, toValue, watch } from 'vue'
 import { isClient } from '../env'
 import { directionScopeKey } from '../keys'
 import { menuItemAt, menuKeyboard, normalizeMenuPath, submenuSide } from '../menu'
@@ -93,7 +93,11 @@ export interface UseMenuReturn {
   cancelHover: () => void
 }
 
-let menuUid = 0
+// Ids count per app, never per module: a long-lived server renders many apps,
+// and a module-level counter would make server and client ids diverge.
+interface ScopedAppContext {
+  _rtlM?: number
+}
 
 export function useMenu<Extra extends object = object>(options: UseMenuOptions<Extra>): UseMenuReturn {
   const context = hasInjectionContext() ? inject(directionScopeKey, null) : null
@@ -101,7 +105,9 @@ export function useMenu<Extra extends object = object>(options: UseMenuOptions<E
   const tree = computed(() => toValue(options.items) ?? [])
   const path = ref<number[]>([]) as Ref<number[]>
   const isOpen = computed(() => path.value.length > 0)
-  const id = options.id ?? `rtl-menu-${++menuUid}`
+  const inst = getCurrentInstance()
+  const app = inst ? (inst.appContext as ScopedAppContext) : undefined
+  const id = options.id ?? `rtl-menu-${app ? (app._rtlM = (app._rtlM || 0) + 1) : 0}`
   const elements = new Map<string, HTMLElement>()
   // Bumped after each path change so the renderer can re-run `side()` once the submenu exists.
   const measured = ref(0)
