@@ -23,6 +23,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
+| `useBreadcrumbs` | `<T>(options: UseBreadcrumbsOptions<T>) => UseBreadcrumbsReturn<T>` | Reactive [breadcrumbs](#breadcrumbs) with a collapsible middle, direction-aware separators, isolated labels, a schema.org list, and optional width fitting; SSR-safe. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -62,6 +63,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
+| `BreadcrumbNav` | `<BreadcrumbNav :items="trail" dir="rtl" />` | [Breadcrumb trail](#breadcrumbs) as an ordered list with a reveal button, mirrored separators, isolated labels, scoped slots, and optional JSON-LD. Import locally. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -192,6 +194,87 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Breadcrumbs {#breadcrumbs}
+
+Import `breadcrumbSeparator`, `collapseBreadcrumbs`, `fitBreadcrumbs`, `breadcrumbLabel`, `breadcrumbSchema`, `schemaToJsonLd`, `breadcrumbAria`, `breadcrumbToggleLabel`, `useBreadcrumbs`, and `BreadcrumbNav` from `vue-rtl-kit`. All work during SSR; the helpers import no Vue code. See the [breadcrumbs guide](/guide/breadcrumb) for component and custom-markup examples.
+
+### Collapse and separator helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `breadcrumbSeparator` | `(kind?: BreadcrumbSeparatorKind, dir?: Direction) => BreadcrumbSeparator` | Pick the separator glyph for a direction. `chevron` (default) and `arrow` point toward the inline end; `slash` and `dot` do not change. |
+| `breadcrumbRange` | `(total: number, options?: CollapseBreadcrumbsOptions) => BreadcrumbRange` | Resolve how many leading (`keepFirst`) and trailing (`keepLast`) items a trail of `total` items keeps, and whether anything is `collapsed`. |
+| `collapseBreadcrumbs` | `<T>(items: readonly T[], options?: CollapseBreadcrumbsOptions) => CollapsedBreadcrumbs<T>` | Split a trail into `visible` and `hidden` items in logical order. The last item is always visible. |
+| `fitBreadcrumbs` | `(widths: readonly number[], options: FitBreadcrumbsOptions) => number` | Count how many middle items fit in an available width. |
+| `breadcrumbLabel` | `(text: string, options?: BreadcrumbLabelOptions) => string` | Strip bidi controls, truncate to `maxChars` grapheme clusters with an ellipsis, and wrap the label in a Unicode isolate. |
+| `breadcrumbToggleLabel` | `(count: number, options?: BreadcrumbToggleLabelOptions) => string` | Name the reveal button: `Show 3 hidden items`, or `Hide 3 items` with `expanded: true`. Counts are truncated to integers and clamped at `0`. |
+
+`BreadcrumbItem` is `{ label: string; href?: string }`. The last item of a trail is the current page and has no `href`. `BreadcrumbSeparatorKind` is `'chevron' | 'slash' | 'dot' | 'arrow'`. An unknown kind falls back to `chevron`. `BreadcrumbSeparator` is `{ char: string, mirrored: boolean }`, where `mirrored` is `true` only for a chevron or arrow in RTL. Render `char` in its own element; a mirrored character must sit in an LTR isolate (`dir="ltr"` with `unicode-bidi: isolate`) because the bidi algorithm mirrors `‹` and `›` back inside RTL text. `BreadcrumbNav` does this for you.
+
+`CollapseBreadcrumbsOptions` has `maxVisible?: number` (default `4`; the maximum number of rendered entries, the reveal button included), `keepFirst?: number` (default `1`) and `keepLast?: number` (default `2`; always at least `1`). Finite values are truncated to integers, non-finite values use their defaults, and `maxVisible` is at least `1`. A trail that fits `maxVisible` is returned whole with an empty `hidden`. Otherwise one entry goes to the reveal button and the rest is split between the two ends: `keepLast` never takes the last item away and `keepFirst` shrinks first when the limits do not fit together. With the defaults a trail of six items gives `visible: [A, E, F]` and `hidden: [B, C, D]`; zero items give three empty results.
+
+`FitBreadcrumbsOptions` has `available: number`, `separatorWidth?: number` (default `0`) and `ellipsisWidth?: number` (default `0`), all in pixels. `widths` holds one width per item in logical order. The first and last items always render, so the result is between `0` and `widths.length - 2`. When the whole trail fits, the result is `widths.length - 2`; otherwise the layout `[first] [gap] [k middle items] [last]` is checked with the widest middle items first, so the answer holds whichever items `collapseBreadcrumbs` keeps. Fewer than three items give `0`.
+
+`BreadcrumbLabelOptions` has `dir?: DirectionOrAuto` (default `'auto'`) and `maxChars?: number` (default `32`, the ellipsis included). `'ltr'` and `'rtl'` force the isolate direction; `'auto'` wraps the label in `FSI … PDI` so its first strong character decides. Embedded bidi control characters are stripped first; a label that is empty afterwards gives `''`. Truncation happens on grapheme cluster boundaries (`Intl.Segmenter`, falling back to code points where it is unavailable), trailing whitespace is trimmed, and `\u2026` is appended inside the limit. A `maxChars` that is not an integer of at least `1` throws `TypeError`.
+
+`BreadcrumbToggleLabelOptions` has `expanded?: boolean`. Labels are English: `Show 1 hidden item`, `Show 3 hidden items`, `Hide 3 items`.
+
+### Schema and accessibility helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `breadcrumbSchema` | `(items: readonly BreadcrumbItem[], options?: BreadcrumbSchemaOptions) => BreadcrumbSchema` | Build a schema.org `BreadcrumbList` with 1-based positions in logical order. |
+| `schemaToJsonLd` | `(schema: unknown) => string` | Serialise a schema for `<script type="application/ld+json">`, escaping `<`, `>`, `&`, U+2028 and U+2029. `undefined` gives `''`. |
+| `breadcrumbAria` | `(options?: BreadcrumbAriaOptions) => BreadcrumbAria` | Return `navProps` for the landmark and `itemProps(isCurrent)` for a crumb. |
+
+`BreadcrumbSchema` is `{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: BreadcrumbSchemaItem[] }` and `BreadcrumbSchemaItem` is `{ '@type': 'ListItem', position: number, name: string, item?: string }`. `BreadcrumbSchemaOptions` has `baseUrl?: string` (default `'/'`), an absolute URL used to resolve relative `href` values the way the browser resolves links; an `href` that already has a scheme is kept as it is. `name` is the full label, never truncated. An item without an `href` has no `item`, which is valid for the current page. Never reverse the list for RTL. The function throws `TypeError` when an item has no string `label`, or when a relative `href` is resolved without an absolute `baseUrl`. `schemaToJsonLd` returns valid JSON in which `<`, `>` and `&` become `\u003c`, `\u003e` and `\u0026`, so a label can never close the script element or break out of a JavaScript string.
+
+`BreadcrumbAriaOptions` has `label?: string` (default `'Breadcrumb'`). `BreadcrumbAria` is `{ navProps: BreadcrumbNavProps, itemProps: (isCurrent: boolean) => BreadcrumbItemProps }`: `navProps` is `{ 'aria-label': label }` for the `<nav>`, `itemProps(true)` is `{ 'aria-current': 'page' }` and `itemProps(false)` is `{}`.
+
+### `useBreadcrumbs`
+
+`UseBreadcrumbsOptions<T extends BreadcrumbItem>` takes `items` as `MaybeRefOrGetter<readonly T[]>` (the trail in logical order) and optional `dir`, `separator`, `maxVisible`, `keepFirst`, `keepLast`, `maxChars`, `baseUrl` and `container` as `MaybeRefOrGetter` values. Direction resolves from `dir`, then the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'`; it is never inferred from the labels or the locale. A new trail or a new `maxVisible`, `keepFirst` or `keepLast` collapses the trail again.
+
+| `UseBreadcrumbsReturn<T>` member | Type | Description |
+| --- | --- | --- |
+| `visible` | `ComputedRef<T[]>` | Items to render: the kept leading items followed by the kept trailing items, or every item while expanded. |
+| `hidden` | `ComputedRef<T[]>` | Items the reveal button stands for. Empty while expanded. |
+| `hiddenCount` | `ComputedRef<number>` | Number of items the collapsed state hides, also while expanded. |
+| `hiddenAt` | `ComputedRef<number>` | Position in `visible` where the hidden items and the reveal button belong. |
+| `separator` | `ComputedRef<BreadcrumbSeparator>` | Separator for the resolved direction. |
+| `expand`, `collapse` | `() => void` | Show every item, or return to the collapsed trail. `expand()` does nothing while the whole trail is visible. |
+| `isExpanded` | `Ref<boolean>` | `true` after `expand()` until `collapse()`, a new trail or a new limit. |
+| `toggleLabel` | `ComputedRef<string>` | Accessible name of the reveal button (`breadcrumbToggleLabel` for `hiddenCount`). |
+| `label` | `(item: T) => string` | `breadcrumbLabel` for one item with `maxChars`. |
+| `schema` | `ComputedRef<BreadcrumbSchema>` | `breadcrumbSchema` for the complete trail with `baseUrl`. |
+| `aria` | `BreadcrumbAria` | `navProps` for the `<nav>` and `itemProps(isCurrent)` for a crumb. |
+| `dir` | `ComputedRef<Direction>` | Resolved direction. |
+
+With a `container`, the composable observes the element with a `ResizeObserver` and measures the crumbs rendered inside it through the `data-crumb`, `data-crumb-separator` and `data-crumb-toggle` attributes. It feeds the widths to `fitBreadcrumbs` and lowers `visible` whenever the crumbs do not fit the container's width; items that are not rendered are estimated at the width of the widest crumb measured so far, so the result never overflows and never oscillates. Nothing is measured on the server or when the element has no width, and the observer is disconnected on unmount.
+
+### `BreadcrumbNav`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `items` | `BreadcrumbItem[]` | Required |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `separator` | `BreadcrumbSeparatorKind` | `'chevron'` |
+| `maxVisible` | `number` | `4` |
+| `maxChars` | `number` | `32` |
+| `baseUrl` | `string` | `'/'` |
+| `jsonLd` | `boolean` | `false` |
+
+Import `BreadcrumbNav` locally; `createRtl()` does not register it. The root is a `<nav>` with `dir` and `aria-label="Breadcrumb"`; an `aria-label` attribute overrides the default name. The trail is an ordered list whose last item carries `aria-current="page"`. A crumb with an `href` renders an `<a>`, the current page a `<span>`. The collapsed middle is replaced by a `<button>` with `aria-expanded` and a label from `breadcrumbToggleLabel`; `maxVisible` counts the button. Changing `dir` at runtime flips the separators in place; the labels keep their logical order. The component uses logical CSS properties only, does not measure its width, and is safe to render on the server.
+
+With `json-ld`, the component renders a `<script type="application/ld+json">` after the list. Pass an absolute `baseUrl` when the trail has relative `href` values.
+
+| Slot | Slot props | Replaces |
+| --- | --- | --- |
+| `#item` | `BreadcrumbItemSlotProps`: `{ item: BreadcrumbItem, index: number, current: boolean, label: string }` | The link or text of a crumb. `index` is the logical position in the complete trail; `label` is the isolated and shortened label. |
+| `#separator` | `BreadcrumbSeparatorSlotProps`: `{ char: string, mirrored: boolean, dir: Direction, index: number }` | The separator glyph before the crumb at `index`. |
+
+Slots replace only content: the component retains the list items, `aria-current` on the current crumb, the `aria-hidden` separator wrapper, and the reveal button. Put text or decorative icons in the slots, not buttons or extra links.
 
 ## Typeahead {#typeahead}
 

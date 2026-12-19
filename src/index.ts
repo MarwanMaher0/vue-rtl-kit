@@ -109,6 +109,39 @@ export type {
 } from './pagination'
 export { BidiText, PaginationNav, RtlProvider } from './components'
 export type { PaginationArrowSlotProps, PaginationItemSlotProps } from './components/PaginationNav'
+export { BreadcrumbNav } from './components/BreadcrumbNav'
+export type { BreadcrumbItemSlotProps, BreadcrumbSeparatorSlotProps } from './components/BreadcrumbNav'
+export {
+  breadcrumbAria,
+  breadcrumbLabel,
+  breadcrumbRange,
+  breadcrumbSchema,
+  breadcrumbSeparator,
+  breadcrumbToggleLabel,
+  collapseBreadcrumbs,
+  fitBreadcrumbs,
+  schemaToJsonLd,
+} from './breadcrumb'
+export type {
+  BreadcrumbAria,
+  BreadcrumbAriaOptions,
+  BreadcrumbItem,
+  BreadcrumbItemProps,
+  BreadcrumbLabelOptions,
+  BreadcrumbNavProps,
+  BreadcrumbRange,
+  BreadcrumbSchema,
+  BreadcrumbSchemaItem,
+  BreadcrumbSchemaOptions,
+  BreadcrumbSeparator,
+  BreadcrumbSeparatorKind,
+  BreadcrumbToggleLabelOptions,
+  CollapseBreadcrumbsOptions,
+  CollapsedBreadcrumbs,
+  FitBreadcrumbsOptions,
+} from './breadcrumb'
+export { useBreadcrumbs } from './composables/useBreadcrumbs'
+export type { UseBreadcrumbsOptions, UseBreadcrumbsReturn } from './composables/useBreadcrumbs'
 export { SmsCounter } from './components/SmsCounter'
 export type { SmsCounterSlotProps } from './components/SmsCounter'
 

@@ -240,6 +240,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL pagination for Vue: PaginationNav and usePagination', 'Build accessible page controls with Arabic-Indic digits, stable page ranges and ellipses, mirrored arrow keys, and SSR-safe focus management.'],
     ar: ['التنقّل بين الصفحات في Vue مع PaginationNav وusePagination', 'أنشئ أزرار تنقّل ميسّرة بالأرقام العربية الهندية ونطاق ثابت الطول مع علامات حذف، وأسهم تنعكس في RTL، وإدارة للتركيز تدعم العرض على الخادم.'],
   },
+  'guide/breadcrumb': {
+    en: ['RTL breadcrumbs for Vue: BreadcrumbNav and useBreadcrumbs', 'Render breadcrumb trails whose separators point toward the inline end, with isolated mixed-direction labels, a collapsible middle that keeps the current page, schema.org JSON-LD, and width fitting.'],
+    ar: ['مسار التنقّل في Vue مع BreadcrumbNav وuseBreadcrumbs', 'اعرض مسارات تنقّل تشير فواصلها نحو نهاية السطر، مع تسميات معزولة تجمع العربية والإنجليزية، ووسط قابل للطيّ يُبقي الصفحة الحالية، وبيانات JSON-LD من schema.org، وملاءمة للعرض.'],
+  },
   'guide/typeahead': {
     en: ['Arabic typeahead for listboxes, menus, and trees', 'Move focus in listboxes, menus, and trees as users type Arabic without tashkeel, across alef forms, ta marbuta, alef maqsura, and digit systems with createTypeahead and useTypeahead.'],
     ar: ['البحث بالكتابة في القوائم والأشجار', 'انقل التركيز داخل قوائم الاختيار والقوائم والأشجار أثناء كتابة العربية دون تشكيل، مع توحيد أشكال الألف والتاء المربوطة والألف المقصورة وأنظمة الأرقام عبر createTypeahead وuseTypeahead.'],

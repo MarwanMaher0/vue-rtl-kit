@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 249.44 kB / ≤ 249.69 kB | 83.60 kB / ≤ 83.70 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 188.34 kB / ≤ 188.59 kB | 73.88 kB / ≤ 73.98 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 259.10 kB / ≤ 259.35 kB | 86.71 kB / ≤ 86.81 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 195.45 kB / ≤ 195.70 kB | 76.57 kB / ≤ 76.67 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -123,6 +123,8 @@ result against the size and dependency limits below:
 | `{ useShortcut }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ paginationRange }` | 0.40 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ usePagination }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ collapseBreadcrumbs }` | 0.31 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ BreadcrumbNav }` | 2.97 kB / < 3.00 kB | directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -346,6 +348,7 @@ excluded from `ModuleOptions`.
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useTypeahead(containerRef, options?)` | `TypeaheadController` | Arabic-aware prefix typeahead (`refresh`, `reset`, `destroy`) for listboxes, menus, and trees. Folds typed text and labels with `foldSearchText`, cycles repeated characters, skips disabled/hidden items, and is SSR-safe. |
 | `useShortcut(shortcut, handler, options?)` | `void` | Bind a [keyboard shortcut](#keyboard-shortcuts) after mount and clean up on unmount. Accepts a ref or getter for the shortcut, target, and enabled state. |
 | `useKashidaJustify(elRef, textRef, options?)` | `ComputedRef<string>` | Fit a [single-line Arabic heading](#kashida-justification) to its content width, optionally capped by `targetUnits` in pixels. Renders the source text during SSR. |
@@ -388,6 +391,7 @@ excluded from `ModuleOptions`.
 | `<RtlProvider>` | `dir`, `locale`, `tag` (`'div'`, `null` for renderless), `isolate` (`true`) | Scopes a subtree to its own direction. Slot props: `{ dir, isRtl, setDirection, toggleDirection }`. |
 | `<TextDiff>` | `before`, `after`, `as` (`'span'`), `granularity` (`'word' \| 'char'`), `ignoreTashkeel`, `ignoreTatweel`, `normalizeDigits`, `normalizeAlef` (all `false`) | Renders every segment isolated in logical order inside a `dir="auto"` container — equal text in a `<span>`, changes in `<ins>`/`<del>` — with a visually hidden Arabic/English screen-reader alternative. Import locally; see [Text diffs](#text-diffs). |
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
+| `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -533,6 +537,30 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### Breadcrumbs
+
+Import `BreadcrumbNav` locally; it is not registered by `createRtl()`. Pass the trail in logical order and let `dir` lay it out: the last item is the current page and is never collapsed.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { BreadcrumbNav } from 'vue-rtl-kit'
+
+const trail = ref([
+  { label: 'Home', href: '/' },
+  { label: 'المنتجات', href: '/products' },
+  { label: 'Laptops', href: '/products/laptops' },
+  { label: 'X15' },
+])
+</script>
+
+<template>
+  <BreadcrumbNav :items="trail" dir="rtl" max-visible="4" json-ld base-url="https://example.com" />
+</template>
+```
+
+Long trails collapse to `Home … Laptops X15` with a button that reveals the middle; `maxVisible` counts the button. Separators point toward the inline end (`›` in LTR, `‹` in RTL) and are mirrored only for `chevron` and `arrow`; `slash` and `dot` stay the same. Each label is isolated with `FSI … PDI` and cut on grapheme boundaries at `maxChars`, so `Account (2)` keeps its brackets between Arabic crumbs. `jsonLd` renders a schema.org `BreadcrumbList` with 1-based positions and absolute URLs, escaped for a `<script>` element. Use `useBreadcrumbs({ items, dir, maxVisible, container })` for your own markup: it returns `visible`, `hidden`, `hiddenAt`, `separator`, `expand`, `collapse`, `isExpanded`, `toggleLabel` and `schema`, and with a `container` it fits the trail to the element's width through a `ResizeObserver`. The Vue-free `collapseBreadcrumbs`, `fitBreadcrumbs`, `breadcrumbSeparator`, `breadcrumbLabel`, `breadcrumbSchema`, `schemaToJsonLd` and `breadcrumbAria` work in routers and server routes. Direction resolves from `dir`, then the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'`. See the [breadcrumbs guide](./site/guide/breadcrumb.md) ([العربية](./site/ar/guide/breadcrumb.md)).
 
 ### Keyboard shortcuts
 
