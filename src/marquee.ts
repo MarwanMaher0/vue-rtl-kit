@@ -133,7 +133,13 @@ function nonNegative(value: number | undefined, fallback = 0): number {
 
 function sanitizeKeyframeName(name: string): string {
   const cleaned = typeof name === 'string' ? name.replace(/[^A-Za-z0-9_-]/g, '') : ''
-  return cleaned || 'rtl-marquee'
+  if (!cleaned) return 'rtl-marquee'
+  // A valid CSS identifier starts with a letter or `_`, optionally after one `-`;
+  // CSS-wide keywords and `none` are not allowed as animation names either.
+  if (!/^-?[A-Za-z_]/.test(cleaned) || /^(?:none|initial|inherit|unset|revert|revert-layer|default)$/i.test(cleaned)) {
+    return `rtl-marquee-${cleaned.replace(/^-+/, '')}`.replace(/-+$/, '') || 'rtl-marquee'
+  }
+  return cleaned
 }
 
 /**

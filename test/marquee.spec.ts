@@ -134,6 +134,27 @@ describe('marqueeKeyframes', () => {
   })
 })
 
+describe('keyframe name sanitiser', () => {
+  const nameOf = (rule: string): string => /^@keyframes (\S+) \{/.exec(rule)![1]!
+  const validIdent = /^(?:-?[A-Za-z_][A-Za-z0-9_-]*)$/
+
+  it.each(['1abc', '123', '--x', '--', '-', '-1', '-9lives', '', '   ', ';;;', '1;', 'none', 'inherit', '9-à'])(
+    'never returns an invalid CSS identifier for %j',
+    (input) => {
+      const keyframes = nameOf(marqueeKeyframes(input, { direction: 'left', distance: 100 }))
+      expect(keyframes).toMatch(validIdent)
+      const style = marqueeStyle({ direction: 'left', duration: 10, paused: false, name: input })
+      expect(style.animationName).toMatch(validIdent)
+      expect(style.animationName).not.toBe('')
+    },
+  )
+
+  it('keeps valid names unchanged', () => {
+    expect(nameOf(marqueeKeyframes('custom-ticker_2', { direction: 'left', distance: 10 }))).toBe('custom-ticker_2')
+    expect(nameOf(marqueeKeyframes('-vendor-x', { direction: 'left', distance: 10 }))).toBe('-vendor-x')
+  })
+})
+
 describe('marqueeStyle', () => {
   it('returns animation none when reducedMotion is true', () => {
     expect(marqueeStyle({ direction: 'left', duration: 12, paused: false, reducedMotion: true })).toEqual({
