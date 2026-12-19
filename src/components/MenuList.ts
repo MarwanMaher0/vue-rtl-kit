@@ -62,9 +62,13 @@ function motionReduced(): boolean {
  * Fade a submenu in over 120 ms once it is in the DOM. Nothing runs under
  * `prefers-reduced-motion`, where the submenu simply appears.
  */
+const entered = new WeakSet<Element>()
+
 function enter(element: Element | ComponentPublicInstance | null): void {
   const el = element instanceof HTMLElement ? element : null
-  if (!el || motionReduced() || typeof el.animate !== 'function') return
+  // Vue runs a function ref on every patch; fade each submenu in only once.
+  if (!el || entered.has(el) || motionReduced() || typeof el.animate !== 'function') return
+  entered.add(el)
   el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' })
 }
 

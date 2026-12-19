@@ -103,6 +103,8 @@ export function useMenu<Extra extends object = object>(options: UseMenuOptions<E
   const isOpen = computed(() => path.value.length > 0)
   const id = options.id ?? `rtl-menu-${++menuUid}`
   const elements = new Map<string, HTMLElement>()
+  // Bumped after each path change so the renderer can re-run `side()` once the submenu exists.
+  const measured = ref(0)
   let root: HTMLElement | null = null
   let triggerAtOpen: HTMLElement | null = null
   let hoverTimer: ReturnType<typeof setTimeout> | undefined
@@ -130,6 +132,8 @@ export function useMenu<Extra extends object = object>(options: UseMenuOptions<E
       if (focus) focusCurrent()
     }
   }
+
+  watch(path, () => measured.value++, { flush: 'post' })
 
   // Keep the open path inside the tree when entries are removed, become
   // separators, or lose their submenu while the menu is open. Focus that sat
@@ -233,10 +237,17 @@ export function useMenu<Extra extends object = object>(options: UseMenuOptions<E
   function side(level = path.value.length - 1, submenuWidth?: number): MenuSide {
     const parent = level >= 1 && path.value.length >= level ? elements.get(path.value.slice(0, level).join('-')) : undefined
     if (!parent) return 'end'
-    const rect = parent.getBoundingClientRect()
+    void measured.value
+    // The submenu is positioned against its offset parent (the entry's wrapper),
+    // not against the entry, and its own box says how wide it really is.
+    const submenu = isClient ? document.getElementById(menuId(level)) : null
+    const anchor = submenu?.offsetParent instanceof HTMLElement && submenu.offsetParent !== document.body ? submenu.offsetParent : parent
+    const rect = anchor.getBoundingClientRect()
+    const real = submenu?.getBoundingClientRect().width ?? 0
+    const width = submenuWidth ?? (real || rect.width)
     // A document without layout (or a server) has no viewport to overflow against.
     const viewport = isClient && document.documentElement.clientWidth > 0 ? document.documentElement.clientWidth : Number.POSITIVE_INFINITY
-    return submenuSide(rect, submenuWidth ?? rect.width, viewport, dir.value)
+    return submenuSide(rect, width, viewport, dir.value)
   }
 
   function hover(at: number[]): void {

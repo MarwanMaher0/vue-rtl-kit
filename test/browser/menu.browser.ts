@@ -1,4 +1,4 @@
-import { userEvent } from '@vitest/browser/context'
+import { page, userEvent } from '@vitest/browser/context'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -12,19 +12,11 @@ const items: MenuItem[] = [
   { label: 'Export' },
 ]
 
-/** Keep submenus narrow so both sides of an entry have room in the small test viewport. */
-function narrowSubmenus(host: HTMLElement): void {
-  const style = document.createElement('style')
-  style.textContent = '.rtl-menu-submenu { min-inline-size: 0 !important; }'
-  host.appendChild(style)
-}
-
 describe('MenuList in real Chromium', () => {
   afterEach(removeHosts)
 
   it('opens submenus to the left of their entry in RTL, where ArrowLeft opens and ArrowRight closes', async () => {
     const host = attachHost(document.createElement('section'))
-    narrowSubmenus(host)
     const dir = ref<'rtl' | 'ltr'>('rtl')
     // In RTL the root menu hangs to the left of its trigger, in LTR to its
     // right. Leave room on the inline-end side of the entries in both cases.
@@ -96,7 +88,6 @@ describe('MenuList in real Chromium', () => {
 
   it('flips a submenu that would overflow the viewport and keeps focus inside the open levels', async () => {
     const host = attachHost(document.createElement('section'))
-    narrowSubmenus(host)
     const wrapper = mount(MenuList, {
       props: { items, dir: 'rtl', label: 'File' },
       attachTo: host,
@@ -134,6 +125,56 @@ describe('MenuList in real Chromium', () => {
       await userEvent.click(document.body)
       await settle()
       expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('flips by the real width of the submenu when its entry is narrower than the submenu', async () => {
+    await page.viewport(900, 700)
+    const host = attachHost(document.createElement('section'))
+    const wide: MenuItem[] = [
+      { label: 'New' },
+      { label: 'Open', items: [{ label: 'W'.repeat(18) }, { label: 'Folder' }] },
+    ]
+    const wrapper = mount(MenuList, { props: { items: wide, dir: 'rtl', label: 'File' }, attachTo: host })
+    const settle = async (): Promise<void> => {
+      await nextTick()
+      await nextTick()
+    }
+    try {
+      const menu = wrapper.get('.rtl-menu').element as HTMLElement
+      menu.style.position = 'absolute'
+      menu.style.top = '0px'
+      menu.style.left = '0px'
+      const trigger = wrapper.get<HTMLButtonElement>('.rtl-menu-trigger')
+      await userEvent.click(trigger.element)
+      await settle()
+      // Slide the menu so that the entry has more room on its left than its own
+      // width, but less than the submenu needs.
+      const entry = wrapper.get('[data-menu-path="1"]').element
+      await userEvent.click(entry)
+      await settle()
+      const submenuWidth = wrapper.get('.rtl-menu-submenu').element.getBoundingClientRect().width
+      const entryWidth = entry.getBoundingClientRect().width
+      expect(submenuWidth).toBeGreaterThan(entryWidth + 40)
+      await userEvent.keyboard('{Escape}')
+      await settle()
+      menu.style.left = `${(entryWidth + submenuWidth) / 2 - entry.getBoundingClientRect().left}px`
+      await settle()
+      const room = entry.getBoundingClientRect().left
+      expect(room).toBeGreaterThan(entryWidth)
+      expect(room).toBeLessThan(submenuWidth)
+
+      await userEvent.click(entry)
+      await settle()
+      const submenu = wrapper.get('.rtl-menu-submenu').element.getBoundingClientRect()
+      const parent = entry.getBoundingClientRect()
+      // No room on its left: it opens against the right edge of the entry and stays on screen.
+      expect(submenu.left).toBeGreaterThanOrEqual(parent.right - 1)
+      expect(submenu.left).toBeGreaterThanOrEqual(0)
+      expect(submenu.right).toBeLessThanOrEqual(window.innerWidth)
     }
     finally {
       wrapper.unmount()

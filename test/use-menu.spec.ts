@@ -407,6 +407,41 @@ describe('useMenu', () => {
     }
   })
 
+  it('flips by the measured submenu width and the offset parent, not by the width of the entry', async () => {
+    const { wrapper, menu } = renderMenu({ dir: 'rtl' })
+    document.body.append(wrapper.element)
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get: () => 1024 })
+    wrapper.get<HTMLElement>('#trigger').element.focus()
+    menu.open([1, 0])
+    await flush()
+    const entry = wrapper.get<HTMLElement>('[data-menu-path="1"]').element
+    const submenu = wrapper.get<HTMLElement>('#' + menu.menuProps(1).id).element
+    const wrapperEl = document.createElement('li')
+    const rect = (left: number, width: number): DOMRect => ({ left, right: left + width, width, height: 20, top: 0, bottom: 20, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
+    try {
+      // The entry is a narrow 80 px button; the submenu is 300 px wide. In RTL
+      // it needs 300 px to the left of the entry, and only 200 px are there.
+      entry.getBoundingClientRect = () => rect(200, 80)
+      expect(menu.side(1)).toBe('end')
+      submenu.getBoundingClientRect = () => rect(0, 300)
+      expect(menu.side(1)).toBe('start')
+      // An explicit width still wins over the measurement.
+      expect(menu.side(1, 20)).toBe('end')
+
+      // The submenu is placed against its offset parent, here wider than the entry:
+      // its left edge, not the entry's, is where the submenu ends.
+      submenu.getBoundingClientRect = () => rect(0, 150)
+      expect(menu.side(1)).toBe('end')
+      wrapperEl.getBoundingClientRect = () => rect(120, 400)
+      Object.defineProperty(submenu, 'offsetParent', { configurable: true, get: () => wrapperEl })
+      expect(menu.side(1)).toBe('start')
+    }
+    finally {
+      delete (document.documentElement as { clientWidth?: number }).clientWidth
+      wrapper.element.remove()
+    }
+  })
+
   it('keeps the open path valid when entries change under it', async () => {
     const items = ref<MenuItem[]>([{ label: 'A', items: [{ label: 'a1' }, { label: 'a2' }] }, { label: 'B' }]) as Ref<MenuItem[]>
     const { wrapper, menu } = renderMenu({}, items)
