@@ -50,6 +50,7 @@ export const ComboBox = /*#__PURE__*/ defineComponent({
     mode: { type: String as PropType<ComboboxMode>, default: 'contains' },
     dir: { type: String as PropType<Direction>, default: undefined },
     placeholder: { type: String, default: undefined },
+    locale: { type: String, default: undefined },
   },
   emits: {
     'update:modelValue': (_item: unknown) => true,
@@ -66,6 +67,7 @@ export const ComboBox = /*#__PURE__*/ defineComponent({
       mode: () => props.mode,
       dir: () => props.dir,
       label: () => props.label,
+      locale: () => props.locale,
       onSelect: (item, index) => {
         query.value = labelOf(item)
         emit('update:modelValue', item)

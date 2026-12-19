@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { ComboBox, RtlProvider } from '../src'
 
 const cities = ['أَحْمَد آباد', 'الإسكندرية', 'خالد سيتي', 'فَاطِمَة بور']
@@ -175,6 +175,28 @@ describe('ComboBox', () => {
     }
     finally {
       wrapper.unmount()
+    }
+  })
+
+  it('takes a locale prop for the announcement, ahead of the provider and outside one', async () => {
+    const plain = mount(ComboBox, { props: { items: cities, locale: 'ar' }, attachTo: document.body })
+    const provided = mount(RtlProvider, {
+      props: { dir: 'rtl', locale: 'ar' },
+      slots: { default: () => h(ComboBox, { items: cities, locale: 'en' }) },
+      attachTo: document.body,
+    })
+    try {
+      await plain.get('input').setValue('الإسكندرية')
+      expect(plain.get('[role="status"]').text()).toBe('نتيجة واحدة')
+      await plain.get('input').setValue('لا شيء مطابق')
+      expect(plain.get('[role="status"]').text()).toBe('لا توجد نتائج')
+
+      await provided.get('input').setValue('الإسكندرية')
+      expect(provided.get('[role="status"]').text()).toBe('\u20681\u2069 result')
+    }
+    finally {
+      plain.unmount()
+      provided.unmount()
     }
   })
 })

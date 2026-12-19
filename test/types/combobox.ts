@@ -71,6 +71,7 @@ export const view = h(ComboBox, {
   mode: 'fuzzy',
   dir: 'rtl',
   placeholder: 'ابحث عن مدينة',
+  locale: 'ar',
   'onUpdate:modelValue': (value: unknown) => { selected.value = value as City | null },
   'onSelect': (_item: unknown, _index: number) => {},
 })

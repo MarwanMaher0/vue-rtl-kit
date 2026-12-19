@@ -450,4 +450,18 @@ describe('useCombobox', () => {
       wrapper.unmount()
     }
   })
+
+  it('announces in the locale option, which wins over the direction scope', async () => {
+    const locale = ref('ar')
+    const { combobox, wrapper } = mountCombobox({ items: names, query: ref(''), locale })
+    try {
+      await wrapper.get('input').setValue('خالد')
+      expect(combobox.announcement.value).toBe('نتيجة واحدة')
+      locale.value = 'en'
+      expect(combobox.announcement.value).toBe('\u20681\u2069 result')
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
 })

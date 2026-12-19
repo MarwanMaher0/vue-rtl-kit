@@ -40,6 +40,8 @@ export interface UseComboboxOptions<T> {
   dir?: MaybeRefOrGetter<Direction | undefined>
   /** Accessible name shared by the input and the listbox. */
   label?: MaybeRefOrGetter<string | null | undefined>
+  /** Locale of the result-count announcement; defaults to the nearest scope's locale, else `'en'`. */
+  locale?: MaybeRefOrGetter<string | undefined>
   /** Base id for the ARIA wiring; generated when omitted. */
   id?: string
   /** Called with the committed item and its index in the source array. */
@@ -111,7 +113,7 @@ let detachedId = 0
  * popup; clicking an option does not, because its `mousedown` is prevented
  * and keeps the focus in the input.
  *
- * `announcement` is {@link comboboxAnnounce} in the scope's locale while
+ * `announcement` is {@link comboboxAnnounce} in `locale` (else the scope's) while
  * the popup is open. All listeners are bound through the returned props,
  * so unmount removes them, and scope disposal stops the watchers. On the
  * server no DOM API runs and the popup starts closed.
@@ -125,7 +127,7 @@ let detachedId = 0
  * })
  */
 export function useCombobox<T>({
-  items, getLabel, value, query, mode, dir, label, id, onSelect,
+  items, getLabel, value, query, mode, dir, label, locale, id, onSelect,
 }: UseComboboxOptions<T>): UseComboboxReturn<T> {
   const scope = hasInjectionContext() ? inject(directionScopeKey, null) ?? inject(rtlInstanceKey, null) : null
   // Numbered per app, like useTabs, so every server render of the same tree
@@ -291,7 +293,7 @@ export function useCombobox<T>({
   }
 
   const announcement = computed(() => (open.value
-    ? comboboxAnnounce(filtered.value.length, scope?.locale.value ?? 'en')
+    ? comboboxAnnounce(filtered.value.length, toValue(locale) ?? scope?.locale.value ?? 'en')
     : ''))
 
   return { filtered, open, active, inputProps, listboxProps, optionProps, announcement }
