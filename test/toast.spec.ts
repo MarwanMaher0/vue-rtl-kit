@@ -89,6 +89,17 @@ describe('toastDuration', () => {
     expect(toastDuration('a\n\tb\u00A0c')).toBe(3750)
   })
 
+  it('falls back to the default minimum when min is not a number', () => {
+    expect(toastDuration('one', { min: Number.NaN })).toBe(3250)
+    expect(toastDuration('', { min: Number.NaN })).toBe(3000)
+    expect(toastDuration('one', { min: Number.NaN, base: Number.NaN })).toBe(3000)
+    expect(toastDuration('one', { min: Number.NaN, max: 100 })).toBe(3000)
+    expect(toastDuration('one', { min: Number.NaN, max: Number.NaN })).toBe(3250)
+    for (const text of ['', 'one', 'one two three four five six seven']) {
+      expect(Number.isNaN(toastDuration(text, { min: Number.NaN }))).toBe(false)
+    }
+  })
+
   it('returns min when the estimate is not a number', () => {
     expect(toastDuration('one', { base: Number.NaN })).toBe(3000)
     expect(toastDuration('one', { perWord: Number.NaN, min: 1234 })).toBe(1234)

@@ -78,15 +78,17 @@ const WORD = /[\p{L}\p{N}]\S*/gu
 /**
  * Estimate how long a message needs on screen: `base + words * perWord`,
  * kept between `min` and `max`. Words are whitespace-separated runs with a
- * letter or digit. A result that is not a number is `min`.
+ * letter or digit. A result that is not a number is `min`; a `min` that is not a number is `3000`.
  */
 export function toastDuration(text: string, options: ToastDurationOptions = {}): number {
   const { base = 3000, perWord = 250, min = 3000, max = 10000 } = options
   const words = typeof text === 'string' ? text.match(WORD) : null
   const estimate = base + (words ? words.length : 0) * perWord
   const capped = estimate > max ? max : Math.round(estimate)
-  // Written so that NaN fails the comparison and falls through to `min`.
-  return capped >= min ? capped : min
+  // Written so that NaN fails the comparison and falls through to `min`;
+  // a `min` that is NaN itself falls back to the default.
+  const floor = Number.isNaN(min) ? 3000 : min
+  return capped >= floor ? capped : floor
 }
 
 export interface ToastInput {
