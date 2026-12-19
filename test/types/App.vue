@@ -28,6 +28,7 @@ import {
   scrollInlineEdges,
   scrollToInline,
   sortByLocale,
+  TabList,
   TextDiff,
   toLogicalPlacement,
   truncateText,
@@ -292,6 +293,12 @@ _textDiff.stats.value = _diffStats
   <ShortcutHint :shortcut="shortcut" locale="ar" platform="mac" dir="rtl" />
   <!-- @vue-expect-error ShortcutHint requires shortcut -->
   <ShortcutHint />
+  <TabList :items="['الأول', 'الثاني']" dir="rtl" orientation="horizontal" label="أقسام">
+    <template #tab="{ item, selected }">{{ item }} ({{ selected }})</template>
+    <template #panel="{ item, index }">{{ index }}: {{ item }}</template>
+  </TabList>
+  <!-- @vue-expect-error TabList requires items -->
+  <TabList />
   <TextDiff before="مرحبا بالعالم" after="مرحبا يا بالعالم" as="p" granularity="word" ignore-tashkeel />
   <TextDiff :before="draft" :after="draft" :normalize-digits="true" normalize-alef />
   <!-- @vue-expect-error TextDiff requires before and after -->

@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | Logical inline scroll state and controls for horizontal scrollers in LTR and RTL; SSR-safe. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | Resolve a reactive [logical placement](#logical-placement) against the target's computed direction, or the current direction scope when no target is mounted or during SSR. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | Attach direction-aware [roving tabindex focus](#roving-focus) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
+| `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | Headless [RTL tabs](#tabs) with direction-mirrored keyboard navigation, linked ARIA attributes, `ResizeObserver`-driven logical `indicatorStyle`, and `scrollIntoView`; SSR-safe. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | Reactive [pagination](#pagination) with localized labels, page actions, and RTL-aware keyboard and focus behavior; SSR-safe. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [Keyboard reordering](#reorder) for lists and grids with RTL-aware focus, a cancellable preview, and localized announcements; SSR-safe. |
 | `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | Reactive [carousel](#carousel) with step maths, mirrored keys, a signed offset, autoplay that respects reduced motion, and ARIA props for your own markup; SSR-safe. |
@@ -78,6 +79,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | Locally imported Vue [text diff](#text-diff) rendering isolated `<ins>` and `<del>` in logical order with a bilingual screen-reader alternative. |
 | `HighlightText` | `<HighlightText :text="body" :query="query" />` | Locally imported Vue [search result snippet](#snippet) rendering matches as `<mark>` elements and the rest as text nodes, with the `dir` of the text on its root. No `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | Locally imported Vue [shortcut hint](#keyboard-shortcuts) with localized key labels and a readable `aria-label`. |
+| `TabList` | `<TabList v-model="active" :items="items" />` | Locally imported Vue [RTL tab list](#tabs) with `tab` and `panel` scoped slots, logical-CSS indicator, and `prefers-reduced-motion` support. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [Pagination control](#pagination) with localized text and scoped slots for button content. Import locally or register globally with `createRtl()`. |
 | `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | Locally imported wrapper that [mirrors a directional icon](#rtl-icon) in RTL and leaves neutral icons as drawn. |
 | `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | Locally imported Vue [carousel](#carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. |
@@ -284,6 +286,118 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Tabs {#tabs}
+
+Direction-aware WAI-ARIA tab lists with logical-property active indicators and RTL-normalized scrolling. `tabKeyboard`, `tabIndicator`, `tabScrollTarget`, and `tabAria` are Vue-free and DOM-free; `useTabs` and `TabList` are SSR-safe. See the [tabs guide](/guide/tabs) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `tabKeyboard` | `(key: string, options: TabKeyboardOptions) => TabKeyboardResult` | Resolve `{ index, activate }` for arrow keys (`ArrowLeft` advances in RTL, `ArrowRight` advances in LTR), `ArrowUp`/`ArrowDown` in `'vertical'` orientation, `Home`/`End`, and `Enter`/Space, skipping disabled tabs with wrap-around (`-1` when empty or all disabled). |
+| `tabIndicator` | `(rects: readonly TabRect[], activeIndex: number, options: TabIndicatorOptions) => TabIndicatorPosition` | Compute `{ insetInlineStart, inlineSize }` in pixels from `getBoundingClientRect()` boxes, measured from the container's inline-start edge (`left` in LTR, right edge in RTL). |
+| `tabScrollTarget` | `(rects: readonly TabRect[], activeIndex: number, options: TabScrollTargetOptions) => number` | Compute the logical inline scroll offset (`>= 0`) that brings `activeIndex` fully into view with `padding` (default `16`). |
+| `tabAria` | `(options: TabAriaOptions) => TabAriaResult` | Return linked `tabProps` (`role`, `id`, `aria-selected`, `aria-controls`, `tabindex`) and `panelProps` (`role: 'tabpanel'`, `id`, `aria-labelledby`, `hidden`). |
+| `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | Reactive headless tabs state returning `active`, `dir`, `listRef`, `onKeydown`, `tabProps(i)`, `panelProps(i)`, `indicatorStyle`, `scrollIntoView(i)`, and `select(i)`. |
+| `TabList` | `<TabList v-model="active" :items="items" />` | Locally imported Vue component with `tab` and `panel` scoped slots, logical-CSS indicator, `prefers-reduced-motion` transition disabling, and no `v-html`. |
+
+```ts
+export type TabOrientation = 'horizontal' | 'vertical'
+export type TabActivation = 'auto' | 'manual'
+export type TabDisabled = readonly number[] | readonly boolean[] | ReadonlySet<number>
+
+export interface TabKeyboardOptions {
+  index: number
+  count: number
+  dir: Direction
+  orientation?: TabOrientation
+  activation?: TabActivation
+  disabled?: TabDisabled
+}
+
+export interface TabKeyboardResult {
+  index: number
+  activate: boolean
+}
+
+export interface TabRect {
+  readonly left: number
+  readonly width: number
+}
+
+export interface TabIndicatorOptions {
+  dir: Direction
+  container: TabRect
+}
+
+export interface TabIndicatorPosition {
+  insetInlineStart: number
+  inlineSize: number
+}
+
+export interface TabScrollTargetOptions {
+  dir: Direction
+  viewport: TabRect | number
+  scrollStart: number
+  padding?: number
+}
+
+export interface TabAriaOptions {
+  id?: string
+  index: number
+  selected: boolean
+  panelId?: string
+}
+
+export interface TabAriaTabProps {
+  role: 'tab'
+  id: string
+  'aria-selected': 'true' | 'false'
+  'aria-controls': string
+  tabindex: 0 | -1
+}
+
+export interface TabAriaPanelProps {
+  role: 'tabpanel'
+  id: string
+  'aria-labelledby': string
+  hidden: boolean
+}
+
+export interface TabAriaResult {
+  tabProps: TabAriaTabProps
+  panelProps: TabAriaPanelProps
+}
+
+export interface TabIndicatorStyle {
+  insetInlineStart?: string
+  inlineSize?: string
+  insetBlockStart?: string
+  blockSize?: string
+}
+
+export interface UseTabsOptions {
+  count: MaybeRefOrGetter<number>
+  modelValue?: Ref<number> | MaybeRefOrGetter<number | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  orientation?: MaybeRefOrGetter<TabOrientation | undefined>
+  activation?: MaybeRefOrGetter<TabActivation | undefined>
+  disabled?: MaybeRefOrGetter<TabDisabled | undefined>
+  id?: MaybeRefOrGetter<string | undefined>
+  onChange?: (index: number) => void
+}
+```
+
+### `TabList`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `number` | First enabled tab (`0`) |
+| `items` | `readonly TabListItem[]` | Required (`string` or `{ label?, key?, disabled?, content? }`) |
+| `dir` | `Direction` | Nearest direction context (`useDirection().dir`) |
+| `orientation` | `TabOrientation` | `'horizontal'` |
+| `label` | `string` | `undefined` (sets `aria-label` on `[role="tablist"]`) |
+
+Scoped slots: `#tab="{ item, index, selected, disabled }"` (`TabSlotProps`) and `#panel="{ item, index, selected }"` (`TabPanelSlotProps`). Emits `update:modelValue` with the new active tab index.
 
 ## RTL keyboard reordering {#reorder}
 

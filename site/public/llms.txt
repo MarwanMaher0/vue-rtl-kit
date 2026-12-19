@@ -24,6 +24,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/guide/v-rtl): Element direction, optional isolation, SSR, and cleanup.
 - [Copying text](https://marwanmaher0.github.io/vue-rtl-kit/guide/clipboard): Choose which bidi controls to preserve on copy buttons and native copy selections.
 - [Roving focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/roving-focus): Direction-aware roving tabindex focus management for toolbars, tab lists, menus, and radio groups via createRovingFocus, useRovingFocus, and v-roving.
+- [RTL tabs](https://marwanmaher0.github.io/vue-rtl-kit/guide/tabs): WAI-ARIA tab lists with mirrored ArrowLeft/ArrowRight navigation, logical-property indicator positioning, ResizeObserver updates, prefers-reduced-motion support, and RTL scrollIntoView via tabKeyboard, tabIndicator, tabScrollTarget, tabAria, useTabs, and TabList.
 - [RTL chart axes](https://marwanmaher0.github.io/vue-rtl-kit/guide/chart-axis): niceTicks, formatTick, formatTicks and useChartAxis for a reversible pixel scale, compact Arabic labels, tooltips and legends.
 - [Grid focus](https://marwanmaher0.github.io/vue-rtl-kit/guide/gridfocus): Two-dimensional direction-aware roving tabindex navigation for data tables, calendars, and image grids via nextGridCell, createGridFocus, useGridFocus, and v-grid-focus.
 - [Tree views](https://marwanmaher0.github.io/vue-rtl-kit/guide/tree): Mirror expand and collapse keys with TreeView, useTreeFocus, treeFlatten, treeKeyboard and treeAria.
@@ -110,6 +111,7 @@ BidiText is not a rich-text engine or a complete Unicode bidi algorithm implemen
 - [v-rtl](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/v-rtl): اتجاه العنصر والعزل.
 - [النسخ إلى الحافظة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/clipboard): اختيار محارف الاتجاه التي تبقى عند نسخ قيمة بزر أو نسخ نص محدّد من الصفحة.
 - [التركيز المتنقل](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/roving-focus): إدارة التركيز المتنقل المتكيّف مع الاتجاه لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.
+- [علامات التبويب](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tabs): قوائم تبويب وفق WAI-ARIA تعكس السهمين الأيسر والأيمن في RTL وتقيس المؤشر بخصائص CSS المنطقية عبر ResizeObserver مع احترام تقليل الحركة والتمرير السطري عبر tabKeyboard وtabIndicator وtabScrollTarget وtabAria وuseTabs وTabList.
 - [محاور الرسوم البيانية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/chart-axis): تدريجات محسوبة وتسميات عربية مختصرة ومقياس يعكس مواضع القيم ومفتاح الرسم عبر niceTicks وformatTick وformatTicks وuseChartAxis.
 - [التنقّل داخل الشبكات](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/gridfocus): تنقّل ثنائي الأبعاد بسمة tabindex متنقلة متكيّف مع الاتجاه لجداول البيانات والتقاويم وشبكات الصور عبر nextGridCell وcreateGridFocus وuseGridFocus وv-grid-focus.
 - [عرض الشجرة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tree): تنقّل بين الفروع بأسهم تتبدّل حسب الاتجاه عبر TreeView وuseTreeFocus وtreeFlatten وtreeKeyboard وtreeAria.

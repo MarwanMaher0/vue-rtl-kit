@@ -280,6 +280,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Direction-aware roving tabindex focus', 'Add RTL-aware keyboard navigation to toolbars, tab lists, menus, and radio groups with createRovingFocus, useRovingFocus, and v-roving.'],
     ar: ['إدارة التركيز المتنقل المتكيف مع الاتجاه', 'أضف تنقلًا بلوحة المفاتيح متكيفًا مع RTL وLTR لأشرطة الأدوات وعلامات التبويب والقوائم ومجموعات الاختيار عبر createRovingFocus وuseRovingFocus وv-roving.'],
   },
+  'guide/tabs': {
+    en: ['RTL tabs for Vue: TabList, useTabs, and logical tab indicators', 'Build WAI-ARIA tab lists that mirror ArrowLeft and ArrowRight in RTL, measure indicators from the inline-start edge with logical CSS, scroll active tabs into view, and respect prefers-reduced-motion.'],
+    ar: ['علامات التبويب في Vue لواجهات RTL مع TabList وuseTabs', 'أنشئ قوائم تبويب وفق WAI-ARIA تعكس السهمين الأيسر والأيمن في RTL، وتقيس مؤشر التبويب النشط من الحافة البادئة بخصائص CSS المنطقية، وتمرّر التبويب النشط إلى مجال الرؤية، وتحترم تقليل الحركة.'],
+  },
   'guide/chart-axis': {
     en: ['RTL chart axes in Vue with useChartAxis', 'Place the first tick on the right, format compact Arabic labels with consistent digits, and convert tooltip coordinates back to values in SVG or canvas charts.'],
     ar: ['محاور الرسوم البيانية في Vue مع useChartAxis', 'ضع أول تدريجة على اليمين، واختصر التسميات العربية بنظام أرقام موحّد، وحوّل إحداثيات المؤشر إلى قيم في رسوم SVG أو Canvas.'],

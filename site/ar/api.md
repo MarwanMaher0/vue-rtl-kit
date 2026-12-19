@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | [علامات تبويب مجردة لواجهات RTL](#tabs) مع تنقّل بالأسهم ينعكس حسب الاتجاه وسمات ARIA مترابطة ومؤشر منطقي يحدّثه `ResizeObserver` وتمرير `scrollIntoView`؛ آمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [إعادة ترتيب القوائم والشبكات بلوحة المفاتيح](#reorder) مع تركيز يتكيّف مع RTL ومعاينة قابلة للإلغاء وإعلانات موطّنة؛ آمنة مع SSR. |
 | `useCarousel` | `(options: UseCarouselOptions) => UseCarouselReturn` | [عرض دوّار](#carousel) تفاعلي بحساب الخطوات ومفاتيح تنعكس في RTL وإزاحة موقّعة وتشغيل تلقائي يحترم تقليل الحركة وخصائص إتاحة لوسومك الخاصة؛ آمن مع SSR. |
@@ -78,6 +79,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `HighlightText` | `<HighlightText :text="body" :query="query" />` | [مقتطف نتيجة بحث](#snippet) في Vue يُستورد محليًا ويعرض المطابقات عناصر `<mark>` والباقي عُقدًا نصية، مع `dir` النص على العنصر الجذر، دون `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
+| `TabList` | `<TabList v-model="active" :items="items" />` | [قائمة علامات تبويب RTL](#tabs) في Vue تُستورد محليًا مع منفذَي `tab` و`panel` ومؤشر بخصائص CSS المنطقية ودعم `prefers-reduced-motion`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
 | `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | مكوّن محيط يُستورد محليًا، [يعكس الأيقونة الاتجاهية](#rtl-icon) في RTL ويُبقي الأيقونات المحايدة كما رُسمت. |
 | `CarouselTrack` | `<CarouselTrack v-model:index="index" :per-view="2" loop />` | [عرض دوّار](#carousel) يُستورد محليًا ويتقدّم نحو نهاية السطر بتحويل واحد، بأزرار صحيحة الاتجاه ومنافذ للشرائح ومحتوى الأزرار. |
@@ -284,6 +286,118 @@ export interface GridFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## علامات التبويب {#tabs}
+
+قوائم تبويب وفق WAI-ARIA تتكيّف مع الاتجاه وتستخدم خصائص CSS المنطقية لمؤشر التبويب النشط وتمريرًا منطقيًا متوافقًا مع RTL. لا تعتمد `tabKeyboard` و`tabIndicator` و`tabScrollTarget` و`tabAria` على Vue أو DOM؛ وتعمل `useTabs` و`TabList` بأمان أثناء العرض على الخادم. راجع [دليل علامات التبويب](/ar/guide/tabs) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `tabKeyboard` | `(key: string, options: TabKeyboardOptions) => TabKeyboardResult` | حساب `{ index, activate }` لمفاتيح الأسهم (`ArrowLeft` يتقدّم في RTL و`ArrowRight` يتقدّم في LTR)، و`ArrowUp`/`ArrowDown` في الوضع العمودي `'vertical'`، و`Home`/`End`، و`Enter`/Space مع تجاوز التبويبات المعطّلة والالتفاف (`-1` عند الفراغ أو تعطيل الجميع). |
+| `tabIndicator` | `(rects: readonly TabRect[], activeIndex: number, options: TabIndicatorOptions) => TabIndicatorPosition` | حساب `{ insetInlineStart, inlineSize }` بالبكسل من صناديق `getBoundingClientRect()` مقيسةً من حافة البداية للحاوي (`left` في LTR والحافة اليمنى في RTL). |
+| `tabScrollTarget` | `(rects: readonly TabRect[], activeIndex: number, options: TabScrollTargetOptions) => number` | حساب مسافة التمرير السطري المنطقي (`>= 0`) التي تُظهر `activeIndex` بالكامل مع هامش `padding` (افتراضيًا `16`). |
+| `tabAria` | `(options: TabAriaOptions) => TabAriaResult` | إرجاع خصائص `tabProps` (`role` و`id` و`aria-selected` و`aria-controls` و`tabindex`) و`panelProps` (`role: 'tabpanel'` و`id` و`aria-labelledby` و`hidden`) المترابطة. |
+| `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | حالة تبويب تفاعلية تعيد `active` و`dir` و`listRef` و`onKeydown` و`tabProps(i)` و`panelProps(i)` و`indicatorStyle` و`scrollIntoView(i)` و`select(i)`. |
+| `TabList` | `<TabList v-model="active" :items="items" />` | مكوّن Vue يُستورد محليًا مع منفذَي `tab` و`panel` ومؤشر بخصائص CSS المنطقية وتعطيل الحركة مع `prefers-reduced-motion` ودون `v-html`. |
+
+```ts
+export type TabOrientation = 'horizontal' | 'vertical'
+export type TabActivation = 'auto' | 'manual'
+export type TabDisabled = readonly number[] | readonly boolean[] | ReadonlySet<number>
+
+export interface TabKeyboardOptions {
+  index: number
+  count: number
+  dir: Direction
+  orientation?: TabOrientation
+  activation?: TabActivation
+  disabled?: TabDisabled
+}
+
+export interface TabKeyboardResult {
+  index: number
+  activate: boolean
+}
+
+export interface TabRect {
+  readonly left: number
+  readonly width: number
+}
+
+export interface TabIndicatorOptions {
+  dir: Direction
+  container: TabRect
+}
+
+export interface TabIndicatorPosition {
+  insetInlineStart: number
+  inlineSize: number
+}
+
+export interface TabScrollTargetOptions {
+  dir: Direction
+  viewport: TabRect | number
+  scrollStart: number
+  padding?: number
+}
+
+export interface TabAriaOptions {
+  id?: string
+  index: number
+  selected: boolean
+  panelId?: string
+}
+
+export interface TabAriaTabProps {
+  role: 'tab'
+  id: string
+  'aria-selected': 'true' | 'false'
+  'aria-controls': string
+  tabindex: 0 | -1
+}
+
+export interface TabAriaPanelProps {
+  role: 'tabpanel'
+  id: string
+  'aria-labelledby': string
+  hidden: boolean
+}
+
+export interface TabAriaResult {
+  tabProps: TabAriaTabProps
+  panelProps: TabAriaPanelProps
+}
+
+export interface TabIndicatorStyle {
+  insetInlineStart?: string
+  inlineSize?: string
+  insetBlockStart?: string
+  blockSize?: string
+}
+
+export interface UseTabsOptions {
+  count: MaybeRefOrGetter<number>
+  modelValue?: Ref<number> | MaybeRefOrGetter<number | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  orientation?: MaybeRefOrGetter<TabOrientation | undefined>
+  activation?: MaybeRefOrGetter<TabActivation | undefined>
+  disabled?: MaybeRefOrGetter<TabDisabled | undefined>
+  id?: MaybeRefOrGetter<string | undefined>
+  onChange?: (index: number) => void
+}
+```
+
+### `TabList`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `number` | أول تبويب مفعّل (`0`) |
+| `items` | `readonly TabListItem[]` | مطلوبة (`string` أو `{ label?, key?, disabled?, content? }`) |
+| `dir` | `Direction` | أقرب سياق اتجاه (`useDirection().dir`) |
+| `orientation` | `TabOrientation` | `'horizontal'` |
+| `label` | `string` | `undefined` (تضبط `aria-label` على `[role="tablist"]`) |
+
+المنفذان ذوا النطاق: `#tab="{ item, index, selected, disabled }"` (`TabSlotProps`) و`#panel="{ item, index, selected }"` (`TabPanelSlotProps`). يطلق المكوّن الحدث `update:modelValue` بفهرس التبويب النشط الجديد.
 
 ## إعادة الترتيب بلوحة المفاتيح {#reorder}
 

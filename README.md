@@ -137,6 +137,8 @@ result against the size and dependency limits below:
 | `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
 | `{ ratingFromPointer }` | 0.27 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ RatingStars }` | 2.10 kB / < 3.00 kB | collation |
+| `{ tabKeyboard }` | 0.49 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ TabList }` | 2.99 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -385,6 +387,7 @@ excluded from `ModuleOptions`.
 | `useLogicalPlacement(placement, target?)` | `ComputedRef<PhysicalPlacement>` | Resolve a placement using the target element's computed `direction`, or `useDirection().dir` without a mounted target or during SSR. See [Floating UI example](#floating-ui-example). |
 | `useTreeFocus(options)` | `UseTreeFocusReturn` | [Tree views](#tree-views) with mirrored expand/collapse keys, ARIA attributes and one tab stop. Use `TreeView` for ready-made markup. |
 | `useRovingFocus(containerRef, options?)` | `RovingFocusController` | Direction-aware roving tabindex focus manager (`refresh`, `focus(index)`, `destroy`) for toolbars, tab lists, menus, and radio groups; re-reads computed direction on every key press and is SSR-safe. |
+| `useTabs(options)` | `UseTabsReturn` | Headless [RTL tabs](#rtl-tabs) (`active`, `dir`, `listRef`, `onKeydown`, `tabProps(i)`, `panelProps(i)`, `indicatorStyle`, `scrollIntoView(i)`, `select(i)`) with `ResizeObserver`-backed logical indicator positioning and RTL inline scrolling; SSR-safe. |
 | `useGridFocus(containerRef, options)` | `UseGridFocusReturn` (`active`, `move`, `set`, `onKeydown`, `tabIndexFor`, `attrs`, `refresh`, `destroy`) | Two-dimensional direction-aware roving tabindex focus for [data tables, calendars and image grids](#grid-focus): queries cells by `data-row` and `data-col`, follows reactive `dir` and rows, focuses the active element, re-syncs when rows shrink, and is SSR-safe. |
 | `useValidationMessages(options?)` | `UseValidationMessagesReturn` | [Validation messages](#validation-messages) in Arabic or English: `t`, a Zod `errorMap` and vee-validate `generateMessage`; SSR-safe. |
 | `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
@@ -454,6 +457,7 @@ excluded from `ModuleOptions`.
 | `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
 | `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
 | `<RatingStars>` | `v-model`, `max` (`5`), `step` (`1`), `readonly`, `dir`, `label` | [RTL star ratings](#rtl-star-ratings) with whole or half stars and a scoped `#star` slot. Import locally. |
+| `<TabList>` | `modelValue`, `items` (required), `dir?`, `orientation` (`'horizontal' \| 'vertical'`), `label?` | [RTL tabs](#rtl-tabs) with `#tab` and `#panel` scoped slots, logical-only CSS indicator positioning, `ResizeObserver` updates, `prefers-reduced-motion` transition disabling, and no `v-html`. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -686,6 +690,30 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### RTL tabs
+
+Import `TabList` locally for an accessible WAI-ARIA tab bar whose active indicator uses CSS logical properties only (`inset-inline-start`, `inline-size`, `inset-block-end`, `block-size`) and disables transitions automatically under `prefers-reduced-motion`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TabList } from 'vue-rtl-kit'
+
+const active = ref(0)
+const tabs = ['نظرة عامة', 'الفواتير', 'الفريق']
+</script>
+
+<template>
+  <TabList v-model="active" :items="tabs" label="أقسام الحساب">
+    <template #panel="{ item }">
+      <p>{{ item }}</p>
+    </template>
+  </TabList>
+</template>
+```
+
+In `dir="rtl"`, `ArrowLeft` advances toward inline-end and `ArrowRight` moves to the previous tab (with wrap-around and disabled-tab skipping); `'vertical'` orientation uses `ArrowUp` and `ArrowDown` only; `Home` and `End` jump to the first and last enabled tabs. If `dir` changes at runtime or a selected tab is removed, selection clamps to a valid enabled tab, keyboard focus stays inside the tab list, and `ResizeObserver` re-measures the indicator. Use `useTabs` for custom markup (`indicatorStyle` is `{}` on the server), or tree-shake the Vue-free `tabKeyboard`, `tabIndicator`, `tabScrollTarget`, and `tabAria` helpers directly. See the [tabs guide](./site/guide/tabs.md) ([العربية](./site/ar/guide/tabs.md)).
 
 ### RTL keyboard reordering
 

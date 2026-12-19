@@ -221,6 +221,38 @@ export type {
 export { CarouselTrack } from './components/CarouselTrack'
 export type { CarouselControlSlotProps, CarouselSlideSlotProps } from './components/CarouselTrack'
 
+export { tabAria, tabIndicator, tabKeyboard, tabScrollTarget } from './tabs'
+export type {
+  TabActivation,
+  TabAriaOptions,
+  TabAriaPanelProps,
+  TabAriaResult,
+  TabAriaTabProps,
+  TabDisabled,
+  TabIndicatorOptions,
+  TabIndicatorPosition,
+  TabKeyboardOptions,
+  TabKeyboardResult,
+  TabOrientation,
+  TabRect,
+  TabScrollTargetOptions,
+} from './tabs'
+export { useTabs } from './composables/useTabs'
+export type {
+  TabIndicatorStyle,
+  TabKeyEvent,
+  UseTabProps,
+  UseTabsOptions,
+  UseTabsReturn,
+} from './composables/useTabs'
+export { TabList } from './components/TabList'
+export type {
+  TabListItem,
+  TabListObjectItem,
+  TabPanelSlotProps,
+  TabSlotProps,
+} from './components/TabList'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
