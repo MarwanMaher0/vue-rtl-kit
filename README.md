@@ -139,6 +139,8 @@ result against the size and dependency limits below:
 | `{ RatingStars }` | 2.10 kB / < 3.00 kB | collation |
 | `{ tabKeyboard }` | 0.49 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ TabList }` | 2.99 kB / < 3.00 kB | collation |
+| `{ collapseBreadcrumbs }` | 0.31 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ BreadcrumbNav }` | 2.97 kB / < 3.00 kB | directives, collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -393,6 +395,7 @@ excluded from `ModuleOptions`.
 | `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
 | `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
@@ -458,6 +461,7 @@ excluded from `ModuleOptions`.
 | `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
 | `<RatingStars>` | `v-model`, `max` (`5`), `step` (`1`), `readonly`, `dir`, `label` | [RTL star ratings](#rtl-star-ratings) with whole or half stars and a scoped `#star` slot. Import locally. |
 | `<TabList>` | `modelValue`, `items` (required), `dir?`, `orientation` (`'horizontal' \| 'vertical'`), `label?` | [RTL tabs](#rtl-tabs) with `#tab` and `#panel` scoped slots, logical-only CSS indicator positioning, `ResizeObserver` updates, `prefers-reduced-motion` transition disabling, and no `v-html`. Import locally. |
+| `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -690,6 +694,30 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### Breadcrumbs
+
+Import `BreadcrumbNav` locally; it is not registered by `createRtl()`. Pass the trail in logical order and let `dir` lay it out: the last item is the current page and is never collapsed.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { BreadcrumbNav } from 'vue-rtl-kit'
+
+const trail = ref([
+  { label: 'Home', href: '/' },
+  { label: 'المنتجات', href: '/products' },
+  { label: 'Laptops', href: '/products/laptops' },
+  { label: 'X15' },
+])
+</script>
+
+<template>
+  <BreadcrumbNav :items="trail" dir="rtl" max-visible="4" json-ld base-url="https://example.com" />
+</template>
+```
+
+Long trails collapse to `Home … Laptops X15` with a button that reveals the middle; `maxVisible` counts the button. Separators point toward the inline end (`›` in LTR, `‹` in RTL) and are mirrored only for `chevron` and `arrow`; `slash` and `dot` stay the same. Each label is isolated with `FSI … PDI` and cut on grapheme boundaries at `maxChars`, so `Account (2)` keeps its brackets between Arabic crumbs. `jsonLd` renders a schema.org `BreadcrumbList` with 1-based positions and absolute URLs, escaped for a `<script>` element. Use `useBreadcrumbs({ items, dir, maxVisible, container })` for your own markup: it returns `visible`, `hidden`, `hiddenAt`, `separator`, `expand`, `collapse`, `isExpanded`, `toggleLabel` and `schema`, and with a `container` it fits the trail to the element's width through a `ResizeObserver`. The Vue-free `collapseBreadcrumbs`, `fitBreadcrumbs`, `breadcrumbSeparator`, `breadcrumbLabel`, `breadcrumbSchema`, `schemaToJsonLd` and `breadcrumbAria` work in routers and server routes. Direction resolves from `dir`, then the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'`. See the [breadcrumbs guide](./site/guide/breadcrumb.md) ([العربية](./site/ar/guide/breadcrumb.md)).
 
 ### RTL tabs
 

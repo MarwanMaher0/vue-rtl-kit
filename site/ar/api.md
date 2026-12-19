@@ -22,6 +22,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useInlineScroll` | `(target: MaybeRefOrGetter<Element \| null \| undefined>, options?: UseInlineScrollOptions) => UseInlineScrollReturn` | حالة التمرير السطري المنطقي وأوامر التحكم فيه في LTR وRTL، وآمنة مع SSR. |
 | `useLogicalPlacement` | `(placement: MaybeRefOrGetter<LogicalPlacement>, target?: Ref<HTMLElement \| null>) => ComputedRef<PhysicalPlacement>` | تحويل [موضع منطقي](#logical-placement) تفاعلي بحسب اتجاه العنصر المحسوب، أو بحسب نطاق الاتجاه الحالي عند غياب العنصر أو أثناء العرض على الخادم. |
 | `useRovingFocus` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<RovingFocusOptions \| undefined>) => RovingFocusController` | ربط [التركيز المتنقل](#roving-focus) المتكيّف مع الاتجاه بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
+| `useBreadcrumbs` | `<T>(options: UseBreadcrumbsOptions<T>) => UseBreadcrumbsReturn<T>` | [مسار تنقّل تفاعلي](#breadcrumbs) مع طيّ للوسط وفواصل تتكيّف مع الاتجاه وتسميات معزولة وقائمة schema.org وملاءمة اختيارية للعرض؛ آمنة مع SSR. |
 | `useTabs` | `(options: UseTabsOptions) => UseTabsReturn` | [علامات تبويب مجردة لواجهات RTL](#tabs) مع تنقّل بالأسهم ينعكس حسب الاتجاه وسمات ARIA مترابطة ومؤشر منطقي يحدّثه `ResizeObserver` وتمرير `scrollIntoView`؛ آمنة مع SSR. |
 | `usePagination` | `(options: UsePaginationOptions) => UsePaginationReturn` | [تنقّل تفاعلي بين الصفحات](#pagination) مع تسميات موطّنة وإجراءات للصفحات وسلوك للوحة المفاتيح والتركيز يتكيّف مع RTL؛ آمنة مع SSR. |
 | `useReorderList` | `<T, K extends ReorderItemKey>(model: Ref<T[]>, options: UseReorderListOptions<T, K>) => UseReorderListReturn<T, K>` | [إعادة ترتيب القوائم والشبكات بلوحة المفاتيح](#reorder) مع تركيز يتكيّف مع RTL ومعاينة قابلة للإلغاء وإعلانات موطّنة؛ آمنة مع SSR. |
@@ -79,6 +80,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `TextDiff` | `<TextDiff :before="before" :after="after" />` | [فروق نص](#text-diff) في Vue يُستورد محليًا ويعرض `<ins>` و`<del>` معزولين بالترتيب المنطقي مع بديل لقارئ الشاشة بلغتين. |
 | `HighlightText` | `<HighlightText :text="body" :query="query" />` | [مقتطف نتيجة بحث](#snippet) في Vue يُستورد محليًا ويعرض المطابقات عناصر `<mark>` والباقي عُقدًا نصية، مع `dir` النص على العنصر الجذر، دون `v-html`. |
 | `ShortcutHint` | `<ShortcutHint :shortcut="shortcut" />` | [تلميح اختصار لوحة مفاتيح](#keyboard-shortcuts) في Vue يُستورد محليًا، مع تسميات للمفاتيح بحسب اللغة وتسمية `aria-label` مقروءة. |
+| `BreadcrumbNav` | `<BreadcrumbNav :items="trail" dir="rtl" />` | [مسار تنقّل](#breadcrumbs) على شكل قائمة مرتّبة مع زر للكشف وفواصل معكوسة وتسميات معزولة ومنافذ ذات نطاق وJSON-LD اختياري. يُستورد محليًا. |
 | `TabList` | `<TabList v-model="active" :items="items" />` | [قائمة علامات تبويب RTL](#tabs) في Vue تُستورد محليًا مع منفذَي `tab` و`panel` ومؤشر بخصائص CSS المنطقية ودعم `prefers-reduced-motion`. |
 | `PaginationNav` | `<PaginationNav v-model:page="page" :page-count="20" />` | [أداة تنقّل بين الصفحات](#pagination) مع نص موطّن ومنافذ ذات نطاق لمحتوى الأزرار. استوردها محليًا أو سجّلها عمومًا باستخدام `createRtl()`. |
 | `RtlIcon` | `<RtlIcon name="arrow-left">…</RtlIcon>` | مكوّن محيط يُستورد محليًا، [يعكس الأيقونة الاتجاهية](#rtl-icon) في RTL ويُبقي الأيقونات المحايدة كما رُسمت. |
@@ -286,6 +288,87 @@ export interface GridFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## مسار التنقّل {#breadcrumbs}
+
+استورد `breadcrumbSeparator` و`collapseBreadcrumbs` و`fitBreadcrumbs` و`breadcrumbLabel` و`breadcrumbSchema` و`schemaToJsonLd` و`breadcrumbAria` و`breadcrumbToggleLabel` و`useBreadcrumbs` و`BreadcrumbNav` من `vue-rtl-kit`. كلها تعمل عند العرض على الخادم، ولا تستورد الدوال المساعدة أي شيفرة من Vue. راجع [دليل مسار التنقّل](/ar/guide/breadcrumb) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال الطيّ والفواصل
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `breadcrumbSeparator` | `(kind?: BreadcrumbSeparatorKind, dir?: Direction) => BreadcrumbSeparator` | اختيار محرف الفاصل بحسب الاتجاه. يشير `chevron` (الافتراضي) و`arrow` نحو نهاية السطر؛ ولا يتغيّر `slash` و`dot`. |
+| `breadcrumbRange` | `(total: number, options?: CollapseBreadcrumbsOptions) => BreadcrumbRange` | يحدّد كم عنصرًا أوليًا (`keepFirst`) وأخيريًا (`keepLast`) يُبقي مسار من `total` عنصرًا، وهل يُطوى شيء (`collapsed`). |
+| `collapseBreadcrumbs` | `<T>(items: readonly T[], options?: CollapseBreadcrumbsOptions) => CollapsedBreadcrumbs<T>` | تقسيم المسار إلى `visible` و`hidden` بالترتيب المنطقي. العنصر الأخير ظاهر دائمًا. |
+| `fitBreadcrumbs` | `(widths: readonly number[], options: FitBreadcrumbsOptions) => number` | حساب عدد العناصر الوسطى التي تتّسع في عرض متاح. |
+| `breadcrumbLabel` | `(text: string, options?: BreadcrumbLabelOptions) => string` | حذف محارف التحكم ثنائية الاتجاه، والاقتطاع إلى `maxChars` عنصرًا كتابيًا مع علامة حذف، وتغليف التسمية بعزل يونيكود. |
+| `breadcrumbToggleLabel` | `(count: number, options?: BreadcrumbToggleLabelOptions) => string` | تسمية زر الكشف: `Show 3 hidden items`، أو `Hide 3 items` مع `expanded: true`. تُقتطع كسور العدد ويُحَدّ أدنى بـ`0`. |
+
+النوع `BreadcrumbItem` هو `{ label: string; href?: string }`. العنصر الأخير في المسار هو الصفحة الحالية ولا يحمل `href`. والنوع `BreadcrumbSeparatorKind` يقبل `'chevron'` أو `'slash'` أو `'dot'` أو `'arrow'`؛ والنوع غير المعروف يعود إلى `chevron`. والنوع `BreadcrumbSeparator` هو `{ char: string, mirrored: boolean }`، حيث يكون `mirrored` بالقيمة `true` للـchevron والسهم في RTL فقط. اعرض `char` في عنصر مستقل؛ ويجب أن يوضع المحرف المعكوس داخل عزل LTR (`dir="ltr"` مع `unicode-bidi: isolate`) لأن خوارزمية الاتجاه تعكس `‹` و`›` من جديد داخل نص RTL. يقوم `BreadcrumbNav` بذلك نيابةً عنك.
+
+يتضمن `CollapseBreadcrumbsOptions` الخيار `maxVisible?: number` (افتراضيًا `4`؛ أقصى عدد من المدخلات المرسومة مع زر الكشف)، والخيارين `keepFirst?: number` (افتراضيًا `1`) و`keepLast?: number` (افتراضيًا `2`؛ ولا يقلّ عن `1`). تُقتطع الكسور من القيم المنتهية، وتُستبدل القيم غير المنتهية بقيمها الافتراضية، ولا يقلّ `maxVisible` عن `1`. يُعاد المسار الذي يتّسع لـ`maxVisible` كاملًا مع `hidden` فارغة. وإلا يذهب مدخل واحد لزر الكشف ويُقسَّم الباقي بين الطرفين: لا يأخذ `keepLast` العنصر الأخير أبدًا، ويتقلّص `keepFirst` أولًا عندما لا تتّسع الحدود معًا. بالخيارات الافتراضية، يعطي مسار من ستة عناصر `visible: [A, E, F]` و`hidden: [B, C, D]`؛ والمسار الخالي يعطي ثلاث نتائج فارغة.
+
+يتضمن `FitBreadcrumbsOptions` الحقول `available: number` و`separatorWidth?: number` (افتراضيًا `0`) و`ellipsisWidth?: number` (افتراضيًا `0`)، وكلها بالبكسل. يحمل `widths` عرضًا واحدًا لكل عنصر بالترتيب المنطقي. يُعرض العنصران الأول والأخير دائمًا، فتكون النتيجة بين `0` و`widths.length - 2`. إذا اتّسع المسار كله، تكون النتيجة `widths.length - 2`؛ وإلا يُختبر التخطيط `[first] [gap] [k middle items] [last]` بدءًا من أوسع العناصر الوسطى، فتصحّ النتيجة أيًّا كانت العناصر التي يُبقيها `collapseBreadcrumbs`. إذا قلّ عدد العناصر عن ثلاثة، تكون النتيجة `0`.
+
+يتضمن `BreadcrumbLabelOptions` الخيار `dir?: DirectionOrAuto` (افتراضيًا `'auto'`) والخيار `maxChars?: number` (افتراضيًا `32`، مع علامة الحذف). يفرض `'ltr'` و`'rtl'` اتجاه العزل؛ أمّا `'auto'` فيغلّف التسمية بـ`FSI … PDI` ليقرّر أول حرف قوي فيها. تُحذف محارف التحكم ثنائية الاتجاه المضمّنة أولًا؛ والتسمية التي تصبح فارغة بعدها تعطي `''`. يجري الاقتطاع على حدود العناصر الكتابية (`Intl.Segmenter`، مع العودة إلى نقاط الشيفرة حيث لا يتوفّر)، ويُقلَّم ما في نهاية التسمية من مسافات، وتُضاف `\u2026` داخل الحد. قيمة `maxChars` لا تكون عددًا صحيحًا لا يقلّ عن `1` تثير `TypeError`.
+
+يتضمن `BreadcrumbToggleLabelOptions` الخيار `expanded?: boolean`. التسميات بالإنجليزية: `Show 1 hidden item` و`Show 3 hidden items` و`Hide 3 items`.
+
+### دوال المخطط والإتاحة
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `breadcrumbSchema` | `(items: readonly BreadcrumbItem[], options?: BreadcrumbSchemaOptions) => BreadcrumbSchema` | بناء `BreadcrumbList` من schema.org بمواضع تبدأ من `1` بالترتيب المنطقي. |
+| `schemaToJsonLd` | `(schema: unknown) => string` | تسلسل مخطط لعنصر `<script type="application/ld+json">` مع تهريب `<` و`>` و`&` وU+2028 وU+2029. تعطي القيمة `undefined` السلسلة `''`. |
+| `breadcrumbAria` | `(options?: BreadcrumbAriaOptions) => BreadcrumbAria` | تعيد `navProps` لعنصر التنقّل الدلالي و`itemProps(isCurrent)` لعنصر واحد. |
+
+النوع `BreadcrumbSchema` هو `{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: BreadcrumbSchemaItem[] }`، والنوع `BreadcrumbSchemaItem` هو `{ '@type': 'ListItem', position: number, name: string, item?: string }`. يتضمن `BreadcrumbSchemaOptions` الخيار `baseUrl?: string` (افتراضيًا `'/'`)، وهو عنوان مطلق يُستخدم لحلّ قيم `href` النسبية كما يحلّها المتصفّح؛ أمّا `href` الذي يحمل مخططًا فيُبقى كما هو. يكون `name` التسمية كاملة دون اقتطاع. ولا يحصل العنصر بلا `href` على `item`، وهذا صحيح للصفحة الحالية. لا تعكس القائمة في RTL أبدًا. تثير الدالة `TypeError` عندما يخلو عنصر من `label` نصية، أو عندما يُحَلّ `href` نسبي دون `baseUrl` مطلق. تعيد `schemaToJsonLd` JSON صالحًا تتحوّل فيه `<` و`>` و`&` إلى `\u003c` و`\u003e` و`\u0026`، فلا تستطيع تسمية إغلاق عنصر script أو الخروج من سلسلة JavaScript.
+
+يتضمن `BreadcrumbAriaOptions` الخيار `label?: string` (افتراضيًا `'Breadcrumb'`). والنوع `BreadcrumbAria` هو `{ navProps: BreadcrumbNavProps, itemProps: (isCurrent: boolean) => BreadcrumbItemProps }`: تكون `navProps` هي `{ 'aria-label': label }` لعنصر `nav`، و`itemProps(true)` هي `{ 'aria-current': 'page' }` و`itemProps(false)` هي `{}`.
+
+### `useBreadcrumbs`
+
+يتلقى `UseBreadcrumbsOptions<T extends BreadcrumbItem>` الحقل `items` من نوع `MaybeRefOrGetter<readonly T[]>` (المسار بالترتيب المنطقي)، والحقول الاختيارية `dir` و`separator` و`maxVisible` و`keepFirst` و`keepLast` و`maxChars` و`baseUrl` و`container` من نوع `MaybeRefOrGetter`. يُختار الاتجاه بالترتيب: `dir` الصريح، ثم اتجاه أقرب `<RtlProvider>` أو `createRtl()`، ثم `'ltr'`؛ ولا يُستنتج أبدًا من التسميات أو اللغة. يطوي مسار جديد أو تغيّر في `maxVisible` أو `keepFirst` أو `keepLast` المسار من جديد.
+
+| العضو في `UseBreadcrumbsReturn<T>` | النوع | الوصف |
+| --- | --- | --- |
+| `visible` | `ComputedRef<T[]>` | العناصر التي تُعرض: العناصر الأولية المُبقاة ثم العناصر الأخيرة المُبقاة، أو كل العناصر عند التوسيع. |
+| `hidden` | `ComputedRef<T[]>` | العناصر التي يمثّلها زر الكشف. فارغة عند التوسيع. |
+| `hiddenCount` | `ComputedRef<number>` | عدد العناصر التي يخفيها الطيّ، وكذلك عند التوسيع. |
+| `hiddenAt` | `ComputedRef<number>` | الموضع في `visible` الذي تنتمي إليه العناصر المخفية وزر الكشف. |
+| `separator` | `ComputedRef<BreadcrumbSeparator>` | الفاصل للاتجاه المحدَّد. |
+| `expand` و`collapse` | `() => void` | عرض كل العناصر، أو العودة إلى المسار المطوي. لا تفعل `expand()` شيئًا ما دام المسار كله ظاهرًا. |
+| `isExpanded` | `Ref<boolean>` | تصبح `true` بعد `expand()` حتى `collapse()` أو مسار جديد أو حدّ جديد. |
+| `toggleLabel` | `ComputedRef<string>` | التسمية المتاحة لزر الكشف (`breadcrumbToggleLabel` مطبَّقة على `hiddenCount`). |
+| `label` | `(item: T) => string` | `breadcrumbLabel` لعنصر واحد مع `maxChars`. |
+| `schema` | `ComputedRef<BreadcrumbSchema>` | `breadcrumbSchema` للمسار كاملًا مع `baseUrl`. |
+| `aria` | `BreadcrumbAria` | `navProps` لعنصر `nav` و`itemProps(isCurrent)` لعنصر واحد. |
+| `dir` | `ComputedRef<Direction>` | الاتجاه بعد تحديده. |
+
+مع `container`، تراقب الدالة التركيبية العنصر عبر `ResizeObserver` وتقيس العناصر المرسومة داخله عبر الخصائص `data-crumb` و`data-crumb-separator` و`data-crumb-toggle`. تمرّر العروض إلى `fitBreadcrumbs` وتقلّل `visible` كلما لم تتّسع العناصر لعرض الحاوي؛ وتُقدَّر العناصر غير المرسومة بعرض أوسع عنصر قِيس حتى الآن، فلا تتجاوز النتيجة العرض ولا تتذبذب. لا يُقاس أي شيء على الخادم أو عندما لا يكون للعنصر عرض، ويُفصل المراقب عند إزالة المكوّن.
+
+### `BreadcrumbNav`
+
+| الخاصية | النوع | الافتراضي |
+| --- | --- | --- |
+| `items` | `BreadcrumbItem[]` | مطلوبة |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `separator` | `BreadcrumbSeparatorKind` | `'chevron'` |
+| `maxVisible` | `number` | `4` |
+| `maxChars` | `number` | `32` |
+| `baseUrl` | `string` | `'/'` |
+| `jsonLd` | `boolean` | `false` |
+
+استورد `BreadcrumbNav` محليًا؛ فلا يسجّله `createRtl()`. الجذر عنصر `nav` يحمل `dir` و`aria-label="Breadcrumb"`؛ وتتجاوز خاصية `aria-label` صريحة الاسم الافتراضي. المسار قائمة مرتّبة ويحمل عنصرها الأخير `aria-current="page"`. يُعرض العنصر الذي يحمل `href` كعنصر `<a>`، والصفحة الحالية كعنصر `<span>`. يُستبدل الوسط المطوي بعنصر `<button>` يحمل `aria-expanded` وتسمية من `breadcrumbToggleLabel`؛ ويُحتسب الزر ضمن `maxVisible`. تغيير `dir` أثناء التشغيل يعكس الفواصل في مكانها، وتبقى التسميات بترتيبها المنطقي. يستخدم المكوّن خصائص CSS منطقية فقط، ولا يقيس عرضه، وآمن عند العرض على الخادم.
+
+مع `json-ld`، يعرض المكوّن عنصر `<script type="application/ld+json">` بعد القائمة. مرّر `baseUrl` مطلقًا عندما يحتوي المسار على قيم `href` نسبية.
+
+| المنفذ | خصائص المنفذ | ما يستبدله |
+| --- | --- | --- |
+| `#item` | `BreadcrumbItemSlotProps`: `{ item: BreadcrumbItem, index: number, current: boolean, label: string }` | رابط العنصر أو نصه. `index` هو الموضع المنطقي في المسار كاملًا؛ و`label` هي التسمية المعزولة والمقتطعة. |
+| `#separator` | `BreadcrumbSeparatorSlotProps`: `{ char: string, mirrored: boolean, dir: Direction, index: number }` | محرف الفاصل قبل العنصر في الموضع `index`. |
+
+تستبدل المنافذ المحتوى فقط: يحتفظ المكوّن بعناصر القائمة و`aria-current` على العنصر الحالي وغلاف `aria-hidden` للفاصل وزر الكشف. ضع في المنافذ نصًا أو أيقونات زخرفية، لا أزرارًا أو روابط إضافية.
 
 ## علامات التبويب {#tabs}
 
