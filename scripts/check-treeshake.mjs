@@ -123,6 +123,8 @@ const CASES = [
   { spec: 'useCsvImport', maxGzip: 1.5 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'toCsv', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useCsvExport', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'menuKeyboard', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'MenuList', maxGzip: 4 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

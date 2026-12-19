@@ -1116,6 +1116,22 @@ Sources:
 - [Pagination API](https://marwanmaher0.github.io/vue-rtl-kit/api#pagination)
 - [مرجع التنقّل بين الصفحات](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#pagination)
 
+## Menus and submenus: menuKeyboard, submenuSide, menuTypeahead, menuAria, useMenu, and MenuList
+
+`menuKeyboard(key, { path, items, dir, orientation? })` is Vue-free. It applies one key to the open path (the index of the current entry at every open level, outermost first) and returns `{ path, action }` with the new path and an action: `'move'`, `'open'`, `'close'`, `'activate'` for Enter and Space on a leaf entry, or `'none'` for a key the menu does not use. ArrowUp and ArrowDown move with wrap and skip disabled entries and separators. The key that points at the inline-end side opens a submenu and the other one closes it: ArrowLeft opens and ArrowRight closes in RTL, the reverse in LTR. Home and End jump to the first and last enabled entries, Escape closes one level, and a closed menu (`path: []`) opens on ArrowDown, ArrowUp, Enter, or Space. A horizontal menu (`orientation: 'horizontal'`) moves with ArrowLeft and ArrowRight and opens submenus with ArrowDown. A stale path is treated as its longest valid prefix.
+
+`submenuSide(rect, submenuWidth, viewport?, dir)` returns `'end'` (the inline-end side: right in LTR, left in RTL) or `'start'` when the submenu would overflow the viewport. The viewport is a width or `{ left?, width }`; a non-finite width never flips. `menuTypeahead(items, buffer, current?)` folds labels with `foldSearchText` and returns the index of the next entry whose label starts with the buffer, or `-1`. `menuAria({ id, level, expanded, hasPopup, orientation })` returns `menu`, `menuitem`, and `group` props.
+
+`useMenu({ items, dir?, onSelect?, trigger?, hoverDelay?, id? })` holds the open path for your own markup and returns `path`, `isOpen`, `dir`, `open`, `close`, `activate`, `onKeydown`, `itemProps(path)`, `menuProps(level)`, `side(level, submenuWidth?)`, `hover(path)`, and `cancelHover()`. Focus follows the open levels and returns to the trigger when the menu closes, a pointer press outside the menu closes it, and the path shrinks when an entry is removed while its level is open. It is SSR-safe.
+
+Import `MenuList` locally and pass `items` (an entry with an `items` array is a submenu trigger; `disabled` and `separator: true` entries are skipped by the keyboard), an optional `dir`, and a `label` for the trigger. It emits `select` with the chosen entry and its path. Submenus are placed with `inset-inline-start` or `inset-inline-end` against the `dir` of the wrapper, so they open on the left in RTL and the right in LTR and flip at the viewport edge. Labels are rendered as text, never HTML, and submenus appear at once under `prefers-reduced-motion`.
+
+Sources:
+- [Menus and submenus](https://marwanmaher0.github.io/vue-rtl-kit/guide/menu)
+- [القوائم والقوائم الفرعية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/menu)
+- [Menus API](https://marwanmaher0.github.io/vue-rtl-kit/api#menu)
+- [مرجع القوائم والقوائم الفرعية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#menu)
+
 ## Keyboard shortcuts: parseShortcut, matchShortcut, formatShortcut, useShortcut, and ShortcutHint
 
 Define one chord, such as `mod+enter`, for matching and display. `Mod` means Command on macOS/iOS and Ctrl on Windows/Linux. `parseShortcut(input)` returns a `ParsedShortcut` with read-only `key`, `mod`, `ctrl`, `alt`, `shift`, and `meta` fields. Tokens are case-insensitive. One main key is required and must come last; a modifier may not be repeated. `Control` is an alias for `Ctrl`. Letters become lowercase, digits and punctuation are kept, and named keys normalize to DOM names (e.g. `Esc` becomes `Escape`). Named keys include the arrows, Enter, Escape, Tab, Space, Backspace, Delete, Home, End, PageUp, PageDown, Insert, and F1–F24. Use `plus` or `+` for a literal plus, or `Ctrl+plus` or `Ctrl++` with Ctrl. Malformed shortcuts throw `SyntaxError`.
