@@ -243,4 +243,52 @@ describe('useCombobox', () => {
     })
     scope.stop()
   })
+
+  describe('IME composition', () => {
+    it('updates the query and opens the list when the composition commits', async () => {
+      const query = ref('')
+      const { combobox, wrapper } = mountCombobox({ items: names, query })
+      try {
+        const input = wrapper.get('input')
+        const element = input.element as HTMLInputElement
+        element.value = 'احم'
+        const composing = new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true })
+        element.dispatchEvent(composing)
+        // Still composing: nothing is committed yet.
+        expect(query.value).toBe('')
+        expect(combobox.open.value).toBe(false)
+
+        element.value = 'احمد'
+        await input.trigger('compositionend')
+        expect(query.value).toBe('احمد')
+        expect(combobox.open.value).toBe(true)
+        expect(combobox.filtered.value).toEqual([{ item: 'أَحْمَد', index: 0 }])
+        expect(combobox.active.value).toBeNull()
+        expect(wrapper.findAll('[role="option"]')).toHaveLength(1)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('treats keyCode 229 as composing for every key the combobox handles', async () => {
+      const onSelect = vi.fn()
+      const { combobox, wrapper } = mountCombobox({ items: names, query: ref(''), onSelect })
+      try {
+        const input = wrapper.get('input')
+        for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Escape']) {
+          const event = new KeyboardEvent('keydown', { key, keyCode: 229, bubbles: true, cancelable: true })
+          expect(event.keyCode).toBe(229)
+          input.element.dispatchEvent(event)
+          expect(event.defaultPrevented, key).toBe(false)
+        }
+        expect(combobox.open.value).toBe(false)
+        expect(combobox.active.value).toBeNull()
+        expect(onSelect).not.toHaveBeenCalled()
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+  })
 })

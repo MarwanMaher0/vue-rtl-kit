@@ -54,6 +54,7 @@ export interface ComboboxInputProps extends ComboboxInputAria {
   value: string
   autocomplete: 'off'
   onInput: (event: Event) => void
+  onCompositionend: (event: Event) => void
   onKeydown: (event: KeyboardEvent) => void
 }
 
@@ -148,23 +149,37 @@ export function useCombobox<T>({
     onSelect?.(entry.item, entry.index)
   }
 
-  function onInput(event: Event): void {
-    if (disposed || (event as InputEvent).isComposing) return
+  function applyText(event: Event): void {
     const text = (event.target as HTMLInputElement | null)?.value ?? ''
     if (isRef(query) && !isReadonly(query)) (query as Ref<string>).value = text
     active.value = null
     open.value = true
   }
 
+  function onInput(event: Event): void {
+    if (disposed || (event as InputEvent).isComposing) return
+    applyText(event)
+  }
+
+  // An IME commit may arrive after its last `input` event, which was still
+  // flagged as composing; the committed text is applied here.
+  function onCompositionend(event: Event): void {
+    if (disposed) return
+    applyText(event)
+  }
+
+  // Some browsers report the composing state only as keyCode 229 on keydown.
+  const isComposingKey = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
+
   function onKeydown(event: KeyboardEvent): void {
-    if (disposed || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return
+    if (disposed || event.defaultPrevented || isComposingKey(event) || event.ctrlKey || event.metaKey) return
     if (event.altKey && event.key !== 'ArrowDown') return
     const key = event.altKey ? 'Alt+ArrowDown' : event.key
     const result = comboboxKeyboard(key, {
       open: open.value,
       active: active.value,
       count: filtered.value.length,
-      composing: event.isComposing,
+      composing: isComposingKey(event),
     })
     const navigation = key === 'ArrowDown' || key === 'ArrowUp' || key === 'Alt+ArrowDown' || key === 'Home' || key === 'End'
     const handled = result.commit || result.close
@@ -194,6 +209,7 @@ export function useCombobox<T>({
     value: toValue(query) ?? '',
     autocomplete: 'off',
     onInput,
+    onCompositionend,
     onKeydown,
   }))
 
