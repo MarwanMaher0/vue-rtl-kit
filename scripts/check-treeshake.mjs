@@ -15,6 +15,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"SmsCounter"', // Match the component name, not the useSmsCounter export.
   '"ShortcutHint"',
   '"PaginationNav"',
+  '"ToastRegion"',
   '"BreadcrumbNav"',
   '"TabList"',
   '"HighlightText"',
@@ -57,6 +58,9 @@ const CASES = [
   { spec: 'TabList', maxGzip: 3 * 1024 - 1, forbidCollation: true },
   { spec: 'collapseBreadcrumbs', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'BreadcrumbNav', maxGzip: 3 * 1024 - 1 },
+  { spec: 'createToastQueue', maxGzip: 3 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useToasts', maxGzip: 3 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'ToastRegion', maxGzip: 3 * 1024 - 1, forbidCollation: true },
   { spec: 'resolvePlacement', maxGzip: MAX_GZIP, forbidVue: true, forbidCollation: true },
   { spec: 'getScrollInline', maxGzip: MAX_GZIP, forbidVue: true },
   { spec: 'scrollToInline', maxGzip: MAX_GZIP, forbidVue: true },

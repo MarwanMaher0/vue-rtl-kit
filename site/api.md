@@ -291,6 +291,104 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
 
+## Toasts {#toasts}
+
+Import `toastPlacement`, `toastDuration`, `createToastQueue`, `swipeDismiss`, `toastAria`, `useToasts`, and `ToastRegion` from `vue-rtl-kit`. The first five have no Vue or DOM dependency, and all seven work during SSR. See the [toast guide](/guide/toast) for examples.
+
+### Placement, duration, swipe, and role helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `toastPlacement` | `(position?: ToastPosition, dir?: Direction) => ToastPlacement` | Resolve a logical position to logical insets and the side a toast enters from. Defaults: `'top-end'`, `'ltr'`. |
+| `toastDuration` | `(text: string, options?: ToastDurationOptions) => number` | Milliseconds a message needs on screen, from its word count. |
+| `swipeDismiss` | `(delta: number, options?: SwipeDismissOptions) => SwipeDismissResult` | Decide whether a horizontal drag dismisses a toast, returns it to its place, or is not a swipe. |
+| `toastAria` | `(toast: { kind?: ToastKind }) => ToastAria` | The `role` and `aria-live` value for a toast of that kind. |
+
+`ToastPosition` is `'top-start'`, `'top-end'`, `'top-center'`, `'bottom-start'`, `'bottom-end'`, or `'bottom-center'`. A position outside that list is treated as `'top-end'`, and any direction other than `'rtl'` as `'ltr'`.
+
+`ToastPlacement` is `{ block, inline, insets, enter }`. `block` is `'start'` or `'end'`; `inline` is `'start'`, `'center'`, or `'end'`. `insets` is a `ToastInsets` object to spread into a style: `insetBlock` is `'0 auto'` or `'auto 0'`, and `insetInline` is `'0 auto'`, `'auto 0'`, or `'0'` for a centered region that spans the inline axis. The insets depend only on the position; the browser resolves them against the element's direction. `enter` is `{ x, y }`, each `-1`, `0`, or `1`, in units of the toast's own size on the physical axes. A start or end position enters from its inline edge, so `x` is `1` when the region is on the right and `-1` when it is on the left. A centered position enters from its block edge: `y` is `-1` at the top and `1` at the bottom.
+
+`ToastDurationOptions` has `base` (default `3000`), `perWord` (`250`), `min` (`3000`), and `max` (`10000`), all in milliseconds. The result is `base + words * perWord`, rounded and kept between `min` and `max`. A word is a whitespace-separated run that contains a letter or digit, so Arabic with tashkeel counts normally and punctuation on its own does not count. When the estimate is not a number, the result is `min`.
+
+`SwipeDismissOptions` has `dir` (default `'ltr'`), `position` (`'top-end'`), and `threshold` (`60`). `delta` is the horizontal distance in pixels, positive to the right. A toast leaves toward the inline edge it sits on: `'dismiss'` when the drag covers at least `threshold` pixels toward that edge, `'snap-back'` when it covers less, and `'none'` when it goes the other way, is zero, or is not a number. A centered toast accepts either side.
+
+`toastAria` returns `{ role: 'alert', 'aria-live': 'assertive' }` for `'warning'` and `'error'`, and `{ role: 'status', 'aria-live': 'polite' }` for `'info'`, `'success'`, and a missing kind.
+
+### `createToastQueue`
+
+`createToastQueue(options?: ToastQueueOptions): ToastQueue` takes `limit` (default `3`; values below `1` become `1`, fractions are truncated) and `dedupe` (default `true`). The queue is immutable: each method returns the next queue and leaves the current one unchanged. It never reads a clock or sets a timer; pass every timestamp as a finite number of milliseconds.
+
+| `ToastQueue` member | Type | Description |
+| --- | --- | --- |
+| `toasts` | `readonly Toast[]` | The toasts in the queue, oldest first. |
+| `nextExpiry` | `number \| null` | Earliest expiry among running toasts; `null` when none is counting down. |
+| `add` | `(toast: ToastInput, now: number) => ToastAddResult` | Add, replace, or merge a toast. Returns `{ queue, id, evicted, deduped }`. |
+| `dismiss` | `(id: string) => ToastQueueStep` | Remove a toast. |
+| `pause` | `(id: string, t: number) => ToastQueueStep` | Stop a toast's countdown and store the time it has left. |
+| `resume` | `(id: string, t: number) => ToastQueueStep` | Restart the countdown from the stored time. |
+| `tick` | `(t: number) => ToastQueueStep` | Remove every toast whose expiry is at or before `t`. |
+| `setLimit` | `(limit: number) => { queue: ToastQueue, evicted: string[] }` | Change the limit and evict down to it. |
+
+`ToastQueueStep` is `{ queue, expired }`; `expired` lists ids only for `tick`. `dismiss`, `pause`, `resume`, and `tick` return the same queue object when they change nothing, such as for an unknown id or a toast that is already paused.
+
+`ToastInput` is `{ text: string, id?: string, kind?: ToastKind, duration?: number, sticky?: boolean, data?: unknown }`. `ToastKind` is `'info'` (default), `'success'`, `'warning'`, or `'error'`. `duration` defaults to `toastDuration(text)`; zero, negative, and non-numeric values use that default too. A `sticky` toast never expires and is never evicted. Ids are generated as `toast-1`, `toast-2`, and so on; avoid that form for ids of your own.
+
+`add` follows these rules:
+
+- With an `id` that is already in the queue, the new toast replaces the old one in place, with a count of `1` and a fresh timer.
+- Without an `id`, and with `dedupe` on, a toast with the same `kind` and `text` as one in the queue merges into it: `count` goes up by one, the timer restarts with the new duration, `data` is replaced, and `deduped` is `true`.
+- Otherwise the toast is appended. If the queue is then over its limit, the oldest non-sticky toasts are removed and reported in `evicted`. The toast just added is never evicted, and neither are sticky toasts, so a queue of sticky toasts can exceed its limit.
+- A toast that replaces or merges into a paused one stays paused.
+
+`Toast` has read-only `id`, `text`, `kind`, `duration`, `sticky`, `count`, `expiresAt`, `paused`, `remaining`, and `data`. `expiresAt` is `Infinity` while the toast is paused or sticky. `remaining` is the time left when the countdown last started or stopped.
+
+### `useToasts`
+
+`useToasts(options?: UseToastsOptions): UseToastsReturn` wraps a queue in reactive state for your own markup. It works in a component, in an effect scope, or detached; in a component or scope it stops its timer and listener on disposal.
+
+| `UseToastsOptions` field | Type | Default |
+| --- | --- | --- |
+| `limit` | `MaybeRefOrGetter<number \| undefined>` | `3` |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | Direction of the nearest `<RtlProvider>` or `createRtl()` store, then `'ltr'` |
+| `position` | `MaybeRefOrGetter<ToastPosition \| undefined>` | `'top-end'` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | `Notifications`, or `الإشعارات` when the scope locale is Arabic |
+| `dedupe` | `boolean` | `true` |
+| `threshold` | `number` | `60` |
+
+| `UseToastsReturn` member | Type | Description |
+| --- | --- | --- |
+| `toasts` | `ComputedRef<readonly Toast[]>` | Toasts on screen, oldest first. |
+| `push` | `(toast: ToastInput \| string) => string` | Show a toast and return its id. A string is shorthand for `{ text }`. |
+| `dismiss` | `(id: string) => void` | Remove one toast. |
+| `clear` | `() => void` | Remove every toast. |
+| `pauseAll`, `resumeAll` | `() => void` | Hold and release every countdown. Toasts pushed while held wait with their full time. |
+| `placement` | `ComputedRef<ToastPlacement>` | The placement for the current position and direction. |
+| `regionProps` | `ComputedRef<ToastRegionProps>` | Bind to the container: `role="region"`, `aria-label`, `dir`, and a `style` with `position: fixed`, the logical insets, a one-column grid aligned to the position, and `pointer-events: none`. |
+| `itemProps` | `(id: string) => ToastItemProps` | Bind to each toast: `role`, `aria-live`, `data-toast-id`, `data-kind`, `tabindex="0"`, a `style`, and pointer, focus, and keyboard listeners. |
+
+The composable keeps one timer, set for the earliest expiry and re-armed after each change. It sets no timer on the server. Countdowns stop while `document.hidden` is true and continue with their remaining time when the tab is visible again. Lowering a reactive `limit` evicts the oldest non-sticky toasts.
+
+The listeners from `itemProps` pause a toast while the pointer is over it, while focus is inside it, and while it is dragged; it resumes when none of the three applies. Escape dismisses the toast and calls `preventDefault()`, unless the event was already cancelled. A primary-button press outside links, buttons, and form controls starts a drag: the item's `style` gets a `transform` that follows the pointer toward the toast's edge and `transition: none`, both removed on release. The release is passed to `swipeDismiss` with the direction and position current at that moment. Add a `transform` transition in your CSS to animate the return.
+
+### `ToastRegion`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `limit` | `number` | `3` |
+| `position` | `ToastPosition` | `'top-end'` |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `label` | `string` | `Notifications` or `الإشعارات` |
+
+Import the component locally; `createRtl()` does not register it. It renders `<div class="rtl-toast-region">` with the `regionProps` attributes, and inside it one `<div class="rtl-toast">` per toast with the `itemProps` attributes. Other attributes you pass, including `class` and `style`, land on the region. The component adds no colors, spacing, or `z-index`.
+
+A template ref to the component is a `ToastRegionExposed`: `push`, `dismiss`, `clear`, `pauseAll`, and `resumeAll` as in `useToasts`, plus `toasts` as a reactive `readonly Toast[]`.
+
+| Slot | Slot props | Replaces |
+| --- | --- | --- |
+| `#toast` | `ToastSlotProps`: `{ toast: Toast, dismiss: () => void }` | Content of one toast. The default is a `<span dir="auto">` with the text, followed by `×N` when `count` is above `1`. |
+
+New toasts animate in with the Web Animations API over 200 ms: a fade combined with a slide from `placement.enter`. Nothing is animated when `prefers-reduced-motion: reduce` matches or the API is missing. Toasts that are already on screen are not animated again when the position or direction changes.
+
 ## Menus {#menu}
 
 Import `menuKeyboard`, `submenuSide`, `menuTypeahead`, and `menuAria` from `vue-rtl-kit`. They are Vue-free and safe during SSR. `useMenu` and `MenuList` build on them. See the [menu guide](/guide/menu) for component and custom-markup examples.

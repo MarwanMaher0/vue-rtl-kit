@@ -143,6 +143,9 @@ result against the size and dependency limits below:
 | `{ BreadcrumbNav }` | 2.97 kB / < 3.00 kB | directives, collation |
 | `{ menuKeyboard }` | 0.75 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ MenuList }` | 3.80 kB / < 4.00 kB | components, directives, collation |
+| `{ createToastQueue }` | 0.89 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useToasts }` | 2.62 kB / < 3.00 kB | components, directives, collation |
+| `{ ToastRegion }` | 2.95 kB / < 3.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -397,6 +400,7 @@ excluded from `ModuleOptions`.
 | `useChartAxis(options)` | `UseChartAxisReturn` | Computed [chart ticks and labels](#rtl-chart-axes), a mirrored horizontal scale and its inverse for tooltips; SSR-safe. |
 | `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
+| `useToasts(options?)` | `UseToastsReturn` | Reactive [toast](#rtl-toasts) queue for your own markup: `push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`, plus `regionProps` and `itemProps(id)` for logical placement, swipe dismissal, hover and focus pause, and Escape. One timer for the next expiry, cleared on unmount; SSR-safe. |
 | `useMenu(options)` | `UseMenuReturn` | State for a nested [menu](#menus-and-submenus): the open path, direction-aware arrow keys, focus that follows the open levels, ARIA props, and submenu placement for your own markup; SSR-safe. |
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
@@ -466,6 +470,7 @@ excluded from `ModuleOptions`.
 | `<TabList>` | `modelValue`, `items` (required), `dir?`, `orientation` (`'horizontal' \| 'vertical'`), `label?` | [RTL tabs](#rtl-tabs) with `#tab` and `#panel` scoped slots, logical-only CSS indicator positioning, `ResizeObserver` updates, `prefers-reduced-motion` transition disabling, and no `v-html`. Import locally. |
 | `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<MenuList>` | `items` (required), `dir`, `label` | [Nested menu](#menus-and-submenus) behind a trigger button: submenus open on the inline-end side (left in RTL), flip at the viewport edge, and the arrow keys follow `dir`. Emits `select`. Import locally. |
+| `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -698,6 +703,32 @@ const page = ref(1)
 ```
 
 Page numbers stay in ascending logical order. In RTL, Left advances and Right goes back; Home and End select the first and last pages. The current page is the only tab stop. Focus follows the selected page when it was inside the control, never when it was outside. Use `usePagination` for custom markup, or the Vue-free `paginationRange` and `pageLabel` for a stable window of pages and gaps and for localized labels such as `الصفحة ٣ من ١٠`. Arabic uses Arabic-Indic digits by default; `locale="ar-EG-u-nu-latn"` uses Western digits. See the [pagination guide](./site/guide/pagination.md) ([العربية](./site/ar/guide/pagination.md)).
+
+### RTL toasts
+
+Import `ToastRegion` locally and push toasts through a template ref. `position` is logical, so `bottom-end` is the bottom right corner in LTR and the bottom left corner in RTL:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ToastRegion } from 'vue-rtl-kit'
+
+const region = ref<InstanceType<typeof ToastRegion> | null>(null)
+</script>
+
+<template>
+  <button type="button" @click="region?.push({ text: 'تم حفظ التغييرات', kind: 'success' })">حفظ</button>
+
+  <ToastRegion ref="region" position="bottom-end" class="toasts">
+    <template #toast="{ toast, dismiss }">
+      <span dir="auto">{{ toast.text }}</span>
+      <button type="button" aria-label="إغلاق" @click="dismiss">×</button>
+    </template>
+  </ToastRegion>
+</template>
+```
+
+Toasts slide in from the edge the region sits on and leave with a swipe toward it, which is the other side in RTL. The time on screen follows the length of the message. A toast pauses on hover, on focus and while the tab is hidden, and Escape dismisses the focused one. A repeated message raises a count instead of stacking, and past the limit of three the oldest toast that is not sticky is removed. Errors and warnings are announced as alerts, the rest as statuses. The region moves when the direction changes at runtime, and nothing slides under `prefers-reduced-motion: reduce`. The component ships no styles beyond its position: set your own colors, spacing and `z-index`. Use `useToasts` for your own markup, or the Vue-free `toastPlacement`, `toastDuration`, `createToastQueue`, `swipeDismiss` and `toastAria` for the rules alone. See the [toast guide](./site/guide/toast.md) ([العربية](./site/ar/guide/toast.md)).
 
 ### Menus and submenus
 

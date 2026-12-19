@@ -305,6 +305,28 @@ export type { MenuItemProps, MenuKeyEvent, MenuProps, UseMenuOptions, UseMenuRet
 export { MenuList } from './components/MenuList'
 export type { MenuItemSlotProps } from './components/MenuList'
 
+export { createToastQueue, swipeDismiss, toastAria, toastDuration, toastPlacement } from './toast'
+export type {
+  SwipeDismissOptions,
+  SwipeDismissResult,
+  Toast,
+  ToastAddResult,
+  ToastAria,
+  ToastDurationOptions,
+  ToastInput,
+  ToastInsets,
+  ToastKind,
+  ToastPlacement,
+  ToastPosition,
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueStep,
+} from './toast'
+export { useToasts } from './composables/useToasts'
+export type { ToastItemProps, ToastRegionProps, UseToastsOptions, UseToastsReturn } from './composables/useToasts'
+export { ToastRegion } from './components/ToastRegion'
+export type { ToastRegionExposed, ToastSlotProps } from './components/ToastRegion'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'
