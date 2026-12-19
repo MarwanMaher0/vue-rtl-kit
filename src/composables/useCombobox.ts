@@ -98,7 +98,8 @@ let uid = 0
  * ArrowLeft / ArrowRight always reach the caret — in RTL as in LTR. The
  * active option is scrolled into view with `scrollIntoView({ block:
  * 'nearest' })` after each DOM update, client-side only. When the filtered
- * list shrinks while open, an out-of-range active index resets to `null`.
+ * list changes while an option is active, the highlight follows the same item
+ * (by identity) to its new position and clears if the item is gone.
  *
  * `announcement` is {@link comboboxAnnounce} in the scope's locale while
  * the popup is open. All listeners are bound through the returned props,
@@ -128,9 +129,19 @@ export function useCombobox<T>({
     mode: toValue(mode),
   }))
 
-  // Items change while open: an active index past the new end resets.
-  watch(filtered, (list) => {
-    if (active.value !== null && active.value >= list.length) active.value = null
+  // The list changes while an option is active: the highlight follows the
+  // same item to its new position, or clears when that item is gone. It
+  // never moves silently to a different item.
+  watch(filtered, (list, previous) => {
+    if (active.value === null) return
+    const before = previous[active.value]
+    if (!before) {
+      active.value = null
+      return
+    }
+    const same = list.map((entry, position) => ({ entry, position })).filter(({ entry }) => entry.item === before.item)
+    const found = same.find(({ entry }) => entry.index === before.index) ?? same[0]
+    active.value = found ? found.position : null
   })
 
   const aria = computed(() => comboboxAria({

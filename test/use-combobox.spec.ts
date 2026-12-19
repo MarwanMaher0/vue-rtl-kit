@@ -291,4 +291,60 @@ describe('useCombobox', () => {
       }
     })
   })
+
+  describe('items change while open', () => {
+    async function openOn(index: number) {
+      const items = ref([...names])
+      const { combobox, wrapper } = mountCombobox({ items, query: ref('') })
+      const input = wrapper.get('input')
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      for (let i = 0; i <= index; i++) await input.trigger('keydown', { key: 'ArrowDown' })
+      expect(combobox.active.value).toBe(index)
+      return { items, combobox, wrapper }
+    }
+
+    it('keeps the highlight on the same item when entries are added before it', async () => {
+      const { items, combobox, wrapper } = await openOn(1)
+      try {
+        expect(combobox.filtered.value[1]!.item).toBe('إبراهيم')
+        items.value = ['زينب', ...names]
+        await nextTick()
+        expect(combobox.active.value).toBe(2)
+        expect(combobox.filtered.value[combobox.active.value!]!.item).toBe('إبراهيم')
+        expect(wrapper.get('input').attributes('aria-activedescendant')).toBe(`${wrapper.get('input').attributes('id')}-option-2`)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('keeps the highlight on the same item when entries are removed before it', async () => {
+      const { items, combobox, wrapper } = await openOn(2)
+      try {
+        items.value = names.filter(name => name !== 'أَحْمَد')
+        await nextTick()
+        expect(combobox.active.value).toBe(1)
+        expect(combobox.filtered.value[1]!.item).toBe('خالد')
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it('clears the highlight when the highlighted item is gone', async () => {
+      const { items, combobox, wrapper } = await openOn(1)
+      try {
+        items.value = names.filter(name => name !== 'إبراهيم')
+        await nextTick()
+        expect(combobox.active.value).toBeNull()
+        expect(wrapper.get('input').attributes('aria-activedescendant')).toBeUndefined()
+        // Enter must not commit some other item.
+        await wrapper.get('input').trigger('keydown', { key: 'Enter' })
+        expect(combobox.open.value).toBe(true)
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+  })
 })
