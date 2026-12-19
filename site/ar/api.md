@@ -536,10 +536,11 @@ export interface GridFocusController {
 | `separator` | `BreadcrumbSeparatorKind` | `'chevron'` |
 | `maxVisible` | `number` | `4` |
 | `maxChars` | `number` | `32` |
+| `toggleLabel` | `string \| ((count: number, expanded: boolean) => string)` | `'Show 3 hidden items'` / `'Hide 3 items'` |
 | `baseUrl` | `string` | `'/'` |
 | `jsonLd` | `boolean` | `false` |
 
-استورد `BreadcrumbNav` محليًا؛ فلا يسجّله `createRtl()`. الجذر عنصر `nav` يحمل `dir` و`aria-label="Breadcrumb"`؛ وتتجاوز خاصية `aria-label` صريحة الاسم الافتراضي. المسار قائمة مرتّبة ويحمل عنصرها الأخير `aria-current="page"`. يُعرض العنصر الذي يحمل `href` كعنصر `<a>`، والصفحة الحالية كعنصر `<span>`. يُستبدل الوسط المطوي بعنصر `<button>` يحمل `aria-expanded` وتسمية من `breadcrumbToggleLabel`؛ ويُحتسب الزر ضمن `maxVisible`. تغيير `dir` أثناء التشغيل يعكس الفواصل في مكانها، وتبقى التسميات بترتيبها المنطقي. يستخدم المكوّن خصائص CSS منطقية فقط، ولا يقيس عرضه، وآمن عند العرض على الخادم.
+استورد `BreadcrumbNav` محليًا؛ فلا يسجّله `createRtl()`. الجذر عنصر `nav` يحمل `dir` و`aria-label="Breadcrumb"`؛ وتتجاوز خاصية `aria-label` صريحة الاسم الافتراضي. المسار قائمة مرتّبة ويحمل عنصرها الأخير `aria-current="page"`. يُعرض العنصر الذي يحمل `href` كعنصر `<a>`، والصفحة الحالية كعنصر `<span>`. يُستبدل الوسط المطوي بعنصر `<button>` يحمل `aria-expanded` وتسمية من `breadcrumbToggleLabel`، تستبدل بها الخاصية `toggleLabel` نصًّا أو دالة تتلقى عدد العناصر المخفية وحالة الإظهار (لواجهة عربية)؛ ويُحتسب الزر ضمن `maxVisible`. تغيير `dir` أثناء التشغيل يعكس الفواصل في مكانها، وتبقى التسميات بترتيبها المنطقي. يستخدم المكوّن خصائص CSS منطقية فقط، ولا يقيس عرضه، وآمن عند العرض على الخادم.
 
 مع `json-ld`، يعرض المكوّن عنصر `<script type="application/ld+json">` بعد القائمة. مرّر `baseUrl` مطلقًا عندما يحتوي المسار على قيم `href` نسبية.
 

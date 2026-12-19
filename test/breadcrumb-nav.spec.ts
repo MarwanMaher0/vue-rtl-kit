@@ -222,6 +222,27 @@ describe('BreadcrumbNav', () => {
     }
   })
 
+  it('renders a translated toggle label from a string or a function and follows prop changes', async () => {
+    const wrapper = mount(BreadcrumbNav, { props: { items: trail, dir: 'rtl', toggleLabel: 'إظهار العناصر المخفية' } })
+    try {
+      const toggle = wrapper.get('button.rtl-breadcrumb-toggle')
+      expect(toggle.attributes('aria-label')).toBe('إظهار العناصر المخفية')
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-label')).toBe('إظهار العناصر المخفية')
+
+      await wrapper.setProps({ toggleLabel: (count: number, expanded: boolean) => (expanded ? `إخفاء ${count}` : `إظهار ${count}`) })
+      expect(toggle.attributes('aria-label')).toBe('إخفاء 2')
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-label')).toBe('إظهار 2')
+
+      await wrapper.setProps({ toggleLabel: undefined })
+      expect(toggle.attributes('aria-label')).toBe('Show 2 hidden items')
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('passes attributes to the landmark and honours maxVisible', async () => {
     const wrapper = mount(BreadcrumbNav, {
       props: { items: trail, maxVisible: 3 },

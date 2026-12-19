@@ -43,6 +43,11 @@ export const BreadcrumbNav = /*#__PURE__*/ defineComponent({
     maxVisible: { type: Number, default: undefined },
     /** Maximum label length in grapheme clusters. Default `32`. Longer labels get an ellipsis. */
     maxChars: { type: Number, default: undefined },
+    /**
+     * Accessible name of the reveal button. A string is used as is; a function gets the hidden count and
+     * whether they are shown. Default: `Show 3 hidden items` / `Hide 3 items`.
+     */
+    toggleLabel: { type: [String, Function] as PropType<string | ((count: number, expanded: boolean) => string)>, default: undefined },
     /** Absolute URL used to resolve relative `href` values for the JSON-LD. */
     baseUrl: { type: String, default: undefined },
     /** Render a `<script type="application/ld+json">` with the schema.org `BreadcrumbList`. */
@@ -70,14 +75,16 @@ export const BreadcrumbNav = /*#__PURE__*/ defineComponent({
       const direction = dir.value
       const { char, mirrored } = separator.value
       const { navProps, itemProps } = aria
+      const custom = props.toggleLabel
       const toggle = (): VNode => h('li', { key: 'toggle', class: 'rtl-breadcrumb-overflow', style: separatorStyle }, [
         h('button', {
           class: 'rtl-breadcrumb-toggle',
           type: 'button',
           'data-crumb-toggle': '',
           'aria-expanded': String(isExpanded.value),
-          'aria-label': toggleLabel.value,
-          onClick: () => (isExpanded.value ? breadcrumbs.collapse() : breadcrumbs.expand()),
+          'aria-label': typeof custom === 'function' ? custom(hiddenCount.value, isExpanded.value) : custom ?? toggleLabel.value,
+          // The button only exists while the trail is collapsible, so flipping is expand() / collapse().
+          onClick: () => (isExpanded.value = !isExpanded.value),
         }, '\u2026'),
       ])
 

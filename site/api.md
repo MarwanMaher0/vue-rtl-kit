@@ -536,10 +536,11 @@ With a `container`, the composable observes the element with a `ResizeObserver` 
 | `separator` | `BreadcrumbSeparatorKind` | `'chevron'` |
 | `maxVisible` | `number` | `4` |
 | `maxChars` | `number` | `32` |
+| `toggleLabel` | `string \| ((count: number, expanded: boolean) => string)` | `'Show 3 hidden items'` / `'Hide 3 items'` |
 | `baseUrl` | `string` | `'/'` |
 | `jsonLd` | `boolean` | `false` |
 
-Import `BreadcrumbNav` locally; `createRtl()` does not register it. The root is a `<nav>` with `dir` and `aria-label="Breadcrumb"`; an `aria-label` attribute overrides the default name. The trail is an ordered list whose last item carries `aria-current="page"`. A crumb with an `href` renders an `<a>`, the current page a `<span>`. The collapsed middle is replaced by a `<button>` with `aria-expanded` and a label from `breadcrumbToggleLabel`; `maxVisible` counts the button. Changing `dir` at runtime flips the separators in place; the labels keep their logical order. The component uses logical CSS properties only, does not measure its width, and is safe to render on the server.
+Import `BreadcrumbNav` locally; `createRtl()` does not register it. The root is a `<nav>` with `dir` and `aria-label="Breadcrumb"`; an `aria-label` attribute overrides the default name. The trail is an ordered list whose last item carries `aria-current="page"`. A crumb with an `href` renders an `<a>`, the current page a `<span>`. The collapsed middle is replaced by a `<button>` with `aria-expanded` and a label from `breadcrumbToggleLabel`, which `toggleLabel` replaces with a string or with a function of the hidden count and the expanded state (for an Arabic interface); `maxVisible` counts the button. Changing `dir` at runtime flips the separators in place; the labels keep their logical order. The component uses logical CSS properties only, does not measure its width, and is safe to render on the server.
 
 With `json-ld`, the component renders a `<script type="application/ld+json">` after the list. Pass an absolute `baseUrl` when the trail has relative `href` values.
 

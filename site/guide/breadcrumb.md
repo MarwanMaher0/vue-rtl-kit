@@ -60,6 +60,17 @@ The `#item` slot replaces the link or text of a crumb, and the `#separator` slot
 
 Put text or decorative icons in the slots, not buttons. The current crumb has no link, so its slot content should not be a link either.
 
+## Translating the reveal button
+
+The reveal button's accessible name is English by default (`Show 3 hidden items`, `Hide 3 items`). Pass `toggle-label` to translate it: a string is used as is, and a function receives the hidden count and whether the items are shown.
+
+```vue
+<BreadcrumbNav :items="trail" dir="rtl" toggle-label="إظهار العناصر المخفية" />
+<BreadcrumbNav :items="trail" dir="rtl" :toggle-label="(count, expanded) => (expanded ? 'إخفاء العناصر' : `إظهار ${count} من العناصر المخفية`)" />
+```
+
+With `useBreadcrumbs` you own the markup, so set `aria-label` on your own button from `hiddenCount` and `isExpanded`.
+
 ## Structured data
 
 Set `json-ld` and pass the absolute `base-url` of your site to render a `<script type="application/ld+json">` with a schema.org `BreadcrumbList`. Positions are 1-based and follow logical order, which is what search engines expect for RTL pages too. `name` is the full label, never truncated, and `item` is an absolute URL: an `href` with a scheme is kept, a relative one is resolved against `base-url` the way the browser resolves links, and a crumb without an `href` (the current page) has no `item`.

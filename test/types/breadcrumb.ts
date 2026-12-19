@@ -90,8 +90,13 @@ export const nav = h(BreadcrumbNav, {
   separator: 'chevron',
   baseUrl: 'https://example.com',
   jsonLd: true,
+  toggleLabel: (count, expanded) => (expanded ? `Hide ${count}` : `Show ${count}`),
   'aria-label': 'Trail',
 })
+
+h(BreadcrumbNav, { items, toggleLabel: 'إظهار العناصر المخفية' })
+// @ts-expect-error toggleLabel is a string or a function
+h(BreadcrumbNav, { items, toggleLabel: 1 })
 
 export function slots(component: InstanceType<typeof BreadcrumbNav>): void {
   component.$slots.item?.({ item: items[0]!, index: 0, current: false, label: 'Home' })
