@@ -3224,6 +3224,21 @@ ramadanInfo(new Date(2025, 2, 21))
 ramadanInfo(new Date(2025, 2, 30))?.isEidWindow // true
 ```
 
+## Date range selection {#date-range}
+
+Pure helpers in `src/daterange.ts`, the SSR-safe `useDateRange` composable reusing `buildMonthGrid` and `moveFocus`, and the `RangeCalendar` component with a `cell` slot, logical CSS properties, and no `v-html`. See the [date range guide](/guide/date-range).
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `rangeSelect` | `(state: DateRangeInput \| null \| undefined, clicked: CalendarDateInput, opts?: RangeSelectOptions) => RangeSelectResult` | Advance selection: first click sets `start`, second sets `end` (swapping if earlier), third starts over. Rejects `invalid`, `before-min`, `after-max`, `disabled`, `crosses-disabled`, and `max-days`. Never returns `end` before `start`. |
+| `rangeCellState` | `(date: CalendarDateInput, range: RangeCellStateInput \| null \| undefined) => RangeCellState` | Returns `'start' \| 'end' \| 'single' \| 'between' \| 'preview' \| 'none'`. Normalizes reversed endpoints. |
+| `rangeEdges` | `(cellState: RangeCellState, dir?: Direction, radius?: string) => RangeEdges` | Returns `{ roundInlineStart, roundInlineEnd, dir, style }` with logical border-radius properties. |
+| `rangePresets` | `(opts?: RangePresetsOptions) => RangePresetsMap` | Returns `today`, `yesterday`, `last7`, `thisWeek`, `lastWeek` (country week start), `thisMonth`, and `lastMonth` for Gregorian and Hijri calendars (including 29-day Hijri months). |
+| `rangePresetLabel` | `(id: RangePresetId, locale?: string) => string` | Returns Arabic or English preset labels. |
+| `rangeAnnouncement` | `(range: DateRangeInput \| null \| undefined, opts?: RangeAnnouncementOptions) => string` | Screen-reader phrase with inclusive day count via `Intl` and Arabic plural forms. |
+| `useDateRange` | `(options: UseDateRangeOptions) => UseDateRangeReturn` | Returns `weeks`, `cellProps(cell)`, `onKeydown` (`moveFocus` + Escape drops a half pick), `onHover`, `onPointerLeave`, `applyPreset`, `announcement`, `prevMonth`, `nextMonth`, `title`, `weekdayNames`, `gridAttrs`, `presets`, `focused`, `hovered`, and `lastRejected`. |
+| `RangeCalendar` | Component | Props `modelValue`, `calendar`, `country`, `dir`, `min`, `max` (plus optional `locale`, `disabled`, `maxDays`, `month`, `today`, `hijriCalendar`, `fixedWeeks`); `cell` slot; logical properties only; no `v-html`. |
+
 ## Calendar grid {#calendar-grid}
 
 `buildMonthGrid` lays out one Gregorian or Hijri month as weeks of seven cells that carry both dates, `moveFocus` returns the day a key moves to in an LTR or RTL grid, and `useCalendarGrid` holds the focused day, the selection and the ARIA attributes of a `<table role="grid">`. The module contains no calendar data: Hijri dates and month lengths come from [`toHijri`, `fromHijri` and `hijriMonthLength`](#hijri), and the first day of the week and the weekend from [`getFirstDayOfWeek` and `getWeekend`](#workweek). `buildMonthGrid` and `moveFocus` import nothing from Vue. See the [calendar grid guide](/guide/calendar-grid) for a complete date picker table.

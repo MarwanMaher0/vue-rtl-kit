@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 434.31 kB / ≤ 434.56 kB | 141.23 kB / ≤ 141.33 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 324.98 kB / ≤ 325.23 kB | 124.11 kB / ≤ 124.21 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 451.32 kB / ≤ 451.57 kB | 146.00 kB / ≤ 146.10 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 338.01 kB / ≤ 338.26 kB | 128.34 kB / ≤ 128.44 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -2683,6 +2683,16 @@ tree-shake under 3 kB gzip. Import them explicitly in Nuxt.
 رمضان والعيدين وسبع مناسبات أخرى، وتتابعها `useOccasions` عند منتصف الليل المحلي. التواريخ محسوبة
 وقد تختلف بيوم عن رؤية الهلال المحلية؛ استخدم `offsetDays` لمتابعة الإعلان الرسمي.
 راجع [الدليل بالعربية](./site/ar/guide/occasions.md) أو [the English guide](./site/guide/occasions.md).
+
+### Date range selection
+
+`rangeSelect`, `rangeCellState`, `rangeEdges`, `rangePresets`, `rangePresetLabel`, `rangeAnnouncement`,
+`useDateRange`, and `<RangeCalendar>` fix date range pickers in RTL: logical border-radius edges round
+the inline start (right in RTL) of the first day and inline end (left in RTL) of the last, `ArrowLeft`
+moves to the next day in RTL, `Escape` drops a half-picked range, week presets follow the country's
+week start, month presets handle 29-day Hijri months, and screen-reader announcements use `Intl` with
+Arabic plural forms. See the [date range guide](./site/guide/date-range.md)
+([العربية](./site/ar/guide/date-range.md)).
 
 ### Calendar grid
 

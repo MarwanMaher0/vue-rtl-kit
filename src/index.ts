@@ -539,6 +539,42 @@ export type {
   UseCalendarGridOptions,
   UseCalendarGridReturn,
 } from './calendargrid'
+export {
+  rangeAnnouncement,
+  rangeCellState,
+  rangeEdges,
+  rangePresetLabel,
+  rangePresets,
+  rangeSelect,
+} from './daterange'
+export type {
+  DateRange,
+  DateRangeInput,
+  RangeAnnouncementOptions,
+  RangeBorderRadiusStyle,
+  RangeCellState,
+  RangeCellStateInput,
+  RangeDisabledPredicate,
+  RangeEdges,
+  RangePhase,
+  RangePresetId,
+  RangePresetValue,
+  RangePresetsMap,
+  RangePresetsOptions,
+  RangeRejectReason,
+  RangeSelectOptions,
+  RangeSelectResult,
+} from './daterange'
+export { useDateRange } from './composables/useDateRange'
+export type {
+  RangeCellProps,
+  RangeGridAttrs,
+  RangeWeekdayName,
+  UseDateRangeOptions,
+  UseDateRangeReturn,
+} from './composables/useDateRange'
+export { RangeCalendar } from './components/RangeCalendar'
+export type { RangeCalendarCellSlotProps } from './components/RangeCalendar'
 export { formatWhileTyping, normalizeNumericInput } from './numberinput'
 export type {
   FormatWhileTypingOptions,
