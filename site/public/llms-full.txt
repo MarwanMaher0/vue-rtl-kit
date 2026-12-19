@@ -1419,6 +1419,24 @@ Sources:
 - [Carousel API](https://marwanmaher0.github.io/vue-rtl-kit/api#carousel)
 - [مرجع العرض الدوّار](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#carousel)
 
+## RTL marquee and ticker: marqueeDirection, marqueeLoop, marqueeDuration, marqueeKeyframes, marqueeStyle, marqueeAria, useMarquee, and MarqueeTrack
+
+`marqueeDirection(flow = 'end', dir = 'ltr')` is Vue-free and returns `'left' | 'right'`. By default (`flow: 'end'`), content flows toward the inline end, so `dir: 'rtl'` moves `'left'` (right to left) and `dir: 'ltr'` moves `'right'` (left to right); `flow: 'start'` reverses both. For every flow, `marqueeDirection(flow, 'rtl')` is the opposite of `marqueeDirection(flow, 'ltr')`.
+
+`marqueeLoop({ contentWidth, containerWidth, gap = 24, minCopies = 2 })` returns `{ copies, distance, shift }`. `distance` is `contentWidth + gap`, `copies` is enough to fill `containerWidth` plus one extra copy (at least `minCopies`), and `shift` is `100 / copies`. Zero, negative, or non-finite widths return `{ copies: 1, distance: 0, shift: 0 }`.
+
+`marqueeDuration({ distance, speed = 60 })` converts pixel distance and pixels-per-second speed into seconds, clamped to `5..240`. `marqueeKeyframes(name, { direction, distance })` returns a CSS `@keyframes` rule using `translate3d`. `marqueeStyle({ direction, duration, paused, reducedMotion, name? })` returns an inline style object for the track, or `{ animation: 'none' }` when `reducedMotion` is `true`. `marqueeAria({ label?, live = 'off' })` returns `{ region, copy }` where `region` carries `role="marquee"`, `aria-live`, and optional `aria-label`, and `copy(index)` adds `aria-hidden: true` for repeated copies (`index > 0`).
+
+`useMarquee({ speed?, flow?, dir?, gap?, minCopies?, pauseOnHover = true, pauseOnFocus = true, reducedMotion?, name? })` resolves `dir` from the option or the nearest direction context, defaults `reducedMotion` from `matchMedia('(prefers-reduced-motion: reduce)')`, and returns `copies`, `style`, `paused`, `pause`, `resume`, `toggle`, `measure(content, container)`, `dir`, `direction`, `distance`, `duration`, `reducedMotion`, and `rootProps`. A `ResizeObserver` re-measures on resize, hidden tabs pause via `visibilitychange`, nothing runs on the server or under reduced motion, and all observers and listeners disconnect on unmount.
+
+Import `MarqueeTrack` locally and use `<MarqueeTrack :speed="60" flow="end" label="Headlines">...</MarqueeTrack>`. Props: `speed`, `flow`, `dir`, `label`, `pauseOnHover`, `pauseOnFocus`, `gap`, `live`. The default slot repeats `copies` times with copies `1+` marked `aria-hidden="true"`, keyframes are injected once per document without `v-html`, and layout styles use CSS logical properties only.
+
+Sources:
+- [RTL marquee and ticker](https://marwanmaher0.github.io/vue-rtl-kit/guide/marquee)
+- [الشريط المتحرّك](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/marquee)
+- [Marquee API](https://marwanmaher0.github.io/vue-rtl-kit/api#marquee)
+- [مرجع الشريط المتحرّك](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#marquee)
+
 ## Steppers and progress bars: progressInline, stepStates, stepKeyboard, stepperAria, stepProgressLabel, useStepper, and StepperNav
 
 `progressInline(value, { min?, max?, dir? })` is Vue-free. It returns `{ ratio, percent, scaleX, transformOrigin }` for a fill that grows from the inline start: `transformOrigin` is `'right'` in `dir: 'rtl'` and `'left'` in `'ltr'`. `min` and `max` default to `0` and `100`; non-finite bounds fall back to those defaults, a `min` above `max` is swapped, the value is clamped into the range, equal bounds give `0`, and `NaN` or any non-number gives a ratio of `0`.
