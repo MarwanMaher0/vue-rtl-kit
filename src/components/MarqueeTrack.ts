@@ -1,5 +1,5 @@
 import type { PropType, SlotsType, VNode } from 'vue'
-import { computed, defineComponent, h, onMounted, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, onMounted, onUpdated, shallowRef, watch } from 'vue'
 import { useMarquee } from '../composables/useMarquee'
 import { isClient } from '../env'
 import type { MarqueeFlow, MarqueeLive } from '../marquee'
@@ -18,6 +18,18 @@ export interface MarqueeSlotProps {
 
 const STYLE_ATTR = 'data-rtl-marquee'
 const KEYFRAMES_CSS = '@keyframes rtl-marquee-left{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--rtl-marquee-shift,0px),0,0)}}@keyframes rtl-marquee-right{from{transform:translate3d(var(--rtl-marquee-shift,0px),0,0)}to{transform:translate3d(0,0,0)}}'
+
+const FOCUSABLE = 'a[href],area[href],button,input,select,textarea,summary,iframe,audio[controls],video[controls],[contenteditable],[tabindex]'
+
+// Where `inert` is missing, take everything focusable inside the hidden copies out of the tab order.
+function quarantineHiddenCopies(root: HTMLElement | null): void {
+  if (!root || typeof HTMLElement === 'undefined' || 'inert' in HTMLElement.prototype) return
+  root.querySelectorAll('.rtl-marquee-copy[aria-hidden="true"]').forEach((copy) => {
+    copy.querySelectorAll(FOCUSABLE).forEach((el) => {
+      if (el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1')
+    })
+  })
+}
 
 function ensureMarqueeKeyframes(): void {
   if (!isClient || typeof document === 'undefined' || !document.head) return
@@ -88,7 +100,9 @@ export const MarqueeTrack = /*#__PURE__*/ defineComponent({
     onMounted(() => {
       if (!marquee.reducedMotion.value) ensureMarqueeKeyframes()
       marquee.measure(contentRef.value, rootRef.value)
+      quarantineHiddenCopies(rootRef.value)
     })
+    onUpdated(() => quarantineHiddenCopies(rootRef.value))
 
     if (isClient) {
       watch(marquee.reducedMotion, (reduced) => {

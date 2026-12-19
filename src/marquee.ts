@@ -111,6 +111,8 @@ export interface MarqueeRegionProps {
 export interface MarqueeCopyProps {
   /** `true` for repeated decorative copies (`index > 0`), omitted for the primary copy (`0`). */
   'aria-hidden'?: true
+  /** Set with `aria-hidden` so the decorative copy cannot take keyboard focus. */
+  inert?: ''
 }
 
 /** Region props plus a per-copy ARIA helper returned by {@link marqueeAria}. */
@@ -273,7 +275,7 @@ export function marqueeStyle({
 /**
  * ARIA props for the marquee container (`role="marquee"`, `aria-live="off"` by
  * default, optional `aria-label`) and a per-copy helper that marks repeated
- * copies (`copyIndex > 0`) with `aria-hidden="true"`.
+ * copies (`copyIndex > 0`) with `aria-hidden="true"` and `inert`.
  */
 export function marqueeAria({ label, live = 'off' }: MarqueeAriaOptions = {}): MarqueeAria {
   const region: MarqueeRegionProps = {
@@ -285,7 +287,7 @@ export function marqueeAria({ label, live = 'off' }: MarqueeAriaOptions = {}): M
   return {
     region,
     copy(copyIndex: number): MarqueeCopyProps {
-      return Number.isFinite(copyIndex) && copyIndex > 0 ? { 'aria-hidden': true } : {}
+      return Number.isFinite(copyIndex) && copyIndex > 0 ? { 'aria-hidden': true, inert: '' } : {}
     },
   }
 }

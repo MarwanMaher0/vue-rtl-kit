@@ -62,6 +62,45 @@ describe('MarqueeTrack', () => {
     }
   })
 
+  it('makes aria-hidden copies unreachable by keyboard: inert attribute plus a tabindex fallback', async () => {
+    let observerCallback: ResizeObserverCallback | undefined
+    const originalRO = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) { observerCallback = cb }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    const wrapper = mount(MarqueeTrack, {
+      props: { dir: 'rtl' },
+      slots: { default: () => [h('a', { href: '/news' }, 'خبر'), h('button', 'زر'), h('input'), h('span', { tabindex: 0 }, 'x')] },
+      attachTo: document.body,
+    })
+    try {
+      mockElementRect(wrapper.get('.rtl-marquee').element, 500)
+      mockElementRect(wrapper.get('.rtl-marquee-copy').element, 80)
+      observerCallback?.([], {} as ResizeObserver)
+      await nextTick()
+      const copies = wrapper.findAll('.rtl-marquee-copy')
+      expect(copies.length).toBeGreaterThan(1)
+      expect(copies[0]!.attributes('inert')).toBeUndefined()
+      for (const el of copies[0]!.element.querySelectorAll('a,button,input,[tabindex]')) {
+        expect(el.getAttribute('tabindex')).not.toBe('-1')
+      }
+      for (const copy of copies.slice(1)) {
+        expect(copy.attributes('inert')).toBeDefined()
+        // jsdom has no inert support, so the fallback must take every focusable out of the tab order.
+        for (const el of copy.element.querySelectorAll('a,button,input,[tabindex]')) {
+          expect(el.getAttribute('tabindex')).toBe('-1')
+        }
+      }
+    }
+    finally {
+      wrapper.unmount()
+      globalThis.ResizeObserver = originalRO
+    }
+  })
+
   it('repeats default slot copies when content is narrower than container and marks copies 1+ aria-hidden', async () => {
     let observerCallback: ResizeObserverCallback | undefined
     const originalRO = globalThis.ResizeObserver

@@ -22,7 +22,7 @@ const headlines = ['إطلاق الإصدار الجديد', 'دعم كامل ل
 </template>
 ```
 
-يقيس المكوّن النسخة الأولى والحاوية بعد التركيب عبر `ResizeObserver`، ويكرّر المنفذ الافتراضي بما يملأ الحاوية مع نسخة إضافية، ويحقن ورقة أنماط `@keyframes` واحدة فقط لكل مستند. تبقى النسخة `0` وحدها ظاهرة للتقنيات المساعدة بينما تحمل النسخ المكرّرة `aria-hidden="true"`.
+يقيس المكوّن النسخة الأولى والحاوية بعد التركيب عبر `ResizeObserver`، ويكرّر المنفذ الافتراضي بما يملأ الحاوية مع نسخة إضافية، ويحقن ورقة أنماط `@keyframes` واحدة فقط لكل مستند. تبقى النسخة `0` وحدها ظاهرة للتقنيات المساعدة بينما تحمل النسخ المكرّرة `aria-hidden="true"` و`inert` فلا يصل إليها مستخدم لوحة المفاتيح (وحيث لا يُدعم `inert` تأخذ عناصرها القابلة للتركيز `tabindex="-1"`).
 
 تعتمد جميع أنماط التخطيط على خصائص CSS المنطقية (`inline-size` و`margin-inline-start` و`column-gap`) دون أي استخدام لـ`v-html`.
 
@@ -102,7 +102,7 @@ marqueeKeyframes('ticker', { direction: 'left', distance: 224 })
 marqueeStyle({ direction: 'left', duration: 10, paused: false, reducedMotion: true }) // { animation: 'none' }
 const { region, copy } = marqueeAria({ label: 'News' })
 region // { role: 'marquee', 'aria-live': 'off', 'aria-label': 'News' }
-copy(1) // { 'aria-hidden': true }
+copy(1) // { 'aria-hidden': true, inert: '' }
 ```
 
 العروض الصفرية والسالبة و`NaN` تعود بأمان إلى `{ copies: 1, distance: 0, shift: 0 }`، وتُحصر المدة دائمًا بين `5` و`240` ثانية.

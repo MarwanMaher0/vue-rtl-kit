@@ -22,7 +22,7 @@ const headlines = ['إطلاق الإصدار الجديد', 'دعم كامل ل
 </template>
 ```
 
-The component measures the first copy and its container after mount with a `ResizeObserver`, repeats the default slot enough times to fill the container plus one extra copy, and injects a single `@keyframes` stylesheet once per document. Only copy `0` is exposed to assistive technology; repeated copies carry `aria-hidden="true"`.
+The component measures the first copy and its container after mount with a `ResizeObserver`, repeats the default slot enough times to fill the container plus one extra copy, and injects a single `@keyframes` stylesheet once per document. Only copy `0` is exposed to assistive technology; repeated copies carry `aria-hidden="true"` and `inert`, so keyboard users never tab into them (where `inert` is unsupported, their focusable elements get `tabindex="-1"`).
 
 All layout styles use CSS logical properties (`inline-size`, `margin-inline-start`, `column-gap`) and no `v-html` is ever used.
 
@@ -102,7 +102,7 @@ marqueeKeyframes('ticker', { direction: 'left', distance: 224 })
 marqueeStyle({ direction: 'left', duration: 10, paused: false, reducedMotion: true }) // { animation: 'none' }
 const { region, copy } = marqueeAria({ label: 'News' })
 region // { role: 'marquee', 'aria-live': 'off', 'aria-label': 'News' }
-copy(1) // { 'aria-hidden': true }
+copy(1) // { 'aria-hidden': true, inert: '' }
 ```
 
 Zero, negative, and `NaN` widths resolve safely to `{ copies: 1, distance: 0, shift: 0 }`, and duration is always clamped between `5` and `240` seconds.

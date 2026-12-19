@@ -28,7 +28,7 @@ it('runs all marquee helpers and useMarquee on the server with no DOM', async ()
   expect(marqueeDuration({ distance: 600, speed: 60 })).toBe(10)
   expect(marqueeKeyframes('ssr-ticker', { direction: 'left', distance: 224 })).toContain('translate3d(-224px, 0, 0)')
   expect(marqueeStyle({ direction: 'left', duration: 10, reducedMotion: true })).toEqual({ animation: 'none' })
-  expect(marqueeAria({ label: 'Headlines' }).copy(1)).toEqual({ 'aria-hidden': true })
+  expect(marqueeAria({ label: 'Headlines' }).copy(1)).toEqual({ 'aria-hidden': true, inert: '' })
 
   let copiesOnServer = 0
   let pausedOnServer = false

@@ -192,8 +192,8 @@ describe('marqueeAria', () => {
       'aria-label': 'Breaking news',
     })
     expect(aria.copy(0)).toEqual({})
-    expect(aria.copy(1)).toEqual({ 'aria-hidden': true })
-    expect(aria.copy(4)).toEqual({ 'aria-hidden': true })
+    expect(aria.copy(1)).toEqual({ 'aria-hidden': true, inert: '' })
+    expect(aria.copy(4)).toEqual({ 'aria-hidden': true, inert: '' })
   })
 
   it('omits aria-label when not given and respects custom live setting', () => {
