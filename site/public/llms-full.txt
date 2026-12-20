@@ -1521,6 +1521,26 @@ Sources:
 - [Marquee API](https://marwanmaher0.github.io/vue-rtl-kit/api#marquee)
 - [مرجع الشريط المتحرّك](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#marquee)
 
+## Table columns: pinOffsets, resizeColumn, resizeKeyboard, fitColumns, useTableColumns, and ColumnResizer
+
+`pinOffsets(widths, { start, end } = {}, dir = 'ltr')` is Vue-free and returns one `{ position, insetInlineStart?, insetInlineEnd? }` per column, in DOM order. A start pin gets `position: 'sticky'` and `insetInlineStart` equal to the widths of the start-pinned columns before it; an end pin gets `insetInlineEnd` equal to the widths of the end-pinned columns after it; every other column is `{ position: 'static' }`. The insets are logical, so the same offsets stick a start pin to the left in LTR and to the right in RTL.
+
+`resizeColumn(width, { startX, currentX, dir = 'ltr', min = 48, max = 600 })` applies a horizontal pointer movement: dragging toward the inline end grows the column, so right grows in LTR and left grows in RTL. It clamps to `min..max`, swaps a `min` above `max`, and keeps the width for a `NaN` width or pointer position.
+
+`resizeKeyboard(key, { width, dir = 'ltr', step = 8, bigStep = 32, min = 48, max = 600 })` returns the new width or `null`: `ArrowRight` grows in LTR and shrinks in RTL, `ArrowLeft` is the opposite, `PageUp`/`PageDown` move one `bigStep` toward `min`/`max`, and `Home`/`End` jump to `min`/`max` (`End` is `null` when `max` is not finite).
+
+`fitColumns(widths, container, { min = 48 })` returns a new array that fits `container` by shrinking the widest column first; tied columns shrink together, nothing goes below `min`, a column already below `min` is left alone, and the input is never mutated.
+
+`useTableColumns({ widths, pinned, dir, min, max, step, bigStep, label, onCommit })` takes a writable `widths` ref in DOM order and resolves `dir` from the option, then the nearest direction scope, then `'ltr'`. It returns `styles(i)` (the column's `inline-size` plus the sticky insets when pinned), `handleProps(i)` (a focusable `role="separator"` with `aria-orientation="vertical"`, ARIA values, pointer capture drag handlers, keyboard handlers, and double-click reset), `reset(index?)`, `fit(container, options?)`, `dragging`, and `dir`. It is SSR-safe and never writes a model that is out of bounds back to the ref.
+
+Import `ColumnResizer` locally and place `<ColumnResizer v-model="widths[i]" :label="Column name" />` inside a header cell that is `position: relative` (or `sticky`). Props: `modelValue`, `dir`, `min`, `max`, `step`, `bigStep`, `label`.
+
+Sources:
+- [Table columns: pinning and resizing](https://marwanmaher0.github.io/vue-rtl-kit/guide/table-columns)
+- [أعمدة الجداول: التثبيت وتغيير الحجم](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/table-columns)
+- [Table columns API](https://marwanmaher0.github.io/vue-rtl-kit/api#table-columns)
+- [مرجع أعمدة الجداول](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#table-columns)
+
 ## Steppers and progress bars: progressInline, stepStates, stepKeyboard, stepperAria, stepProgressLabel, useStepper, and StepperNav
 
 `progressInline(value, { min?, max?, dir? })` is Vue-free. It returns `{ ratio, percent, scaleX, transformOrigin }` for a fill that grows from the inline start: `transformOrigin` is `'right'` in `dir: 'rtl'` and `'left'` in `'ltr'`. `min` and `max` default to `0` and `100`; non-finite bounds fall back to those defaults, a `min` above `max` is swapped, the value is clamped into the range, equal bounds give `0`, and `NaN` or any non-number gives a ratio of `0`.

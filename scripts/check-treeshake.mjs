@@ -27,6 +27,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"RatingStars"',
   '"MarqueeTrack"',
   '"ComboBox"',
+  '"ColumnResizer"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -195,6 +196,9 @@ const CASES = [
   { spec: 'SplitPane', maxGzip: 3 * 1024 - 1, forbidCollation: true },
   { spec: 'rangeSelect', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'RangeCalendar', maxGzip: 7.25 * 1024, forbidCollation: true },
+  { spec: 'pinOffsets, resizeColumn, resizeKeyboard, fitColumns', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useTableColumns', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'ColumnResizer', maxGzip: 4 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

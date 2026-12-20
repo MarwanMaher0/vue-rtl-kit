@@ -268,6 +268,9 @@ result against the size and dependency limits below:
 | `{ useCsvExport }` | 1.21 kB / < 3.00 kB | components, directives, collation |
 | `{ splitSize }` | 0.24 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
 | `{ SplitPane }` | 2.16 kB / < 3.00 kB | collation |
+| `{ pinOffsets, resizeColumn, resizeKeyboard, fitColumns }` | 0.97 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useTableColumns }` | 2.26 kB / < 4.00 kB | components, directives, collation |
+| `{ ColumnResizer }` | 2.62 kB / < 4.00 kB | collation |
 
 ## Quickstart — Vue
 
@@ -413,6 +416,7 @@ excluded from `ModuleOptions`.
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
 | `useSplitter(options)` | `UseSplitterReturn` (`separatorProps` computed ref + `dragging`) | Drive a [resizable split pane](#resizable-split-panes) separator: pointer drags and arrow keys that follow the reading direction, snapping, Enter collapse, double-click reset, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
+| `useTableColumns(options)` | `UseTableColumnsReturn` (`styles(i)` + `handleProps(i)` + `reset` + `fit` + `dragging` + `dir`) | Column widths, [pinned columns and resize handles](#table-columns-pinning-and-resizing) for tables that follow the reading direction: logical sticky offsets that stick to the right in RTL, drags and arrow keys that grow toward the inline end, double-click reset, widest-first fitting, and ready-to-bind `role="separator"` ARIA; SSR-safe. |
 | `useCarousel(options)` | `UseCarouselReturn` | Reactive [carousel](#rtl-carousel) with step maths, keys that follow the inline end, a signed offset, ARIA props, and autoplay that respects reduced motion, hover, focus, and hidden tabs; SSR-safe. |
 | `useMarquee(options?)` | `UseMarqueeReturn` | Reactive [marquee and ticker](#rtl-marquee-and-ticker) with direction-aware flow, `ResizeObserver` loop sizing, hover/focus/hidden-tab pausing, and complete reduced-motion shutdown; SSR-safe. |
 | `useStepper(options)` | `UseStepperReturn` | Reactive [stepper](#steppers-and-progress-bars) with resolved step states, direction-aware `next`/`prev`/`goTo`, ready-to-bind `itemProps`/`listProps`, and progress; refuses unreachable steps and is SSR-safe. |
@@ -474,6 +478,7 @@ excluded from `ModuleOptions`.
 | `<PaginationNav>` | `page` (`1`), `pageCount` (required), `siblings`, `boundaries`, `locale`, `dir` | [RTL pagination](#rtl-pagination) with `v-model:page`, localized labels and digits, and slots for item and arrow content. Supports local import or global registration via `createRtl()`. |
 | `<RtlIcon>` | `name`, `dir`, `mirror` | Wraps an icon in an `aria-hidden` span and [mirrors it in RTL](#rtl-icons) when its name is directional (`arrow-left`, `chevron-right`, `undo`). Clocks, logos, checkmarks, and media controls stay as drawn. Import locally. |
 | `<SplitPane>` | `size`, `min` (`0`), `max` (`Infinity`), `orientation` (`'horizontal'`), `dir`, `label` | [Resizable split panes](#resizable-split-panes) with `v-model:size`, `start`/`end` slots, a logical grid layout, and a focusable `role="separator"` whose drags and arrow keys mirror in RTL. Import locally. |
+| `<ColumnResizer>` | `v-model`, `dir`, `min` (`48`), `max` (`600`), `step` (`8`), `bigStep` (`32`), `label` | The [resize handle of one table column](#table-columns-pinning-and-resizing): a focusable `role="separator"` whose drags and arrow keys grow the column toward the inline end, with a double-click reset. Place it in a header cell. Import locally. |
 | `<CarouselTrack>` | `index` (`v-model:index`), `perView` (`1`), `loop`, `autoplay`, `dir`, `prevLabel`, `nextLabel`, `slideSize`, `gap` | [RTL carousel](#rtl-carousel) that advances toward the inline end with one transform, direction-correct controls, and slots for slides and control content. Import locally. |
 | `<MarqueeTrack>` | `speed` (`60`), `flow` (`'end'`), `dir`, `label`, `pauseOnHover` (`true`), `pauseOnFocus` (`true`), `gap` (`24`), `live` (`'off'`) | [RTL marquee and ticker](#rtl-marquee-and-ticker) that scrolls toward the inline end, repeats its default slot seamlessly, marks repeated copies `aria-hidden`, injects keyframes once per document with logical properties only, and stops under reduced motion. Import locally. |
 | `<StepperNav>` | `steps` (required), `current`, `linear` (`true`), `completed`, `errors`, `optional`, `locale`, `dir`, `label` | [Direction-aware stepper](#steppers-and-progress-bars) with `v-model:current`, connectors styled with logical properties, and a progress bar whose fill grows from the inline start. Import locally; it is not registered globally. |
@@ -926,6 +931,46 @@ const sidebar = ref(240)
 ```
 
 Dragging the separator follows the physical pointer: right grows the start pane in LTR, left grows it in RTL, and vertical splits ignore direction. Arrow keys mirror the same way, PageUp/PageDown move by `bigStep`, Home/End jump to `min`/`max`, Enter toggles `collapsedSize`, and double-click resets. The separator is a focusable `role="separator"` with `aria-valuenow`/`valuemin`/`valuemax`/`orientation`, uses pointer capture for mouse, touch, and pen, and re-anchors instead of jumping when the direction changes mid-drag. Layout is a logical CSS grid, so nothing flips physically. Use `useSplitter` for your own markup, or the Vue-free `splitSize`, `splitKeyboard`, `snapSize`, and `separatorAria` for the math and ARIA alone. See the [splitter guide](./site/guide/splitter.md) ([العربية](./site/ar/guide/splitter.md)).
+
+### Table columns: pinning and resizing
+
+A grid that pins its first column with `left: 0` and grows a column when you drag its handle to the right breaks in Arabic: the first column sits on the right and dragging left is what should grow it. `useTableColumns` keeps widths, pinned columns and resize handles in logical inline coordinates:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useTableColumns } from 'vue-rtl-kit'
+
+const widths = ref([160, 120, 240, 100])
+const { styles, handleProps } = useTableColumns({ widths, pinned: { start: [0], end: [3] }, dir: 'rtl' })
+</script>
+
+<template>
+  <div class="scroll" dir="rtl">
+    <table class="cols" style="table-layout: fixed; width: max-content; border-collapse: separate">
+      <thead>
+        <tr>
+          <th v-for="(width, i) in widths" :key="i" :style="styles(i)" scope="col">
+            العمود {{ i + 1 }}
+            <span v-bind="handleProps(i)" class="col-handle" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td v-for="(width, i) in widths" :key="i" :style="styles(i)">خانة {{ i + 1 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<style>
+.col-handle { position: absolute; inset-block: 0; inset-inline-end: -5px; inline-size: 10px; }
+</style>
+```
+
+`styles(i)` returns the column's `inline-size` and, for a pinned column, `position: sticky` with a logical inset from `pinOffsets`: the same `inset-inline-start: 0` keeps the first column on the left in LTR and on the right in RTL, and several start pins stack by the pinned widths before them. `handleProps(i)` is a focusable `role="separator"` whose pointer drags (with pointer capture) and arrow keys grow the column toward the inline end, so left grows in RTL; PageUp/PageDown use `bigStep`, Home/End jump to the bounds, double-click or `reset()` restores the initial widths, and `fit(container)` shrinks the widest columns first until the table fits. The Vue-free `pinOffsets`, `resizeColumn`, `resizeKeyboard` and `fitColumns` drive a custom grid outside Vue, and `ColumnResizer` wraps one column's handle as a `v-model` component. See the [table columns guide](./site/guide/table-columns.md) ([العربية](./site/ar/guide/table-columns.md)).
 
 ### RTL carousel
 

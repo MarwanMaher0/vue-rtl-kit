@@ -340,6 +340,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL marquee and ticker for Vue: MarqueeTrack and useMarquee', 'Build seamless marquees and news tickers that scroll right to left in Arabic, fill narrow containers without gaps, mark repeated copies aria-hidden, and stop under prefers-reduced-motion.'],
     ar: ['الشريط المتحرّك في Vue مع MarqueeTrack وuseMarquee', 'أنشئ أشرطة أخبار متحرّكة تسير من اليمين إلى اليسار في العربية، وتملأ الحاويات الضيقة دون فراغات، وتسم النسخ المكرّرة بـaria-hidden، وتتوقّف عند تفعيل تقليل الحركة.'],
   },
+  'guide/table-columns': {
+    en: ['Table columns in RTL: pinning and resizing with useTableColumns', 'Pin table columns at the inline start or end with logical sticky offsets that stack from the right in Arabic, resize them with drags and arrow keys that grow toward the inline end, and fit wide tables into their container widest-first.'],
+    ar: ['أعمدة الجداول في RTL: التثبيت وتغيير الحجم مع useTableColumns', 'ثبّت أعمدة الجدول عند بداية السطر أو نهايته بإزاحات لصق منطقية تتراكم من اليمين في العربية، وغيّر عرضها بالسحب والأسهم بحيث يكبّر الاتجاه نحو نهاية السطر، ولبّق الجداول العريضة في حاوياتها بدءًا من الأعرض.'],
+  },
   'guide/stepper': {
     en: ['Steppers and progress bars: StepperNav, useStepper, and progressInline', 'Build direction-aware wizards and progress bars: step states with linear reachability, arrow keys that swap in RTL, a fill that grows from the inline start, and localized step labels.'],
     ar: ['أدوات الخطوات وشريط التقدم: StepperNav وuseStepper وprogressInline', 'ابنِ معالجات وشريط تقدم متكيفة مع الاتجاه: حالات خطوات بإتاحة خطية، وأسهم تنعكس في RTL، وتعبئة تنمو من بداية السطر، وتسميات خطوات موطّنة.'],
