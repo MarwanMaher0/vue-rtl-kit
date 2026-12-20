@@ -190,7 +190,7 @@ const CASES = [
   { spec: 'splitSize', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'SplitPane', maxGzip: 3 * 1024 - 1, forbidCollation: true },
   { spec: 'rangeSelect', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
-  { spec: 'RangeCalendar', maxGzip: Math.round(7.5 * 1024), forbidCollation: true },
+  { spec: 'RangeCalendar', maxGzip: 7.25 * 1024, forbidCollation: true },
 ]
 
 function formatKb(bytes) {
