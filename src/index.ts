@@ -540,6 +540,28 @@ export type {
 export { ComboBox } from './components/ComboBox'
 export type { ComboBoxOptionSlotProps } from './components/ComboBox'
 
+export { scrollOffsetFor, virtualItemStyle, virtualKeyboard, virtualRange } from './virtuallist'
+export type {
+  VirtualAlign,
+  VirtualAxis,
+  VirtualItemSize,
+  VirtualItemStyle,
+  VirtualItemStyleOptions,
+  VirtualKeyboardOptions,
+  VirtualRange,
+  VirtualRangeOptions,
+  VirtualScrollOffsetOptions,
+} from './virtuallist'
+export { useVirtualList } from './composables/useVirtualList'
+export type {
+  UseVirtualListOptions,
+  UseVirtualListReturn,
+  VirtualListItem,
+  VirtualScrollToIndexOptions,
+} from './composables/useVirtualList'
+export { VirtualList } from './components/VirtualList'
+export type { VirtualListExposed, VirtualListSlotProps } from './components/VirtualList'
+
 export {
   getScrollInline,
   getScrollInlineMax,

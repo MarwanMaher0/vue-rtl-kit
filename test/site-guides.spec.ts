@@ -63,6 +63,7 @@ import { useSnippet } from '../src/composables/useSnippet'
 import { HighlightText } from '../src/components/HighlightText'
 import { matchesSearch } from '../src/search'
 import { comboboxAnnounce, comboboxAria, comboboxFilter, comboboxKeyboard } from '../src/combobox'
+import { scrollOffsetFor, virtualItemStyle, virtualKeyboard, virtualRange } from '../src/virtuallist'
 import { hasHarakat, inspectHarakat, normalizeHarakat, stripHarakat } from '../src/harakat'
 import { formatArabicName, nameSortKey, parseArabicName } from '../src/personname'
 import { iconMirrorClass, iconMirrorStyle, shouldMirrorIcon, UnknownIconError } from '../src/icons'
@@ -308,6 +309,20 @@ describe('site guide examples', () => {
     }
   })
 
+  it('matches every documented virtual list result in both languages', async () => {
+    const names = ['virtualRange', 'virtualItemStyle', 'scrollOffsetFor', 'virtualKeyboard']
+    const values = [virtualRange, virtualItemStyle, scrollOffsetFor, virtualKeyboard]
+    for (const path of ['guide/virtual-list.md', 'ar/guide/virtual-list.md']) {
+      const blocks = fencedBlocks(await readSite(path), 'ts').filter(block => block.includes('// →'))
+      expect(blocks).toHaveLength(1)
+      const results = await runDocumentedBlock(blocks[0]!, names, values)
+      expect(results).toHaveLength(11)
+      for (const { expression, actual, expected } of results) {
+        expect({ expression, value: actual }).toEqual({ expression, value: expected })
+      }
+    }
+  })
+
   it('documents the ascii tables that slugify uses, in both languages', async () => {
     const english = tables(section(await readSite('guide/slugify.md'), 'ASCII mode'))
     const arabic = tables(section(await readSite('ar/guide/slugify.md'), 'وضع ASCII'))
@@ -452,7 +467,7 @@ describe('site guide examples', () => {
   })
 
   it('keeps the Arabic guides in the same heading order with the same code blocks', async () => {
-    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md', 'guide/time-input.md', 'guide/units.md', 'guide/snippet.md', 'guide/fonts.md', 'guide/harakat.md', 'guide/personname.md', 'guide/rtlicon.md', 'guide/carousel.md', 'guide/marquee.md', 'guide/combobox.md', 'guide/drawer.md']) {
+    for (const path of ['guide/ssr.md', 'guide/browser-support.md', 'guide/text-helpers.md', 'guide/format-ordinal.md', 'guide/slugify.md', 'guide/layout.md', 'guide/romanize.md', 'guide/words.md', 'guide/hijri.md', 'guide/initials.md', 'guide/plates.md', 'guide/csv-import.md', 'guide/csv-export.md', 'guide/list-markers.md', 'guide/calendar-grid.md', 'guide/filenames.md', 'guide/tags.md', 'guide/time-input.md', 'guide/units.md', 'guide/snippet.md', 'guide/fonts.md', 'guide/harakat.md', 'guide/personname.md', 'guide/rtlicon.md', 'guide/carousel.md', 'guide/marquee.md', 'guide/combobox.md', 'guide/drawer.md', 'guide/virtual-list.md']) {
       const [english, arabic] = await Promise.all([readSite(path), readSite(`ar/${path}`)])
       expect({ path, headings: headingLevels(arabic) }).toEqual({ path, headings: headingLevels(english) })
       expect({ path, blocks: fencedBlocks(arabic) }).toEqual({ path, blocks: fencedBlocks(english) })

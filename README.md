@@ -151,6 +151,9 @@ result against the size and dependency limits below:
 | `{ drawerPlacement }` | 0.22 kB / < 4.00 kB | `vue`, components, directives, collation |
 | `{ useDrawer }` | 2.38 kB / < 4.00 kB | components, directives, collation |
 | `{ DrawerPanel }` | 2.88 kB / < 4.00 kB | collation |
+| `{ virtualRange }` | 0.60 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useVirtualList }` | 2.64 kB / < 4.00 kB | components, directives, collation |
+| `{ VirtualList }` | 3.09 kB / < 4.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -412,6 +415,7 @@ excluded from `ModuleOptions`.
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useToasts(options?)` | `UseToastsReturn` | Reactive [toast](#rtl-toasts) queue for your own markup: `push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`, plus `regionProps` and `itemProps(id)` for logical placement, swipe dismissal, hover and focus pause, and Escape. One timer for the next expiry, cleared on unmount; SSR-safe. |
 | `useDrawer(options)` | `UseDrawerReturn` | Direction-aware [drawer and sheet](#rtl-drawers-and-sheets) state for your own markup: `panelProps`, `backdropProps`, `onKeydown`, `swipeHandlers`, logical insets (`start` sits at the right in RTL), modal focus trap, Escape handling, and scrollbar-gutter scroll lock; SSR-safe. |
+| `useVirtualList(options)` | `UseVirtualListReturn` | [Virtual list](#rtl-virtual-lists) state for your own markup, measured from the inline start: the rendered `items` with logical styles, `totalSize`, `scrollToIndex`, `onScroll`, and `onKeydown` with arrows that mirror in RTL. Keeps the logical offset when the direction changes; SSR-safe. |
 | `useMenu(options)` | `UseMenuReturn` | State for a nested [menu](#menus-and-submenus): the open path, direction-aware arrow keys, focus that follows the open levels, ARIA props, and submenu placement for your own markup; SSR-safe. |
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
@@ -487,6 +491,7 @@ excluded from `ModuleOptions`.
 | `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `toggleLabel`, `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<MenuList>` | `items` (required), `dir`, `label` | [Nested menu](#menus-and-submenus) behind a trigger button: submenus open on the inline-end side (left in RTL), flip at the viewport edge, and the arrow keys follow `dir`. Emits `select`. Import locally. |
 | `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
+| `<VirtualList>` | `count`, `itemSize` (required), `axis` (`'block'`), `dir`, `overscan` (`3`), `gap` (`0`), `label` | [RTL virtual list](#rtl-virtual-lists) that renders only the visible items, starts at the right edge in RTL, and exposes `scrollToIndex` through a template ref. Default slot `{ index, active, offset, size }`. Import locally. |
 | `<ComboBox>` | `items` (required), `v-model`, `label`, `mode` (`'contains'`), `dir`, `placeholder`, `locale` | [Arabic-aware autocomplete](#combobox-autocomplete) with a listbox popup, folded contains/prefix/fuzzy matching, caret-safe arrow keys in RTL, a scoped `#option` slot, logical-property layout, and a polite live region. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
@@ -799,6 +804,31 @@ const open = ref(false)
 ```
 
 Drawers slide in from their edge (skipped under `prefers-reduced-motion: reduce`), dismiss with a swipe toward that edge, and in modal mode trap `Tab`/`Shift+Tab` focus, restore focus on close, close on `Escape` or backdrop click, and lock body scroll while padding the scrollbar side (left in RTL, right in LTR). Use `useDrawer` for your own markup, or the Vue-free `drawerPlacement`, `drawerGesture`, `drawerEdgeZone`, `focusTrapStep`, and `scrollLockInfo` helpers outside Vue. See the [drawer guide](./site/guide/drawer.md) ([العربية](./site/ar/guide/drawer.md)).
+
+### RTL virtual lists
+
+A horizontal virtual list in RTL reads a negative `scrollLeft`, asks for negative indexes and places items with `left` on the wrong side. Import `VirtualList` locally instead; it measures every offset from the inline start:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { VirtualList } from 'vue-rtl-kit'
+
+const list = ref<InstanceType<typeof VirtualList> | null>(null)
+</script>
+
+<template>
+  <button type="button" @click="list?.scrollToIndex(3)">الصورة ٤</button>
+
+  <VirtualList ref="list" :count="5000" :item-size="160" :gap="8" axis="inline" label="الصور" style="block-size: 180px">
+    <template #default="{ index }">
+      <span dir="auto">صورة {{ index + 1 }}</span>
+    </template>
+  </VirtualList>
+</template>
+```
+
+The offset comes from `getScrollInline` and `scrollToIndex` writes through `scrollToInline`, so item 0 sits at the right edge in RTL and `scrollToIndex(3)` brings item 3 to that edge, while the browser's own `scrollLeft` stays negative and out of the maths. Items are placed with logical insets only, ArrowRight moves to the next item in LTR and the previous one in RTL, Home, End, PageUp and PageDown jump, and the focused item stays rendered when it scrolls away. Items carry `role="listitem"`, `aria-setsize` and `aria-posinset`. A runtime direction change keeps the same items in view, and a list scrolled to an index on the server renders the window around it. Use `useVirtualList` for your own markup, or the Vue-free `virtualRange`, `virtualItemStyle`, `scrollOffsetFor` and `virtualKeyboard` for the maths alone. See the [virtual list guide](./site/guide/virtual-list.md) ([العربية](./site/ar/guide/virtual-list.md)).
 
 ### Menus and submenus
 

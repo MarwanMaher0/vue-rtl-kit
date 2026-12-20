@@ -360,6 +360,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Arabic combobox (autocomplete) for Vue', 'Filter Arabic options without tashkeel across alef forms, ta marbuta, and digit systems, keep ArrowLeft and ArrowRight for the caret in RTL, and announce result counts with the Arabic dual and plural via comboboxFilter, useCombobox, and ComboBox.'],
     ar: ['الإكمال التلقائي بالعربية في Vue', 'صفِّ الخيارات العربية دون تشكيل مع توحيد أشكال الألف والتاء المربوطة وأنظمة الأرقام، وأبقِ ArrowLeft وArrowRight لمؤشر الكتابة في RTL، وأعلن عدد النتائج بصيغ المثنى والجمع العربية عبر comboboxFilter وuseCombobox وComboBox.'],
   },
+  'guide/virtual-list': {
+    en: ['RTL virtual lists for Vue: VirtualList and useVirtualList', 'Render only the visible items of long horizontal and vertical lists, measured from the inline start so negative RTL scrollLeft never breaks the window, with logical insets, mirrored arrow keys, and scrollToIndex that lands at the right edge in Arabic.'],
+    ar: ['القوائم الافتراضية في Vue مع VirtualList وuseVirtualList', 'اعرض العناصر الظاهرة فقط من القوائم الطويلة الأفقية والرأسية، مقيسة من بداية السطر فلا تكسر قيمة scrollLeft السالبة في RTL النافذة، مع إزاحات منطقية وأسهم تنعكس في RTL وscrollToIndex تصل إلى الحافة اليمنى في العربية.'],
+  },
   'guide/shortcuts': {
     en: ['Keyboard shortcuts for Arabic layouts and RTL hints', 'Match keys across keyboard layouts with parseShortcut and matchShortcut, bind shortcuts in Vue with useShortcut, and display Arabic names and platform-specific labels with ShortcutHint.'],
     ar: ['اختصارات لوحة المفاتيح للتخطيطات العربية وواجهات RTL', 'طابق ضغطات المفاتيح عبر تخطيطات مختلفة باستخدام parseShortcut وmatchShortcut، واربط الاختصارات في Vue عبر useShortcut، واعرض أسماء المفاتيح بالعربية وفق المنصّة عبر ShortcutHint.'],
