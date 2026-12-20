@@ -10,7 +10,7 @@ import { scrollOffsetFor, virtualItemStyle, virtualKeyboard, virtualRange } from
 export interface UseVirtualListOptions {
   /** Number of items. */
   count: MaybeRefOrGetter<number>
-  /** Size of every item in pixels along the axis, or one size per item. */
+  /** Size of every item in pixels along the axis, one size per item, or `(index) => size`. */
   itemSize: MaybeRefOrGetter<VirtualItemSize>
   /** Items rendered beyond each edge of the viewport. Default `3`. */
   overscan?: MaybeRefOrGetter<number | undefined>
@@ -20,6 +20,12 @@ export interface UseVirtualListOptions {
   axis?: MaybeRefOrGetter<VirtualAxis | undefined>
   /** Defaults to the nearest `<RtlProvider>` or `createRtl()` direction, then `'ltr'`. */
   dir?: MaybeRefOrGetter<Direction | undefined>
+  /**
+   * The visible size along the axis in pixels, used until the container is measured
+   * (and when it measures `0`). Give it for server rendering: without it the server
+   * renders only the overscan items, because nothing is measured there. Default `0`.
+   */
+  viewportSize?: MaybeRefOrGetter<number | undefined>
   /** The scroll container, usually a template ref. */
   container?: MaybeRefOrGetter<HTMLElement | null | undefined>
 }
@@ -75,7 +81,8 @@ const EDITABLE = 'input,textarea,select,[contenteditable]:not([contenteditable="
  * edge with `getScrollInline`, so an RTL scroller's negative `scrollLeft` never
  * reaches the maths, and items are placed with logical insets. The logical
  * offset is kept when the direction changes. Nothing is measured on the
- * server; the first render shows the item at the offset plus the overscan.
+ * server; the first render shows the item at the offset plus the overscan,
+ * or the window of `viewportSize` when you give it.
  */
 export function useVirtualList(options: UseVirtualListOptions): UseVirtualListReturn {
   const context = hasInjectionContext()
@@ -94,7 +101,11 @@ export function useVirtualList(options: UseVirtualListOptions): UseVirtualListRe
   })
 
   const offset = shallowRef(0)
-  const viewport = shallowRef(0)
+  const measured = shallowRef(0)
+  const viewport = computed(() => {
+    const fallback = toValue(options.viewportSize)
+    return measured.value || (fallback! > 0 && Number.isFinite(fallback) ? fallback! : 0)
+  })
   const activeIndex = shallowRef(0)
   // An offset asked for before the container exists, applied once it does.
   let pending: number | undefined
@@ -136,7 +147,7 @@ export function useVirtualList(options: UseVirtualListOptions): UseVirtualListRe
     const el = container()
     if (!el) return
     const inline = axis.value === 'inline'
-    viewport.value = (inline ? el.clientWidth : el.clientHeight) || 0
+    measured.value = (inline ? el.clientWidth : el.clientHeight) || 0
     offset.value = inline ? getScrollInline(el) : Math.max(0, el.scrollTop || 0)
   }
 

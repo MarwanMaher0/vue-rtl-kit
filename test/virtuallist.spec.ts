@@ -20,7 +20,7 @@ function boxes(sizes: VirtualItemSize, count: number, gap: number): Array<[numbe
   const result: Array<[number, number]> = []
   let position = 0
   for (let i = 0; i < count; i++) {
-    const size = typeof sizes === 'number' ? sizes : Math.max(0, sizes[i] ?? 0)
+    const size = typeof sizes === 'number' ? sizes : Math.max(0, (typeof sizes === 'function' ? sizes(i) : sizes[i]) ?? 0)
     result.push([position, position + size])
     position += size + gap
   }
@@ -237,5 +237,41 @@ describe('virtualKeyboard', () => {
     expect(virtualKeyboard('ArrowLeft', { index: -1, count: 5 })).toBe(0)
     expect(virtualKeyboard('ArrowRight', { index: Number.NaN, count: 5 })).toBe(0)
     expect(virtualKeyboard('ArrowDown', { index: 50, count: 5 })).toBe(4)
+  })
+})
+
+describe('itemSize as a function and an empty size list', () => {
+  const sizes = [40, 80, 40, 120, 40, 40, 200, 40, 40, 40]
+  const bySize = (index: number): number => sizes[index] ?? 0
+
+  it('gives the same range as the array it describes, at every offset', () => {
+    for (let offset = 0; offset <= 700; offset += 37) {
+      const options = { offset, viewport: 150, count: sizes.length, overscan: 1, gap: 4 }
+      expect(virtualRange({ ...options, itemSize: bySize })).toEqual(virtualRange({ ...options, itemSize: sizes }))
+    }
+  })
+
+  it('is not an empty range: it renders items', () => {
+    const range = virtualRange({ offset: 0, viewport: 100, count: 10, itemSize: bySize })
+    expect(range.end).toBeGreaterThan(range.start)
+    expect(range.total).toBe(sizes.reduce((sum, size) => sum + size, 0))
+  })
+
+  it('places items and finds scroll offsets like the array does', () => {
+    expect(virtualItemStyle(3, bySize, { axis: 'inline' })).toEqual(virtualItemStyle(3, sizes, { axis: 'inline' }))
+    for (const align of ['start', 'center', 'end', 'nearest'] as const) {
+      const options = { align, viewport: 150, count: sizes.length, gap: 4, offset: 100 }
+      expect(scrollOffsetFor(6, bySize, options)).toBe(scrollOffsetFor(6, sizes, options))
+    }
+  })
+
+  it('counts a function result that is negative or not a number as 0', () => {
+    const range = virtualRange({ offset: 0, viewport: 100, count: 3, itemSize: i => (i === 1 ? Number.NaN : i === 2 ? -5 : 50) })
+    expect(range.total).toBe(50)
+  })
+
+  it('gives the empty range for an empty size list, not start 1 with total 0', () => {
+    expect(virtualRange({ offset: 0, viewport: 100, count: 5, itemSize: [] })).toEqual({ start: 0, end: 0, before: 0, after: 0, total: 0 })
+    expect(virtualRange({ offset: 300, viewport: 100, count: 5, itemSize: [], overscan: 0 })).toEqual({ start: 0, end: 0, before: 0, after: 0, total: 0 })
   })
 })

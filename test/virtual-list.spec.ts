@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import type { Direction, VirtualListExposed } from '../src'
 import { createRtl, RtlProvider, VirtualList } from '../src'
 
@@ -165,5 +166,32 @@ describe('VirtualList', () => {
     finally {
       wrapper.unmount()
     }
+  })
+})
+
+describe('VirtualList with viewportSize', () => {
+  it('hydrates the window the server rendered without a mismatch warning', async () => {
+    const props = { count: 1000, itemSize: 40, axis: 'inline' as const, viewportSize: 400, label: 'x' }
+    const html = await renderToString(createSSRApp({ render: () => h(VirtualList, props) }))
+    expect(html.match(/role="listitem"/g)).toHaveLength(13)
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const host = document.createElement('div')
+    host.innerHTML = html
+    document.body.appendChild(host)
+    const app = createSSRApp({ render: () => h(VirtualList, props) })
+    app.mount(host)
+    await nextTick()
+    expect(host.querySelectorAll('[role="listitem"]')).toHaveLength(13)
+    expect(warn.mock.calls.filter(call => String(call[0]).includes('hydration'))).toEqual([])
+    app.unmount()
+    host.remove()
+    warn.mockRestore()
+  })
+
+  it('accepts itemSize as a function', () => {
+    const wrapper = mount(VirtualList, { props: { count: 100, itemSize: (i: number) => 40 + (i % 2) * 20, viewportSize: 200 } })
+    expect(wrapper.findAll('[role="listitem"]').length).toBeGreaterThan(4)
+    wrapper.unmount()
   })
 })

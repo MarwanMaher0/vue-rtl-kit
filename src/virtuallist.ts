@@ -18,10 +18,13 @@ import type { Direction } from './types'
 export type VirtualAxis = 'inline' | 'block'
 
 /**
- * The size of every item in pixels, or one size per item. Array entries that
- * are missing, negative or not finite count as `0`.
+ * The size of every item in pixels, one size per item, or a function that
+ * returns the size of item `index`. Array entries and function results that
+ * are missing, negative or not finite count as `0`. A function is called with
+ * an index in `0..count - 1` and should be cheap and pure: the window maths
+ * calls it for every item before the window.
  */
-export type VirtualItemSize = number | readonly number[]
+export type VirtualItemSize = number | readonly number[] | ((index: number) => number)
 
 /** Where {@link scrollOffsetFor} puts an item in the viewport. */
 export type VirtualAlign = 'start' | 'center' | 'end' | 'nearest'
@@ -136,7 +139,9 @@ function clamp(value: number, min: number, max: number): number {
 
 /** The size of item `index`. A fixed size that is not positive is `0`. */
 function sizeAt(sizes: VirtualItemSize, index: number): number {
-  return nonNegative(typeof sizes === 'number' ? sizes : sizes[index])
+  if (typeof sizes === 'number') return nonNegative(sizes)
+  if (typeof sizes === 'function') return nonNegative(sizes(index))
+  return nonNegative(sizes[index])
 }
 
 /** Distance from the start of the list to the start of item `index`. */
@@ -156,14 +161,16 @@ function totalOf(sizes: VirtualItemSize, count: number, gap: number): number {
  * from the start edge, so pass `getScrollInline(el)` for a horizontal list,
  * never `scrollLeft`. The offset is kept inside `0..total - viewport`, the
  * window always holds the item at the offset, and `overscan` items are added
- * on each side. A `count` of `0`, or a fixed `itemSize` that is not a positive
- * number, gives the empty range.
+ * on each side. A `count` of `0`, an empty `itemSize` array, or a fixed
+ * `itemSize` that is not a positive number, gives the empty range.
  */
 export function virtualRange(options: VirtualRangeOptions): VirtualRange {
   const count = toCount(options.count)
   const sizes = options.itemSize
   const fixed = typeof sizes === 'number'
-  if (!count || (fixed && !(sizes > 0 && Number.isFinite(sizes))) || (!fixed && !Array.isArray(sizes))) return { ...EMPTY }
+  if (!count || (fixed && !(sizes > 0 && Number.isFinite(sizes)))) return { ...EMPTY }
+  // An empty array (or anything that is not a size list) has no items to place.
+  if (!fixed && typeof sizes !== 'function' && !(Array.isArray(sizes) && sizes.length)) return { ...EMPTY }
   const gap = nonNegative(options.gap)
   const overscan = Math.floor(nonNegative(options.overscan, 3))
   const viewport = nonNegative(options.viewport)
@@ -233,7 +240,7 @@ export function virtualItemStyle(index: number, sizes: VirtualItemSize, options:
  * `count` it never passes the end of the list either.
  */
 export function scrollOffsetFor(index: number, sizes: VirtualItemSize, options: VirtualScrollOffsetOptions = {}): number {
-  const count = options.count === undefined && typeof sizes !== 'number' ? sizes.length : options.count
+  const count = options.count === undefined && Array.isArray(sizes) ? sizes.length : options.count
   const known = count !== undefined
   const length = known ? toCount(count) : Infinity
   if (!length) return 0

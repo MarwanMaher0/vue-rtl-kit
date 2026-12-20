@@ -22,12 +22,13 @@ const component = /*#__PURE__*/ defineComponent({
   name: 'VirtualList',
   props: {
     count: { type: Number, required: true },
-    itemSize: { type: [Number, Array] as PropType<VirtualItemSize>, required: true },
+    itemSize: { type: [Number, Array, Function] as PropType<VirtualItemSize>, required: true },
     axis: { type: String as PropType<VirtualAxis>, default: undefined },
     dir: { type: String as PropType<Direction>, default: undefined },
     overscan: { type: Number, default: undefined },
     gap: { type: Number, default: undefined },
     label: { type: String, default: undefined },
+    viewportSize: { type: Number, default: undefined },
   },
   slots: Object as SlotsType<{ default: VirtualListSlotProps }>,
   setup(props, { expose, slots }) {
@@ -39,6 +40,7 @@ const component = /*#__PURE__*/ defineComponent({
       dir: () => props.dir,
       overscan: () => props.overscan,
       gap: () => props.gap,
+      viewportSize: () => props.viewportSize,
       container,
     })
     expose({ scrollToIndex: list.scrollToIndex })

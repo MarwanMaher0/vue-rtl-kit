@@ -77,3 +77,14 @@ it('uses the detached LTR default outside any app', () => {
   // Without a container nothing is measured, and the offset is the one asked for.
   expect(list.offset.value).toBe(20)
 })
+
+it('renders the window of viewportSize on the server instead of the overscan only', async () => {
+  const html = await renderToString(createSSRApp({
+    render: () => h(VirtualList, { count: 1000, itemSize: 40, axis: 'inline', viewportSize: 400 }),
+  }))
+  // 400 / 40 = 10 visible items, plus 3 of overscan after them (none before item 0).
+  expect(html.match(/role="listitem"/g)).toHaveLength(13)
+
+  const list = useVirtualList({ count: 1000, itemSize: i => (i % 2 ? 60 : 40), viewportSize: () => 300 })
+  expect(list.items.value.length).toBeGreaterThan(4)
+})

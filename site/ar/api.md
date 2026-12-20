@@ -1186,7 +1186,7 @@ export interface UseComboboxOptions<T> {
 
 ```ts
 export type VirtualAxis = 'inline' | 'block'
-export type VirtualItemSize = number | readonly number[]
+export type VirtualItemSize = number | readonly number[] | ((index: number) => number)
 export type VirtualAlign = 'start' | 'center' | 'end' | 'nearest'
 
 export interface VirtualRangeOptions {
@@ -1242,8 +1242,9 @@ export interface UseVirtualListOptions {
   itemSize: MaybeRefOrGetter<VirtualItemSize>
   overscan?: MaybeRefOrGetter<number | undefined>
   gap?: MaybeRefOrGetter<number | undefined>
-  axis?: MaybeRefOrGetter<VirtualAxis | undefined>
+  axis?: MaybeRefOrGetter<VirtualAxis | undefined> // default 'block'
   dir?: MaybeRefOrGetter<Direction | undefined>
+  viewportSize?: MaybeRefOrGetter<number | undefined> // first render and server, default 0
   container?: MaybeRefOrGetter<HTMLElement | null | undefined>
 }
 
@@ -1293,7 +1294,7 @@ export interface VirtualListSlotProps {
 
 تقيس الدالة `clientWidth` أو `clientHeight` والإزاحة المنطقية عند تركيب الحاوية، وعند كل `onScroll`، وعبر `ResizeObserver`. وعند تغيّر `dir` تمرّر إلى الإزاحة المنطقية نفسها، التي تضيع في المتصفحات لولا ذلك.
 
-يأخذ `VirtualList` الخصائص `count` و`itemSize` و`axis` (`'block'`) و`dir` و`overscan` (`3`) و`gap` (`0`) و`label`. ويعرض `div.rtl-virtual-list` (`role="list"` و`dir` و`overflow: auto`)، وعنصر `div.rtl-virtual-list-spacer` (`role="none"`) بطول القائمة، وعنصر `div.rtl-virtual-list-item` لكل عنصر معروض مع `role="listitem"` و`aria-setsize` و`aria-posinset` و`data-index`، و`data-active` على العنصر النشط، و`tabindex` متنقّل. يتلقى المنفذ الافتراضي `{ index, active, offset, size }`، ومن دونه يعرض العنصر فهرسه. ويتيح مرجع القالب `scrollToIndex`.
+يأخذ `VirtualList` الخصائص `count` و`itemSize` و`axis` (`'block'`) و`dir` و`overscan` (`3`) و`gap` (`0`) و`viewportSize` (`0`، للعرض الأول والخادم) و`label`. ويعرض `div.rtl-virtual-list` (`role="list"` و`dir` و`overflow: auto`)، وعنصر `div.rtl-virtual-list-spacer` (`role="none"`) بطول القائمة، وعنصر `div.rtl-virtual-list-item` لكل عنصر معروض مع `role="listitem"` و`aria-setsize` و`aria-posinset` و`data-index`، و`data-active` على العنصر النشط، و`tabindex` متنقّل. يتلقى المنفذ الافتراضي `{ index, active, offset, size }`، ومن دونه يعرض العنصر فهرسه. ويتيح مرجع القالب `scrollToIndex`.
 
 ## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
 

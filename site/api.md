@@ -1186,7 +1186,7 @@ Render only the visible items of a long list, in both directions. The four helpe
 
 ```ts
 export type VirtualAxis = 'inline' | 'block'
-export type VirtualItemSize = number | readonly number[]
+export type VirtualItemSize = number | readonly number[] | ((index: number) => number)
 export type VirtualAlign = 'start' | 'center' | 'end' | 'nearest'
 
 export interface VirtualRangeOptions {
@@ -1242,8 +1242,9 @@ export interface UseVirtualListOptions {
   itemSize: MaybeRefOrGetter<VirtualItemSize>
   overscan?: MaybeRefOrGetter<number | undefined>
   gap?: MaybeRefOrGetter<number | undefined>
-  axis?: MaybeRefOrGetter<VirtualAxis | undefined>
+  axis?: MaybeRefOrGetter<VirtualAxis | undefined> // default 'block'
   dir?: MaybeRefOrGetter<Direction | undefined>
+  viewportSize?: MaybeRefOrGetter<number | undefined> // first render and server, default 0
   container?: MaybeRefOrGetter<HTMLElement | null | undefined>
 }
 
@@ -1293,7 +1294,7 @@ export interface VirtualListSlotProps {
 
 The composable measures `clientWidth` or `clientHeight` and the logical offset when the container mounts, on every `onScroll`, and from a `ResizeObserver`. When `dir` changes it scrolls back to the same logical offset, which browsers otherwise lose.
 
-`VirtualList` takes `count`, `itemSize`, `axis` (`'block'`), `dir`, `overscan` (`3`), `gap` (`0`) and `label`. It renders `div.rtl-virtual-list` (`role="list"`, `dir`, `overflow: auto`), a `div.rtl-virtual-list-spacer` (`role="none"`) as long as the list, and one `div.rtl-virtual-list-item` per rendered item with `role="listitem"`, `aria-setsize`, `aria-posinset`, `data-index`, `data-active` on the active one and a roving `tabindex`. The default slot receives `{ index, active, offset, size }`; without it the item shows its index. A template ref exposes `scrollToIndex`.
+`VirtualList` takes `count`, `itemSize`, `axis` (`'block'`), `dir`, `overscan` (`3`), `gap` (`0`), `viewportSize` (`0`, for the first render and the server) and `label`. It renders `div.rtl-virtual-list` (`role="list"`, `dir`, `overflow: auto`), a `div.rtl-virtual-list-spacer` (`role="none"`) as long as the list, and one `div.rtl-virtual-list-item` per rendered item with `role="listitem"`, `aria-setsize`, `aria-posinset`, `data-index`, `data-active` on the active one and a roving `tabindex`. The default slot receives `{ index, active, offset, size }`; without it the item shows its index. A template ref exposes `scrollToIndex`.
 
 ## Keyboard shortcuts {#keyboard-shortcuts}
 

@@ -45,8 +45,9 @@ const list = ref<InstanceType<typeof VirtualList> | null>(null)
 | Prop | Default | Meaning |
 | --- | --- | --- |
 | `count` | Required | Number of items. |
-| `itemSize` | Required | Pixels along the axis: one number for every item, or an array with one size per item. |
-| `axis` | `'block'` | `'inline'` for a horizontal list, `'block'` for a vertical one. |
+| `itemSize` | Required | Pixels along the axis: one number for every item, an array with one size per item, or a function `(index) => size`. |
+| `axis` | `'block'` | `'inline'` for a horizontal list, `'block'` for a vertical one. The default is `'block'`, so pass `axis="inline"` for a horizontal list, as the example above does. |
+| `viewportSize` | `0` | Visible size along the axis in pixels, used for the first render and whenever the measured size is `0`. Give it for server rendering. |
 | `dir` | From the context | The direction of the list. Without it, the nearest `<RtlProvider>` or `createRtl()` store, then `'ltr'`. |
 | `overscan` | `3` | Items rendered beyond each edge of the viewport, so a fast scroll does not show blank space. |
 | `gap` | `0` | Pixels between two items. There is no gap after the last one. |
@@ -125,7 +126,7 @@ const { items, totalSize, dir, onScroll, onKeydown, onFocusin, scrollToIndex } =
 </style>
 ```
 
-Every option except `container` may be a ref or a getter. `items` holds `{ index, offset, size, active, style }` for each rendered item, in index order; `range` is the window itself and `offset` the distance scrolled from the start edge. Keep `data-index` on the items: it is how focus finds the next one. The composable re-measures the viewport with a `ResizeObserver` and disconnects it when the component unmounts. On the server nothing is measured, so the first render holds the item at the offset plus the overscan.
+Every option except `container` may be a ref or a getter. `items` holds `{ index, offset, size, active, style }` for each rendered item, in index order; `range` is the window itself and `offset` the distance scrolled from the start edge. Keep `data-index` on the items: it is how focus finds the next one. The composable re-measures the viewport with a `ResizeObserver` and disconnects it when the component unmounts. On the server nothing is measured, so the first render holds the item at the offset plus the overscan; pass `viewportSize` (a ref or a getter) to render the window that fits that size, and the browser replaces it with the measured size on mount. `axis` defaults to `'block'` here too.
 
 ## Use the maths outside Vue
 
@@ -150,14 +151,14 @@ virtualKeyboard('End', { index: 4, count: 10, dir: 'rtl' }) // → 9
 virtualKeyboard('Enter', { index: 4, count: 10 }) // → null
 ```
 
-`virtualRange` keeps the offset inside `0..total - viewport` and always includes the item at the offset, so it never returns a window that misses the viewport. `before` and `after` are the space before the first rendered item and after the last one, for lists laid out with padding instead of absolute positioning. A `count` of `0`, or a fixed `itemSize` that is not a positive number, gives the empty range. In an array of sizes, missing, negative and non-numeric entries count as `0`; the array is read from the start on each call, so keep it to the tens of thousands.
+`virtualRange` keeps the offset inside `0..total - viewport` and always includes the item at the offset, so it never returns a window that misses the viewport. `before` and `after` are the space before the first rendered item and after the last one, for lists laid out with padding instead of absolute positioning. A `count` of `0`, an empty array, or a fixed `itemSize` that is not a positive number, gives the empty range. In an array of sizes, or in the result of a size function, missing, negative and non-numeric values count as `0`. An array or a function is read from the start on each call, so keep it to the tens of thousands of items and keep a function cheap and pure.
 
 `virtualItemStyle` sets `direction` when you pass `dir`, so a `dir` attribute on the item element cannot flip its inline inset; put `dir="auto"` on an element inside the item for text in the other direction, as the examples do.
 
 ## Limits
 
 - Horizontal writing modes only. In `writing-mode: vertical-rl` the inline axis scrolls with `scrollTop`.
-- Item sizes are given, not measured. For items whose size depends on their content, measure them yourself and pass the sizes as an array.
+- Item sizes are given, not measured. For items whose size depends on their content, measure them yourself and pass the sizes as an array, or as a function `(index) => size` that reads your own table.
 - Browsers cap the size of an element (about 33 million pixels in Chromium), which bounds `count × itemSize`.
 
 See the [virtual list API](/api#virtual-list) for every option, return value and type.
