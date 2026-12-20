@@ -33,6 +33,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | تربط مرجعًا عدديًا قابلًا للكتابة بأداة [تقييم بالنجوم](#rating) تراعي الاتجاه وتعرض معاينة عند تمرير المؤشر. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة [الإكمال التلقائي](#combobox) التفاعلية: خيارات `filtered` مطويّة، ومراجع `open`/`active`، وخصائص `inputProps`/`listboxProps`/`optionProps` جاهزة للربط، و`announcement` موطّن؛ آمنة مع SSR. |
+| `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | [قائمة افتراضية](#virtual-list) مقيسة من بداية السطر: العناصر المعروضة `items` بأنماط منطقية، و`totalSize`، و`scrollToIndex`، وأسهم تنعكس في RTL؛ آمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | مراجع محسوبة `mirrored` و`style` و`class` لاسم أيقونة، تتبع نطاق الاتجاه الحالي أو الخيار `dir`. راجع [عكس الأيقونات](#rtl-icon). آمنة مع SSR. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -93,6 +94,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `RatingStars` | `<RatingStars v-model="score" :step="0.5" />` | مكوّن [تقييم بالنجوم](#rating) يُستورد محليًا ويدعم أنصاف النجوم ومنفذ `#star` ذا النطاق. |
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [قائمة متداخلة](#menu) خلف زر فتح. تُفتح القوائم الفرعية في جهة نهاية السطر وتنتقل عند حافة نافذة العرض؛ وتتبع أسهم التنقّل `dir`. استورد المكوّن محليًا. |
 | `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | مكوّن [إكمال تلقائي](#combobox) واعٍ بالعربية يُستورد محليًا، بقائمة منبثقة ومطابقة مطويّة وأسهم لا تسرق مؤشر الكتابة ومنفذ `#option` ذي نطاق. |
+| `VirtualList` | `<VirtualList :count="5000" :item-size="160" axis="inline" />` | مكوّن [قائمة افتراضية](#virtual-list) يُستورد محليًا، يعرض العناصر الظاهرة فقط، ويمرّر من الحافة اليمنى في RTL، ويتيح `scrollToIndex`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -1058,6 +1060,130 @@ export interface UseComboboxOptions<T> {
 تربط `comboboxAria` المعرّفات `${id}-listbox` و`${id}-option-${index}`: يحصل الحقل على `role="combobox"` و`aria-expanded` و`aria-controls` و`aria-autocomplete="list"` و`aria-activedescendant` فقط أثناء الفتح مع خيار نشط؛ وتحصل القائمة على `role="listbox"` و`aria-multiselectable="true"` عند `multiple`؛ وتحصل الخيارات على `role="option"` و`aria-selected` و`aria-disabled="true"` عند التعطيل. وتصبح `label` تسمية `aria-label` على الحقل والقائمة.
 
 تكتب `comboboxAnnounce` الصيغ `نتيجة واحدة` (1) و`نتيجتان` (2) و`{n} نتائج` (3–10) و`{n} نتيجة` (11+) للغات العربية بأرقام عربية هندية (ما لم يسمّ الوسم نظام أرقام آخر) وعزل Unicode، و`1 result` / `{n} results` لغيرها. وتعيد `useCombobox` المراجع `filtered` و`open` و`active` و`inputProps` و`listboxProps` و`optionProps(index)` و`announcement`؛ ويُحدَّث مرجع `query` القابل للكتابة عند الإدخال، ويُمرَّر الخيار النشط إلى العرض في جهة العميل، ويتبع التمييز العنصر نفسه عند تغيّر العناصر أثناء الفتح (ويُمسح إن اختفى)، ويغلق فقدُ التركيز و`Tab` والضغطُ خارجًا القائمةَ، وتُرقَّم المعرّفات لكل تطبيق، ويأتي `dir`/`locale` افتراضيًا من أقرب نطاق `<RtlProvider>` / `createRtl()`. يأخذ `ComboBox` الخصائص `items` و`modelValue` و`label` و`mode` و`dir` و`placeholder` و`locale`، ويطلق الحدثين `update:modelValue` و`select`، ويكتب تسمية الخيار المختار في الحقل، ويتيح المنفذ `#option="{ item, index, label, active, selected }"`؛ وتستخدم قائمته المنبثقة خصائص منطقية ويعرض محتوى الخيارات نصًا، دون `v-html` أبدًا.
+
+## القوائم الافتراضية {#virtual-list}
+
+اعرض العناصر الظاهرة فقط من قائمة طويلة، في الاتجاهين. الدوال الأربع في `src/virtuallist.ts` مستقلة عن Vue وعن DOM وآمنة مع SSR؛ و`useVirtualList` تربطها بحاوية تمرير، و`VirtualList` هو المكوّن الجاهز. تُقاس كل إزاحة من بداية السطر عبر `getScrollInline` وتُكتب عبر `scrollToInline`، فلا تصل قيمة `scrollLeft` السالبة في RTL إلى الحسابات أبدًا، وتوضع العناصر بإزاحات منطقية. راجع [دليل القوائم الافتراضية](/ar/guide/virtual-list) للاطلاع على الأمثلة.
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `virtualRange` | `(options: VirtualRangeOptions) => VirtualRange` | نافذة العناصر المطلوب عرضها لإزاحة من حافة البداية، مع المسافة قبلها وبعدها والحجم الكلي. القيمة `count: 0` تعطي النطاق الفارغ. |
+| `virtualItemStyle` | `(index: number, sizes: VirtualItemSize, options?: VirtualItemStyleOptions) => VirtualItemStyle` | تموضع مطلق لعنصر واحد بإزاحات منطقية فقط. |
+| `scrollOffsetFor` | `(index: number, sizes: VirtualItemSize, options?: VirtualScrollOffsetOptions) => number` | الإزاحة من حافة البداية التي تُظهر عنصرًا، جاهزة لـ`scrollToInline`. |
+| `virtualKeyboard` | `(key: string, options: VirtualKeyboardOptions) => number \| null` | الفهرس الذي ينقل إليه المفتاح: ArrowRight هو التالي في LTR والسابق في RTL. و`null` لمفتاح لا تعالجه القائمة. |
+| `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | نافذة تفاعلية وأنماط العناصر والتمرير ولوحة المفاتيح لوسومك الخاصة؛ آمنة مع SSR وتفصل `ResizeObserver` عند إيقاف النطاق. |
+| `VirtualList` | `<VirtualList :count="1000" :item-size="40" axis="inline" />` | مكوّن يُستورد محليًا بمنفذ افتراضي ومحطة تبويب متنقّلة و`scrollToIndex` عبر مرجع القالب. |
+
+```ts
+export type VirtualAxis = 'inline' | 'block'
+export type VirtualItemSize = number | readonly number[]
+export type VirtualAlign = 'start' | 'center' | 'end' | 'nearest'
+
+export interface VirtualRangeOptions {
+  offset: number // from the inline (or block) start, never negative
+  viewport: number
+  count: number
+  itemSize: VirtualItemSize
+  overscan?: number // default 3
+  gap?: number // default 0
+}
+
+export interface VirtualRange {
+  start: number
+  end: number // exclusive
+  before: number
+  after: number
+  total: number
+}
+
+export interface VirtualItemStyleOptions {
+  axis?: VirtualAxis // default 'block'
+  dir?: Direction
+  gap?: number // default 0
+}
+
+export type VirtualItemStyle = {
+  position: 'absolute'
+  insetInlineStart: string
+  insetBlockStart: string
+  inlineSize: string
+  blockSize: string
+  direction?: Direction
+}
+
+export interface VirtualScrollOffsetOptions {
+  align?: VirtualAlign // default 'start'
+  viewport?: number // default 0
+  gap?: number // default 0
+  count?: number // default: the length of a sizes array
+  offset?: number // default 0, read by 'nearest'
+}
+
+export interface VirtualKeyboardOptions {
+  index: number
+  count: number
+  dir?: Direction // default 'ltr'
+  pageSize?: number // default 10
+  axis?: VirtualAxis // default: both
+}
+
+export interface UseVirtualListOptions {
+  count: MaybeRefOrGetter<number>
+  itemSize: MaybeRefOrGetter<VirtualItemSize>
+  overscan?: MaybeRefOrGetter<number | undefined>
+  gap?: MaybeRefOrGetter<number | undefined>
+  axis?: MaybeRefOrGetter<VirtualAxis | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  container?: MaybeRefOrGetter<HTMLElement | null | undefined>
+}
+
+export interface VirtualListItem {
+  index: number
+  offset: number
+  size: number
+  active: boolean
+  style: VirtualItemStyle
+}
+
+export interface VirtualScrollToIndexOptions {
+  align?: VirtualAlign // default 'start'
+  behavior?: ScrollBehavior
+}
+
+export type VirtualListExposed = Pick<UseVirtualListReturn, 'scrollToIndex'>
+
+export interface VirtualListSlotProps {
+  index: number
+  active: boolean
+  offset: number
+  size: number
+}
+```
+
+تحصر `virtualRange` قيمة `offset` في المجال `0..total - viewport`، وتضمّ دائمًا العنصر عند الإزاحة (حتى مع `viewport` بقيمة `0` كما على الخادم)، وتضيف `overscan` عنصرًا على كل جانب. `total` هو مجموع الأحجام مع `gap` بين العناصر، دون مسافة بعد الأخير؛ و`before` بداية أول عنصر معروض، و`after` المسافة بعد آخر عنصر. ويعطي `itemSize` ثابت ليس عددًا موجبًا النطاقَ الفارغ، وكذلك `count` بقيمة `0`. وتُعدّ قيم المصفوفة المفقودة أو السالبة أو غير العددية `0`.
+
+تعيد `virtualItemStyle` القيمتين `insetInlineStart` و`inlineSize` من الأحجام على المحور السطري، أو `insetBlockStart` و`blockSize` على المحور الكتلي، وتملأ المحور الآخر بالقيمتين `0px` و`100%`. القيم نفسها في الاتجاهين، ويحلّها المتصفح. ولا تُضبط `direction` إلا عند تمرير `dir`.
+
+تحصر `scrollOffsetFor` الفهرس في القائمة عند معرفة `count` (مصفوفة الأحجام تعرف طولها)، والناتج في المجال `0..total - viewport`. وتعيد `'nearest'` قيمة `offset` إذا كان العنصر ظاهرًا كله، وبداية العنصر إذا كان أكبر من منطقة العرض.
+
+تعالج `virtualKeyboard` المفاتيح ArrowLeft وArrowRight وArrowUp وArrowDown وHome وEnd وPageUp وPageDown وتتوقف عند الطرفين. مع `axis: 'inline'` تتجاهل ArrowUp وArrowDown، ومع `axis: 'block'` تتجاهل ArrowLeft وArrowRight. والفهرس `index` خارج القائمة ينتقل إلى أقرب طرف؛ ومن دون عنصر نشط (`-1`) تصل كل حركة إلى العنصر `0`.
+
+| العضو في `UseVirtualListReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `items` | `ComputedRef<VirtualListItem[]>` | العناصر المعروضة بترتيب الفهارس، ويُضمّ العنصر النشط دائمًا. |
+| `totalSize` | `ComputedRef<number>` | حجم القائمة كلها، لعنصر المسافة داخل الحاوية. |
+| `range` | `ComputedRef<VirtualRange>` | النافذة نفسها. |
+| `dir` | `ComputedRef<Direction>` | الخيار `dir`، وإلا فاتجاه أقرب `<RtlProvider>` أو `createRtl()`، وإلا `'ltr'`. |
+| `offset` | `Readonly<Ref<number>>` | المسافة المقطوعة من حافة البداية، ولا تكون سالبة أبدًا. |
+| `activeIndex` | `Ref<number>` | العنصر الذي تنطلق منه لوحة المفاتيح. الافتراضي `0`. |
+| `onScroll` | `() => void` | اربطها بحدث `scroll` في الحاوية. |
+| `scrollToIndex` | `(index: number, options?: VirtualScrollToIndexOptions) => void` | تُظهر عنصرًا بالتمرير. قبل وجود الحاوية تُحفظ الإزاحة وتُطبَّق عند التركيب. |
+| `onKeydown` | `(event: KeyboardEvent) => void` | اربطها بحدث `keydown` في الحاوية. تتجاهل المفاتيح مع Alt أو Control أو Meta والمفاتيح المكتوبة في حقول النماذج، وتنقل التركيز إلى عنصر `[data-index]` الجديد إذا كان التركيز على عنصر من القائمة. |
+| `onFocusin` | `(event: FocusEvent) => void` | اربطها بحدث `focusin` في الحاوية، فيصبح عنصر `[data-index]` الذي تلقّى التركيز هو العنصر النشط. |
+
+تقيس الدالة `clientWidth` أو `clientHeight` والإزاحة المنطقية عند تركيب الحاوية، وعند كل `onScroll`، وعبر `ResizeObserver`. وعند تغيّر `dir` تمرّر إلى الإزاحة المنطقية نفسها، التي تضيع في المتصفحات لولا ذلك.
+
+يأخذ `VirtualList` الخصائص `count` و`itemSize` و`axis` (`'block'`) و`dir` و`overscan` (`3`) و`gap` (`0`) و`label`. ويعرض `div.rtl-virtual-list` (`role="list"` و`dir` و`overflow: auto`)، وعنصر `div.rtl-virtual-list-spacer` (`role="none"`) بطول القائمة، وعنصر `div.rtl-virtual-list-item` لكل عنصر معروض مع `role="listitem"` و`aria-setsize` و`aria-posinset` و`data-index`، و`data-active` على العنصر النشط، و`tabindex` متنقّل. يتلقى المنفذ الافتراضي `{ index, active, offset, size }`، ومن دونه يعرض العنصر فهرسه. ويتيح مرجع القالب `scrollToIndex`.
 
 ## اختصارات لوحة المفاتيح {#keyboard-shortcuts}
 

@@ -1667,6 +1667,43 @@ Sources:
 - [Combobox API](https://marwanmaher0.github.io/vue-rtl-kit/api#combobox)
 - [مرجع الإكمال التلقائي](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#combobox)
 
+## Virtual lists: virtualRange, useVirtualList, and VirtualList
+
+Virtual lists measured from the inline start. An RTL scroller reports a negative `scrollLeft`, so a window computed from it asks for negative indexes and items placed with `left` land on the wrong side. Here the offset comes from `getScrollInline` (never negative), items are placed with logical insets, and `scrollToIndex` writes through `scrollToInline`, so item 0 sits at the right edge in RTL and the left edge in LTR with the same numbers. The four helpers in `src/virtuallist.ts` are Vue-free, DOM-free, and SSR-safe.
+
+- `virtualRange({ offset, viewport, count, itemSize, overscan = 3, gap = 0 })` returns `{ start, end, before, after, total }`: the rendered window (`end` exclusive), the space before and after it, and the length of the whole list. The offset is kept inside `0..total - viewport`, the item at the offset is always included, and `count: 0` (or a fixed `itemSize` that is not positive) gives `{ start: 0, end: 0, before: 0, after: 0, total: 0 }`. `itemSize` is one number or an array with one size per item.
+- `virtualItemStyle(index, sizes, { axis, dir, gap })` returns `{ position: 'absolute', insetInlineStart, insetBlockStart, inlineSize, blockSize }` with logical properties only, plus `direction` when `dir` is given. `axis` defaults to `'block'`.
+- `scrollOffsetFor(index, sizes, { align, viewport, gap, count, offset })` returns the offset from the start edge that brings an item into view: `'start'` (default, the right edge in RTL), `'end'`, `'center'`, or `'nearest'`. Never negative, and never past the end when `count` is known.
+- `virtualKeyboard(key, { index, count, dir, pageSize, axis })` returns the next index or `null`. ArrowRight is next in LTR and previous in RTL; ArrowDown/ArrowUp do not depend on the direction; Home/End jump to the ends; PageDown/PageUp move by `pageSize` (default `10`); no wrapping.
+- `useVirtualList({ count, itemSize, overscan, gap, axis, dir, container })` returns `items` (`{ index, offset, size, active, style }`), `totalSize`, `range`, `dir`, `offset`, `activeIndex`, `onScroll`, `scrollToIndex(index, { align, behavior })`, `onKeydown`, and `onFocusin`. `dir` defaults to the nearest `<RtlProvider>` / `createRtl()` scope, a `ResizeObserver` re-measures the viewport, the logical offset survives a runtime direction change, the focused item stays rendered, and nothing is measured on the server.
+- `VirtualList` takes `count`, `itemSize`, `axis`, `dir`, `overscan`, `gap`, and `label`, renders `role="list"` with `role="listitem"` items carrying `aria-setsize`, `aria-posinset`, and `data-index`, uses a roving tab stop, exposes `scrollToIndex` through a template ref, and renders each item through the default slot `{ index, active, offset, size }`.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { VirtualList } from 'vue-rtl-kit'
+
+const list = ref<InstanceType<typeof VirtualList> | null>(null)
+</script>
+
+<template>
+  <VirtualList ref="list" :count="5000" :item-size="160" axis="inline" dir="rtl" label="الصور" style="block-size: 180px">
+    <template #default="{ index }">
+      <span dir="auto">صورة {{ index + 1 }}</span>
+    </template>
+  </VirtualList>
+  <button type="button" @click="list?.scrollToIndex(3)">الصورة ٤</button>
+</template>
+```
+
+Tree-shaking: `{ virtualRange }` (0.60 kB measured, no Vue), `{ useVirtualList }` (2.64 kB), and `{ VirtualList }` (3.09 kB) are each budgeted under 4 kB gzip.
+
+Sources:
+- [RTL virtual lists](https://marwanmaher0.github.io/vue-rtl-kit/guide/virtual-list)
+- [القوائم الافتراضية](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/virtual-list)
+- [Virtual list API](https://marwanmaher0.github.io/vue-rtl-kit/api#virtual-list)
+- [مرجع القوائم الافتراضية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#virtual-list)
+
 ## Logical styles in JavaScript
 
 Use native CSS logical properties for normal responsive layout. useLogicalStyles() is for direction-dependent styles and keyboard interactions calculated in JavaScript. It resolves the current scope and returns dir, isRtl, startSide, endSide, sign, toLogical, toPhysical, property, mirror, and arrow.

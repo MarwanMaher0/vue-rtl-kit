@@ -33,6 +33,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | Bind a writable number ref to a custom [star rating](#rating) with hover preview and RTL-aware controls. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive [combobox (autocomplete)](#combobox) state: folded `filtered` options, `open`/`active` refs, ready-to-bind `inputProps`/`listboxProps`/`optionProps`, and a localized `announcement`; SSR-safe. |
+| `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | A [virtual list](#virtual-list) measured from the inline start: the rendered `items` with logical styles, `totalSize`, `scrollToIndex`, and mirrored arrow keys; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -93,6 +94,7 @@ See [createRtl](/guide/create-rtl), [useDirection](/guide/use-direction), [useLo
 | `BreadcrumbNav` | `<BreadcrumbNav :items="trail" dir="rtl" />` | [Breadcrumb trail](#breadcrumbs) as an ordered list with a reveal button, mirrored separators, isolated labels, scoped slots, and optional JSON-LD. Import locally. |
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [Nested menu](#menu) behind a trigger button. Submenus open on the inline-end side and flip at the viewport edge; the arrow keys follow `dir`. Import locally. |
 | `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | Locally imported [Arabic-aware autocomplete](#combobox) with a listbox popup, folded matching, caret-safe arrow keys, and a scoped `#option` slot. |
+| `VirtualList` | `<VirtualList :count="5000" :item-size="160" axis="inline" />` | Locally imported [virtual list](#virtual-list) that renders only the visible items, scrolls from the right edge in RTL, and exposes `scrollToIndex`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | SSR-aware `v-rtl` implementation. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | Alias of `vRtl`. |
 | `vDigits` | `v-digits` or `v-digits="{ to, decimal }"` | Convert digits on input and paste before `v-model` reads the field. See the [v-digits guide](/guide/v-digits). |
@@ -1058,6 +1060,130 @@ export interface UseComboboxOptions<T> {
 `comboboxAria` wires `${id}-listbox` and `${id}-option-${index}` ids: the input gets `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` only while open with an active option; the listbox gets `role="listbox"` and `aria-multiselectable="true"` when `multiple`; options get `role="option"`, `aria-selected` and `aria-disabled="true"` when disabled. A `label` becomes `aria-label` on the input and the listbox.
 
 `comboboxAnnounce` writes `نتيجة واحدة` (1), `نتيجتان` (2), `{n} نتائج` (3–10) and `{n} نتيجة` (11+) for Arabic locales with Arabic-Indic digits (unless the tag names another numbering system) and a Unicode isolate, and `1 result` / `{n} results` elsewhere. `useCombobox` returns `filtered`, `open`, `active`, `inputProps`, `listboxProps`, `optionProps(index)` and `announcement`; a writable `query` ref is updated on input, the active option scrolls into view client-side, the highlight follows the same item when items change while open (cleared if it is gone), blur, Tab and an outside press close the popup, ids are numbered per app, and `dir`/`locale` default to the nearest `<RtlProvider>` / `createRtl()` scope. `ComboBox` takes `items`, `modelValue`, `label`, `mode`, `dir`, `placeholder` and `locale`, emits `update:modelValue` and `select`, writes the chosen label back into the input, and exposes `#option="{ item, index, label, active, selected }"`; its popup uses logical properties and renders option content as text, never `v-html`.
+
+## Virtual lists {#virtual-list}
+
+Render only the visible items of a long list, in both directions. The four helpers in `src/virtuallist.ts` are Vue-free, DOM-free and SSR-safe; `useVirtualList` binds them to a scroll container, and `VirtualList` is the ready-made component. Every offset is measured from the inline start with `getScrollInline` and written with `scrollToInline`, so a negative RTL `scrollLeft` never reaches the maths, and items are placed with logical insets. See the [virtual list guide](/guide/virtual-list) for examples.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `virtualRange` | `(options: VirtualRangeOptions) => VirtualRange` | The window of items to render for an offset from the start edge, with the space before and after it and the total size. `count: 0` gives the empty range. |
+| `virtualItemStyle` | `(index: number, sizes: VirtualItemSize, options?: VirtualItemStyleOptions) => VirtualItemStyle` | Absolute placement of one item with logical insets only. |
+| `scrollOffsetFor` | `(index: number, sizes: VirtualItemSize, options?: VirtualScrollOffsetOptions) => number` | The offset from the start edge that brings an item into view, ready for `scrollToInline`. |
+| `virtualKeyboard` | `(key: string, options: VirtualKeyboardOptions) => number \| null` | The index a key moves to: ArrowRight is next in LTR and previous in RTL. `null` for a key the list does not handle. |
+| `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | Reactive window, item styles, scrolling and keyboard for your own markup; SSR-safe, disconnects its `ResizeObserver` on scope dispose. |
+| `VirtualList` | `<VirtualList :count="1000" :item-size="40" axis="inline" />` | Locally imported component with a default slot, a roving tab stop and a `scrollToIndex` template ref. |
+
+```ts
+export type VirtualAxis = 'inline' | 'block'
+export type VirtualItemSize = number | readonly number[]
+export type VirtualAlign = 'start' | 'center' | 'end' | 'nearest'
+
+export interface VirtualRangeOptions {
+  offset: number // from the inline (or block) start, never negative
+  viewport: number
+  count: number
+  itemSize: VirtualItemSize
+  overscan?: number // default 3
+  gap?: number // default 0
+}
+
+export interface VirtualRange {
+  start: number
+  end: number // exclusive
+  before: number
+  after: number
+  total: number
+}
+
+export interface VirtualItemStyleOptions {
+  axis?: VirtualAxis // default 'block'
+  dir?: Direction
+  gap?: number // default 0
+}
+
+export type VirtualItemStyle = {
+  position: 'absolute'
+  insetInlineStart: string
+  insetBlockStart: string
+  inlineSize: string
+  blockSize: string
+  direction?: Direction
+}
+
+export interface VirtualScrollOffsetOptions {
+  align?: VirtualAlign // default 'start'
+  viewport?: number // default 0
+  gap?: number // default 0
+  count?: number // default: the length of a sizes array
+  offset?: number // default 0, read by 'nearest'
+}
+
+export interface VirtualKeyboardOptions {
+  index: number
+  count: number
+  dir?: Direction // default 'ltr'
+  pageSize?: number // default 10
+  axis?: VirtualAxis // default: both
+}
+
+export interface UseVirtualListOptions {
+  count: MaybeRefOrGetter<number>
+  itemSize: MaybeRefOrGetter<VirtualItemSize>
+  overscan?: MaybeRefOrGetter<number | undefined>
+  gap?: MaybeRefOrGetter<number | undefined>
+  axis?: MaybeRefOrGetter<VirtualAxis | undefined>
+  dir?: MaybeRefOrGetter<Direction | undefined>
+  container?: MaybeRefOrGetter<HTMLElement | null | undefined>
+}
+
+export interface VirtualListItem {
+  index: number
+  offset: number
+  size: number
+  active: boolean
+  style: VirtualItemStyle
+}
+
+export interface VirtualScrollToIndexOptions {
+  align?: VirtualAlign // default 'start'
+  behavior?: ScrollBehavior
+}
+
+export type VirtualListExposed = Pick<UseVirtualListReturn, 'scrollToIndex'>
+
+export interface VirtualListSlotProps {
+  index: number
+  active: boolean
+  offset: number
+  size: number
+}
+```
+
+`virtualRange` keeps `offset` inside `0..total - viewport`, always includes the item at the offset (also with a `viewport` of `0`, as on the server), and adds `overscan` items on each side. `total` is the sum of the sizes plus a `gap` between items, with none after the last; `before` is the start of the first rendered item and `after` the space after the last one. A fixed `itemSize` that is not a positive number gives the empty range, as does a `count` of `0`. Array entries that are missing, negative or not numbers count as `0`.
+
+`virtualItemStyle` returns `insetInlineStart` and `inlineSize` from the sizes along the inline axis, or `insetBlockStart` and `blockSize` along the block axis, and fills the other axis with `0px` and `100%`. The values are the same in both directions; the browser resolves them. `direction` is set only when `dir` is given.
+
+`scrollOffsetFor` clamps the index to the list when `count` is known (an array of sizes knows its own length) and the result to `0..total - viewport`. `'nearest'` returns `offset` when the item is already fully in view, and the start of an item that is larger than the viewport.
+
+`virtualKeyboard` handles ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End, PageUp and PageDown and stops at the ends. With `axis: 'inline'` it ignores ArrowUp and ArrowDown, with `axis: 'block'` ArrowLeft and ArrowRight. An `index` outside the list moves to the nearest end; with nothing active (`-1`), every move lands on item `0`.
+
+| `UseVirtualListReturn` member | Type | Description |
+| --- | --- | --- |
+| `items` | `ComputedRef<VirtualListItem[]>` | The rendered items in index order. The active item is always included. |
+| `totalSize` | `ComputedRef<number>` | The size of the whole list, for the spacer inside the container. |
+| `range` | `ComputedRef<VirtualRange>` | The window itself. |
+| `dir` | `ComputedRef<Direction>` | The `dir` option, else the nearest `<RtlProvider>` or `createRtl()` direction, else `'ltr'`. |
+| `offset` | `Readonly<Ref<number>>` | Distance scrolled from the start edge, never negative. |
+| `activeIndex` | `Ref<number>` | The item the keyboard moves from. Default `0`. |
+| `onScroll` | `() => void` | Bind to the container's `scroll` event. |
+| `scrollToIndex` | `(index: number, options?: VirtualScrollToIndexOptions) => void` | Scroll an item into view. Before the container exists, the offset is stored and applied on mount. |
+| `onKeydown` | `(event: KeyboardEvent) => void` | Bind to the container's `keydown`. Ignores keys with Alt, Control or Meta and keys typed into form fields; moves focus to the new item's `[data-index]` element when focus was on an item. |
+| `onFocusin` | `(event: FocusEvent) => void` | Bind to the container's `focusin`, so a focused `[data-index]` element becomes the active item. |
+
+The composable measures `clientWidth` or `clientHeight` and the logical offset when the container mounts, on every `onScroll`, and from a `ResizeObserver`. When `dir` changes it scrolls back to the same logical offset, which browsers otherwise lose.
+
+`VirtualList` takes `count`, `itemSize`, `axis` (`'block'`), `dir`, `overscan` (`3`), `gap` (`0`) and `label`. It renders `div.rtl-virtual-list` (`role="list"`, `dir`, `overflow: auto`), a `div.rtl-virtual-list-spacer` (`role="none"`) as long as the list, and one `div.rtl-virtual-list-item` per rendered item with `role="listitem"`, `aria-setsize`, `aria-posinset`, `data-index`, `data-active` on the active one and a roving `tabindex`. The default slot receives `{ index, active, offset, size }`; without it the item shows its index. A template ref exposes `scrollToIndex`.
 
 ## Keyboard shortcuts {#keyboard-shortcuts}
 
