@@ -948,7 +948,7 @@ Import `pinOffsets`, `resizeColumn`, `resizeKeyboard`, `fitColumns`, `useTableCo
 
 | `UseTableColumnsReturn` member | Type | Description |
 | --- | --- | --- |
-| `styles` | `(index: number) => ColumnStyle` | The column's `inline-size` and, for a pinned column, `position: sticky` with its logical inset. Spread onto every cell of the column. |
+| `styles` | `(index: number, part?: ColumnPart) => ColumnStyle` | The column's `inline-size` and, for a pinned column, a `z-index` (`2` for `'header'`, `1` for `'body'`, the default) and `position: sticky` with its logical inset. Spread onto every cell of the column. |
 | `handleProps` | `(index: number) => ColumnHandleProps` | `role="separator"`, `tabindex: 0`, `aria-orientation="vertical"`, the ARIA value attributes, `aria-label`, `data-column`, a `touch-action: none` style with the resize cursor, and every pointer, keyboard, and double-click listener. Bind with `v-bind="handleProps(i)"`. |
 | `reset` | `(index?: number) => void` | Restore the widths the composable was created with, clamped to the bounds: one column, or every column when `index` is omitted. |
 | `fit` | `(container: number, options?: FitColumnsOptions) => number[]` | Run `fitColumns` on the widths, write the result, and return it. |

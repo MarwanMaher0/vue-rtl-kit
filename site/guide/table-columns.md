@@ -24,7 +24,7 @@ const { styles, handleProps } = useTableColumns({
     <table class="cols">
       <thead>
         <tr>
-          <th v-for="(width, i) in widths" :key="i" :style="styles(i)" scope="col">
+          <th v-for="(width, i) in widths" :key="i" :style="styles(i, 'header')" scope="col">
             العمود {{ i + 1 }}
             <span v-bind="handleProps(i)" class="col-handle" />
           </th>
@@ -57,7 +57,9 @@ const { styles, handleProps } = useTableColumns({
 }
 ```
 
-`styles(i)` returns the column's `inline-size` and, for a pinned column, `position: sticky` with the logical inset that keeps it at its edge: `inset-inline-start` for a start pin and `inset-inline-end` for an end pin. A start pin is pushed in by the widths of the start-pinned columns before it, so several pins stack without overlapping. Because the insets are logical, the same values pin the first column to the left in LTR and to the right in RTL, with no `[dir="rtl"]` override; flipping `dir` at runtime moves the pins with it. Keep the direction on the table or its scroll container, not on individual sticky cells.
+`styles(i)` returns the column's `inline-size` and, for a pinned column, a `z-index` and `position: sticky` with the logical inset that keeps it at its edge: `inset-inline-start` for a start pin and `inset-inline-end` for an end pin. A start pin is pushed in by the widths of the start-pinned columns before it, so several pins stack without overlapping. Because the insets are logical, the same values pin the first column to the left in LTR and to the right in RTL, with no `[dir="rtl"]` override; flipping `dir` at runtime moves the pins with it. Keep the direction on the table or its scroll container, not on individual sticky cells.
+
+Pass `'header'` for header cells, `styles(i, 'header')`, and leave the argument out for body cells. A pinned cell gets `z-index: 2` in the header and `1` in the body, so a pinned header stays above pinned body cells and a later `position: relative` header cell, the one that hosts a resize handle, cannot paint over a pin while the table scrolls, in RTL and in LTR. Unpinned body cells are not positioned and stay below both.
 
 Use `border-collapse: separate` (collapsed borders stop cells from sticking), give pinned cells a background, and keep the DOM order logical — start column first — so `dir` alone places it.
 
@@ -81,7 +83,7 @@ Bind `handleProps(i)` to an element inside the header cell of column `i`. It is 
 | --- | --- |
 | Drag | Follows the physical pointer: dragging toward the inline end grows the column, so right grows in LTR and left grows in RTL. Clamped to `min..max` (`48..600` by default). |
 | `ArrowLeft` / `ArrowRight` | One `step` (`8` px) along the inline direction: Right grows the column in LTR and shrinks it in RTL. |
-| `PageUp` / `PageDown` | One `bigStep` (`32` px) toward `min` or `max`, in either direction. |
+| `PageUp` / `PageDown` | One `bigStep` (`32` px) toward `min` or `max`, in either direction. `Shift` with an arrow key does not use `bigStep`; it moves one `step` like the plain arrow. |
 | `Home` / `End` | Jump to `min` / `max`. |
 | Double-click | Restores the width that column had when the composable was created, clamped to the current bounds. |
 
@@ -113,7 +115,7 @@ const widths = ref([160, 120])
 </template>
 ```
 
-Props are `modelValue`, `dir`, `min` (`48`), `max` (`600`), `step` (`8`), `bigStep` (`32`), and `label` (default `Resize column`). The handle carries `data-dragging` while a drag is in progress, and fallthrough attributes land on it.
+Props are `modelValue`, `dir`, `min` (`48`), `max` (`600`), `step` (`8`), `bigStep` (`32`), and `label` (default `Resize column`). The handle carries `data-dragging` while a drag is in progress, and fallthrough attributes land on it. An `aria-label` attribute you pass wins over `label` and the default. A `step` that is `NaN` makes the arrow keys do nothing.
 
 ## Pure helpers outside Vue
 

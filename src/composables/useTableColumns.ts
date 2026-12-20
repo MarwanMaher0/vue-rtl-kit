@@ -27,6 +27,9 @@ export interface UseTableColumnsOptions {
   onCommit?: (width: number, index: number) => void
 }
 
+/** Which row group a cell is in: pinned header cells get a higher `z-index` than pinned body cells. */
+export type ColumnPart = 'header' | 'body'
+
 /** Style for the cells of one column: its width and, when pinned, the sticky insets. */
 export type ColumnStyle = CSSProperties & { position?: 'static' | 'sticky' }
 
@@ -57,7 +60,7 @@ export interface ColumnHandleProps {
 /** Return value of {@link useTableColumns}. */
 export interface UseTableColumnsReturn {
   /** Style for every cell of column `index`; pinned columns stick at their edge. */
-  styles: (index: number) => ColumnStyle
+  styles: (index: number, part?: ColumnPart) => ColumnStyle
   /** Role, tabindex, ARIA value attributes and every pointer/keyboard listener for the handle of column `index`. */
   handleProps: (index: number) => ColumnHandleProps
   /** Restore the widths the composable was created with, clamped to the bounds; only column `index` when given. */
@@ -74,8 +77,8 @@ export interface UseTableColumnsReturn {
  * Column widths, pinned columns and resize handles for a table that follows
  * the reading direction.
  *
- * Spread `styles(i)` onto the `th`/`td` of column `i`: it carries the width
- * and, for a pinned column, the logical `position: sticky` insets that keep it
+ * Spread `styles(i, 'header')` onto the `th` and `styles(i)` onto the `td` of column `i`: it carries the width
+ * and, for a pinned column, a `z-index` (header above body) and the logical `position: sticky` insets that keep it
  * at its edge while the table scrolls — the inline start, which is the right
  * edge in RTL. Bind `handleProps(i)` to the handle element inside the header
  * cell. Pointer drags use `setPointerCapture`, so mouse, touch and pen moves
@@ -92,7 +95,7 @@ export interface UseTableColumnsReturn {
  * @example
  * const widths = ref([160, 120, 240])
  * const { styles, handleProps } = useTableColumns({ widths, pinned: { start: [0] } })
- * // <th :style="styles(0)"><span v-bind="handleProps(0)" /></th>
+ * // <th :style="styles(0, 'header')"><span v-bind="handleProps(0)" /></th>
  */
 export function useTableColumns(options: UseTableColumnsOptions): UseTableColumnsReturn {
   // Inject the scope key directly (as useSplitter does) so importing the
@@ -269,12 +272,14 @@ export function useTableColumns(options: UseTableColumnsOptions): UseTableColumn
 
   if (getCurrentScope()) onScopeDispose(() => endDrag(false))
 
-  function styles(index: number): ColumnStyle {
+  function styles(index: number, part: ColumnPart = 'body'): ColumnStyle {
     const width = clamped.value[index]
     const offset = offsets.value[index]
     const style: ColumnStyle = {}
     if (width !== undefined && !Number.isNaN(width)) style.inlineSize = `${width}px`
-    return offset?.position === 'sticky' ? { ...offset, ...style } : style
+    // A pinned cell needs a z-index of its own: without one, a later positioned cell (a
+    // `position: relative` header cell that hosts a resize handle) paints over it while it scrolls.
+    return offset?.position === 'sticky' ? { ...offset, zIndex: part === 'header' ? 2 : 1, ...style } : style
   }
 
   return { styles, handleProps, reset, fit, dragging: readonly(dragging), dir }

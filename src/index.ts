@@ -397,7 +397,7 @@ export type { MarqueeSlotProps } from './components/MarqueeTrack'
 export { COLUMN_BIG_STEP, COLUMN_MAX, COLUMN_MIN, COLUMN_STEP, fitColumns, pinOffsets, resizeColumn, resizeKeyboard } from './tablecolumns'
 export type { ColumnPinStyle, FitColumnsOptions, PinnedColumns, ResizeColumnOptions, ResizeKeyboardOptions } from './tablecolumns'
 export { useTableColumns } from './composables/useTableColumns'
-export type { ColumnHandleProps, ColumnStyle, UseTableColumnsOptions, UseTableColumnsReturn } from './composables/useTableColumns'
+export type { ColumnHandleProps, ColumnPart, ColumnStyle, UseTableColumnsOptions, UseTableColumnsReturn } from './composables/useTableColumns'
 export { ColumnResizer } from './components/ColumnResizer'
 
 export { vAutoDir } from './directives/vAutoDir'

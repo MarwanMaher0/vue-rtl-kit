@@ -30,7 +30,7 @@ function mountColumns(
       return () => h('table', { class: 'cols' }, [
         h('thead', [h('tr', model.value.map((_, index) => h('th', {
           'data-col': index,
-          style: styles(index),
+          style: styles(index, 'header'),
         }, [
           `عمود ${index + 1}`,
           h('span', { ...handleProps(index), class: 'handle' }),
@@ -91,7 +91,7 @@ describe('useTableColumns in real Chromium', () => {
 
   for (const dir of ['ltr', 'rtl'] as const) {
     it(`keeps a start pin on the inline start edge after scrolling in dir=${dir}`, async () => {
-      const { host, wrapper } = mountColumns(dir, { start: [0, 1] }, [160, 120, 100, 100], 240)
+      const { host, wrapper } = mountColumns(dir, { start: [0, 1] }, [160, 120, 100, 100], 320)
       try {
         await nextTick()
         const box = rect(host)
@@ -117,8 +117,8 @@ describe('useTableColumns in real Chromium', () => {
         const before = rect(cell).left
         host.scrollLeft = dir === 'rtl' ? -host.scrollWidth : host.scrollWidth
         await nextTick()
-        expect(Math.abs(host.scrollLeft)).toBe(240)
-        expect(Math.abs(rect(cell).left - before)).toBeCloseTo(240, 0)
+        expect(Math.abs(host.scrollLeft)).toBe(160)
+        expect(Math.abs(rect(cell).left - before)).toBeCloseTo(160, 0)
         if (dir === 'rtl') {
           // The start pin sticks to the right edge of the scroll box, and the
           // second one stacks 160 px in from it.
@@ -128,6 +128,36 @@ describe('useTableColumns in real Chromium', () => {
         else {
           expect(rect(first).left).toBeCloseTo(box.left, 0)
           expect(rect(second).left).toBeCloseTo(box.left + 160, 0)
+        }
+      }
+      finally {
+        wrapper.unmount()
+      }
+    })
+
+    it(`keeps both start pins above a scrolling relative header and body in dir=${dir}`, async () => {
+      // Header cells are `position: relative` (they host the handles), like the guide says. Without a
+      // z-index on the pins, the later relative cells paint over the second pin while it scrolls.
+      const { host, wrapper } = mountColumns(dir, { start: [0, 1] }, [100, 100, 100, 100, 100], 400)
+      try {
+        await nextTick()
+        const box = rect(host)
+        expect(host.scrollWidth).toBe(500)
+        host.scrollLeft = dir === 'rtl' ? -100 : 100
+        await nextTick()
+        expect(Math.abs(host.scrollLeft)).toBe(100)
+
+        for (const column of [0, 1]) {
+          const header = wrapper.get(`[data-col="${String(column)}"]`).element
+          const body = wrapper.get(`[data-cell="${String(column)}"]`).element
+          for (const [cell, attribute] of [[header, 'data-col'], [body, 'data-cell']] as const) {
+            const at = center(cell)
+            // Column 1 is stacked 100 px in from the start edge, over the scrolled columns.
+            const edge = dir === 'rtl' ? box.right - 100 * column - 50 : box.left + 100 * column + 50
+            expect(at.x).toBeCloseTo(edge, 0)
+            const hit = document.elementFromPoint(at.x, at.y)
+            expect(hit?.closest(`[${attribute}]`)?.getAttribute(attribute), `${attribute} ${String(column)}`).toBe(String(column))
+          }
         }
       }
       finally {

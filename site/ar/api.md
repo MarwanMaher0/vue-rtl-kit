@@ -948,7 +948,7 @@ export interface UseTabsOptions {
 
 | العضو في `UseTableColumnsReturn` | النوع | الوصف |
 | --- | --- | --- |
-| `styles` | `(index: number) => ColumnStyle` | قيمة `inline-size` للعمود، ولكل عمود مثبّت `position: sticky` مع إزاحته المنطقية. انسخها على كل خلية في العمود. |
+| `styles` | `(index: number, part?: ColumnPart) => ColumnStyle` | قيمة `inline-size` للعمود، ولكل عمود مثبّت `z-index` (`2` لـ`'header'` و`1` لـ`'body'` وهو الافتراضي) و`position: sticky` مع إزاحته المنطقية. انسخها على كل خلية في العمود. |
 | `handleProps` | `(index: number) => ColumnHandleProps` | الدور `role="separator"` و`tabindex: 0` و`aria-orientation="vertical"` وسمات قيم ARIA و`aria-label` و`data-column` ونمط `touch-action: none` مع مؤشر تغيير الحجم، وكل مستمعات المؤشر ولوحة المفاتيح والنقر المزدوج. اربطها بـ`v-bind="handleProps(i)"`. |
 | `reset` | `(index?: number) => void` | يعيد العروض التي أُنشئت بها الدالة التركيبية، محصورة في الحدود: عمودًا واحدًا، أو كل الأعمدة عند حذف `index`. |
 | `fit` | `(container: number, options?: FitColumnsOptions) => number[]` | يشغّل `fitColumns` على العروض، ويكتب الناتج، ويعيده. |

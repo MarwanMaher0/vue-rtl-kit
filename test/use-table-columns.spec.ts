@@ -69,16 +69,31 @@ describe('useTableColumns', () => {
     const pinned = ref<{ start: number[], end: number[] }>({ start: [0, 1], end: [3] })
     const { api, stop } = setup({ widths, pinned })
     try {
-      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', inlineSize: '160px' })
-      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineStart: '160px', inlineSize: '120px' })
+      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', zIndex: 1, inlineSize: '160px' })
+      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineStart: '160px', zIndex: 1, inlineSize: '120px' })
       expect(api.styles(2)).toEqual({ inlineSize: '240px' })
-      expect(api.styles(3)).toEqual({ position: 'sticky', insetInlineEnd: '0px', inlineSize: '80px' })
+      expect(api.styles(3)).toEqual({ position: 'sticky', insetInlineEnd: '0px', zIndex: 1, inlineSize: '80px' })
       widths.value = [200, 120, 240, 80]
-      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineStart: '200px', inlineSize: '120px' })
+      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineStart: '200px', zIndex: 1, inlineSize: '120px' })
       pinned.value = { start: [], end: [2, 3] }
       expect(api.styles(0)).toEqual({ inlineSize: '200px' })
-      expect(api.styles(2)).toEqual({ position: 'sticky', insetInlineEnd: '80px', inlineSize: '240px' })
-      expect(api.styles(3)).toEqual({ position: 'sticky', insetInlineEnd: '0px', inlineSize: '80px' })
+      expect(api.styles(2)).toEqual({ position: 'sticky', insetInlineEnd: '80px', zIndex: 1, inlineSize: '240px' })
+      expect(api.styles(3)).toEqual({ position: 'sticky', insetInlineEnd: '0px', zIndex: 1, inlineSize: '80px' })
+    }
+    finally {
+      stop()
+    }
+  })
+
+  it('puts pinned header cells above pinned body cells and gives unpinned cells no z-index', () => {
+    const widths = ref([160, 120, 240])
+    const { api, stop } = setup({ widths, pinned: { start: [0, 1] } })
+    try {
+      expect(api.styles(0, 'header')).toEqual({ position: 'sticky', insetInlineStart: '0px', zIndex: 2, inlineSize: '160px' })
+      expect(api.styles(1, 'header').zIndex).toBe(2)
+      expect(api.styles(1, 'body').zIndex).toBe(1)
+      expect(api.styles(1).zIndex).toBe(1)
+      expect(api.styles(2, 'header')).toEqual({ inlineSize: '240px' })
     }
     finally {
       stop()
@@ -91,10 +106,10 @@ describe('useTableColumns', () => {
     const { api, stop } = setup({ widths, dir, pinned: { start: [0], end: [1] } })
     try {
       expect(api.dir.value).toBe('rtl')
-      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', inlineSize: '160px' })
-      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineEnd: '0px', inlineSize: '120px' })
+      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', zIndex: 1, inlineSize: '160px' })
+      expect(api.styles(1)).toEqual({ position: 'sticky', insetInlineEnd: '0px', zIndex: 1, inlineSize: '120px' })
       dir.value = 'ltr'
-      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', inlineSize: '160px' })
+      expect(api.styles(0)).toEqual({ position: 'sticky', insetInlineStart: '0px', zIndex: 1, inlineSize: '160px' })
     }
     finally {
       stop()

@@ -34,6 +34,15 @@ describe('ColumnResizer', () => {
     wrapper.unmount()
   })
 
+  it('lets an aria-label attribute win over the label prop and the default', () => {
+    const named = mount(ColumnResizer, { props: { modelValue: 240, label: 'Name' }, attrs: { 'aria-label': 'Resize the price column' } })
+    expect(named.get('.rtl-col-resizer').attributes('aria-label')).toBe('Resize the price column')
+    named.unmount()
+    const plain = mount(ColumnResizer, { props: { modelValue: 240 }, attrs: { 'aria-label': 'Price' } })
+    expect(plain.get('.rtl-col-resizer').attributes('aria-label')).toBe('Price')
+    plain.unmount()
+  })
+
   it('clamps an out-of-bounds model in the markup without emitting', () => {
     const onUpdate = vi.fn()
     const wrapper = mount(ColumnResizer, { props: { modelValue: 900, min: 100, max: 400, 'onUpdate:modelValue': onUpdate } })

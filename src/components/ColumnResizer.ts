@@ -63,6 +63,8 @@ export const ColumnResizer = /*#__PURE__*/ defineComponent({
         class: ['rtl-col-resizer', attrs.class],
         'data-dragging': dragging.value === 0 ? '' : undefined,
         ...rest,
+        // A label the user passes as an attribute wins over `label` and the default.
+        'aria-label': attrs['aria-label'] ?? rest['aria-label'],
         style: [
           // Straddles the header cell's inline-end edge so the hit area covers the border.
           { position: 'absolute', insetBlock: '0', insetInlineEnd: '-5px', inlineSize: '10px', zIndex: 1 },
