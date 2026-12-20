@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 492.99 kB / ≤ 493.24 kB | 157.21 kB / ≤ 157.31 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 367.78 kB / ≤ 368.03 kB | 137.64 kB / ≤ 137.74 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 510.27 kB / ≤ 510.52 kB | 161.97 kB / ≤ 162.07 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 380.31 kB / ≤ 380.56 kB | 141.70 kB / ≤ 141.80 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -116,7 +116,7 @@ result against the size and dependency limits below:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
-| `{ isolateRuns }` | 1.02 kB / ≤ 2.00 kB | `vue` |
+| `{ isolateRuns }` | 1.03 kB / ≤ 2.00 kB | `vue` |
 | `{ toLogicalStyle }` | 1.25 kB / ≤ 2.00 kB | `vue` |
 | `{ logicalArrow }` | 0.18 kB / ≤ 2.00 kB | `vue` |
 | `{ matchShortcut }` | 0.98 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -128,13 +128,13 @@ result against the size and dependency limits below:
 | `{ valueToRatio }` | 453 B / < 3072 B | `vue`, components, directives, collation |
 | `{ useRangeSlider }` | 2917 B / < 3072 B | components, directives, collation |
 | `{ moveItem }` | 0.18 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ useReorderList }` | 2.98 kB / < 3.00 kB | components, directives, collation |
+| `{ useReorderList }` | 2.99 kB / < 3.00 kB | components, directives, collation |
 | `{ shouldMirrorIcon }` | 1.24 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ RtlIcon }` | 2.53 kB / < 3.00 kB | collation |
 | `{ carouselNext }` | 0.40 kB / < 3.00 kB | `vue` |
-| `{ CarouselTrack }` | 2.98 kB / < 3.00 kB | — |
+| `{ CarouselTrack }` | 3.01 kB / < 3.00 kB | — |
 | `{ marqueeLoop }` | 0.29 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ MarqueeTrack }` | 2.70 kB / < 3.00 kB | collation |
+| `{ MarqueeTrack }` | 2.98 kB / < 3.00 kB | collation |
 | `{ progressInline }` | 0.32 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ StepperNav }` | 2.99 kB / < 3.00 kB | collation |
 | `{ ratingFromPointer }` | 0.27 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -143,20 +143,20 @@ result against the size and dependency limits below:
 | `{ TabList }` | 2.99 kB / < 3.00 kB | collation |
 | `{ collapseBreadcrumbs }` | 0.31 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ BreadcrumbNav }` | 3.00 kB / < 3.00 kB | directives, collation |
-| `{ menuKeyboard }` | 0.75 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ MenuList }` | 3.92 kB / < 4.00 kB | components, directives, collation |
-| `{ createToastQueue }` | 0.90 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ menuKeyboard }` | 0.76 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ MenuList }` | 3.96 kB / < 4.00 kB | components, directives, collation |
+| `{ createToastQueue }` | 0.91 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useToasts }` | 2.64 kB / < 3.00 kB | components, directives, collation |
 | `{ ToastRegion }` | 2.97 kB / < 3.00 kB | collation |
 | `{ drawerPlacement }` | 0.22 kB / < 4.00 kB | `vue`, components, directives, collation |
-| `{ useDrawer }` | 2.38 kB / < 4.00 kB | components, directives, collation |
-| `{ DrawerPanel }` | 2.88 kB / < 4.00 kB | collation |
-| `{ virtualRange }` | 0.60 kB / < 4.00 kB | `vue`, components, directives, collation |
-| `{ useVirtualList }` | 2.64 kB / < 4.00 kB | components, directives, collation |
-| `{ VirtualList }` | 3.09 kB / < 4.00 kB | collation |
+| `{ useDrawer }` | 2.52 kB / < 4.00 kB | components, directives, collation |
+| `{ DrawerPanel }` | 3.02 kB / < 4.00 kB | collation |
+| `{ virtualRange }` | 0.62 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useVirtualList }` | 2.68 kB / < 4.00 kB | components, directives, collation |
+| `{ VirtualList }` | 3.14 kB / < 4.00 kB | collation |
 | `{ switchThumbOffset }` | 0.17 kB / < 4.00 kB | `vue`, components, directives, collation |
-| `{ useSwitch }` | 1.58 kB / < 4.00 kB | components, directives, collation |
-| `{ ToggleSwitch }` | 2.18 kB / < 4.00 kB | collation |
+| `{ useSwitch }` | 1.67 kB / < 4.00 kB | components, directives, collation |
+| `{ ToggleSwitch }` | 2.25 kB / < 4.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -172,7 +172,7 @@ result against the size and dependency limits below:
 | `{ useArabicTextFix }` | 1.33 kB / < 3.00 kB | components, directives, collation |
 | `{ stripHarakat }` | 0.39 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useHarakat }` | 1.80 kB / < 3.00 kB | components, directives, collation |
-| `{ diffText }` | 1.55 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ diffText }` | 1.56 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useTextDiff }` | 1.75 kB / < 3.00 kB | components, directives, collation |
 | `{ truncateText }` | 0.77 kB / ≤ 2.00 kB | `vue` |
 | `{ readingTime }` | 2.59 kB / < 3.00 kB | `vue`, components, directives, collation |
@@ -198,8 +198,8 @@ result against the size and dependency limits below:
 | `{ formatFileSize }` | 1.18 kB / ≤ 1.50 kB | `vue`, collation |
 | `{ sanitizeFilename }` | 0.93 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ useFileName }` | 1.58 kB / < 2.00 kB | components, directives, collation |
-| `{ findTags }` | 0.90 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ useTags }` | 2.03 kB / < 3.00 kB | components, directives, collation |
+| `{ findTags }` | 1.00 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useTags }` | 2.14 kB / < 3.00 kB | components, directives, collation |
 | `{ parseTimeInput }` | 1.01 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useTimeInput }` | 2.91 kB / < 3.00 kB | components, directives, collation |
 | `{ convertQuantity }` | 0.56 kB / < 2.00 kB | `vue`, components, directives, collation |
@@ -216,14 +216,14 @@ result against the size and dependency limits below:
 | `{ vDigits }` | 0.99 kB / ≤ 2.00 kB | `vue` |
 | `{ vAutoDir }` | 1.27 kB / ≤ 1.50 kB | `vue` |
 
-| `{ copyText }` | 1.20 kB / ≤ 1.50 kB | `vue`, components, directives |
+| `{ copyText }` | 1.21 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vCopy }` | 1.47 kB / ≤ 1.50 kB | `vue` |
 | `{ createRovingFocus }` | 1.42 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ vRoving }` | 1.49 kB / ≤ 1.50 kB | `vue` |
 | `{ nextGridCell }` | 1.59 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ useGridFocus }` | 2.98 kB / < 3.00 kB | components, directives, collation |
+| `{ useGridFocus }` | 2.99 kB / < 3.00 kB | components, directives, collation |
 | `{ treeKeyboard }` | 0.51 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ TreeView }` | 2.03 kB / < 3.00 kB | collation |
+| `{ TreeView }` | 2.07 kB / < 3.00 kB | collation |
 | `{ createTypeahead }` | 1.40 kB / ≤ 1.50 kB | `vue`, components, directives |
 | `{ useTypeahead }` | 1.49 kB / ≤ 1.50 kB | components, directives, collation |
 | `{ comboboxFilter }` | 2.91 kB / < 4.00 kB | `vue`, components, directives, collation |
@@ -240,7 +240,7 @@ result against the size and dependency limits below:
 | `{ validateNationalId }` | 1.21 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useNationalId }` | 1.42 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePlate }` | 0.78 kB / < 1.50 kB | `vue`, components, directives, collation |
-| `{ usePlateInput }` | 1.45 kB / < 1.50 kB | components, directives, collation |
+| `{ usePlateInput }` | 1.44 kB / < 1.50 kB | components, directives, collation |
 | `{ encodeZatcaQr }` | 1.32 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useZatcaQr }` | 1.32 kB / < 1.50 kB | components, directives, collation |
 | `{ normalizePhone, validatePhone, formatPhone }` | 1.94 kB / ≤ 2.50 kB | `vue`, collation |
@@ -248,9 +248,9 @@ result against the size and dependency limits below:
 | `{ useArabicFont }` | 2.05 kB / < 3.00 kB | components, directives, collation |
 | `{ prepareForSpeech }` | 2.27 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useArabicSpeech }` | 2.98 kB / < 3.00 kB | components, directives, collation |
-| `{ numberToArabicWords }` | 1.11 kB / < 2.00 kB | `vue`, components, directives, collation |
-| `{ parseArabicNumberWords }` | 1.95 kB / < 3.00 kB | `vue`, components, directives, collation |
-| `{ useArabicNumberWords }` | 2.94 kB / < 3.00 kB | components, directives, collation |
+| `{ numberToArabicWords }` | 1.10 kB / < 2.00 kB | `vue`, components, directives, collation |
+| `{ parseArabicNumberWords }` | 1.98 kB / < 3.00 kB | `vue`, components, directives, collation |
+| `{ useArabicNumberWords }` | 2.98 kB / < 3.00 kB | components, directives, collation |
 | `{ amountToArabicWords }` | 1.97 kB / < 2.00 kB | `vue`, components, directives, collation |
 | `{ addBusinessDays }` | 1.08 kB / < 1.50 kB | `vue`, components, directives, collation |
 | `{ useBusinessDays }` | 1.48 kB / < 1.50 kB | components, directives, collation |
@@ -275,8 +275,8 @@ result against the size and dependency limits below:
 | `{ splitSize }` | 0.24 kB / ≤ 2.00 kB | `vue`, components, directives, collation |
 | `{ SplitPane }` | 2.16 kB / < 3.00 kB | collation |
 | `{ pinOffsets, resizeColumn, resizeKeyboard, fitColumns }` | 0.97 kB / < 4.00 kB | `vue`, components, directives, collation |
-| `{ useTableColumns }` | 2.26 kB / < 4.00 kB | components, directives, collation |
-| `{ ColumnResizer }` | 2.62 kB / < 4.00 kB | collation |
+| `{ useTableColumns }` | 2.29 kB / < 4.00 kB | components, directives, collation |
+| `{ ColumnResizer }` | 2.67 kB / < 4.00 kB | collation |
 
 ## Quickstart — Vue
 
