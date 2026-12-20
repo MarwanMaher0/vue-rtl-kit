@@ -72,7 +72,7 @@ export interface DrawerGestureInput {
   dx: number
   /** Vertical pointer displacement in pixels (positive downward). */
   dy: number
-  /** Release velocity along the swipe axis in px/ms. */
+  /** Signed release velocity along the swipe axis in px/ms (positive to the right or downward). */
   velocity: number
   /** Panel size along the swipe axis in pixels (width for start/end, height for top/bottom). */
   size: number
@@ -108,14 +108,15 @@ export function drawerGesture(
   const travel = primary * enterSign
   if (!(travel > 0) || !(Math.abs(primary) >= Math.abs(cross))) return 'stay'
   const threshold = options.threshold! >= 0 ? options.threshold! : 0.4
-  const minVelocity = options.minVelocity! > 0 ? options.minVelocity! : 0.5
+  const minVelocity = options.minVelocity! >= 0 ? options.minVelocity! : 0.5
   if (input.size > 0 && travel / input.size >= threshold) return 'close'
-  if (Math.abs(input.velocity) >= minVelocity) return 'close'
+  // The sign matters: a flick back toward the open side never closes the drawer.
+  if (input.velocity * enterSign >= minVelocity) return 'close'
   return 'stay'
 }
 
 export interface DrawerEdgeZoneOptions {
-  /** Edge capture width in pixels. Default `24`. */
+  /** Edge capture width in pixels. Default `24`; `NaN` or a value that is not positive matches nothing. */
   size?: number
 }
 
@@ -133,7 +134,7 @@ export function drawerEdgeZone(
 ): boolean {
   const { physical } = drawerPlacement(side, dir)
   if (physical === 'top' || physical === 'bottom') return false
-  const zone = options.size === undefined || Number.isNaN(options.size) ? 24 : options.size
+  const zone = options.size === undefined ? 24 : options.size
   if (!(zone > 0) || !(viewportWidth > 0) || !Number.isFinite(viewportWidth) || !Number.isFinite(clientX)) {
     return false
   }

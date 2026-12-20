@@ -65,8 +65,8 @@ Without a `dir` prop, the drawer reads the direction of the nearest `<RtlProvide
 
 ## Gestures, keyboard, and reduced motion
 
-- **Swipe to close**: Dragging the panel toward its edge follows the pointer and dismisses when released past `40%` of the panel size (`threshold: 0.4`) or with a flick of at least `0.5 px/ms` (`minVelocity: 0.5`). Perpendicular scrolling and drags away from the edge stay open. Presses starting on links, buttons, or form controls are left to those controls.
-- **Escape and focus trap**: `Escape` closes the drawer unless `closeOnEscape` is `false`. In modal mode, `Tab` and `Shift+Tab` wrap across focusable elements inside the panel, or keep focus on the panel itself when it has none.
+- **Swipe to close**: Dragging the panel toward its edge follows the pointer and dismisses when released past `40%` of the panel size (`threshold: 0.4`) or with a flick toward the edge of at least `0.5 px/ms` (`minVelocity: 0.5`, and `0` is honoured). A flick back toward the open side never closes it. Perpendicular scrolling and drags away from the edge stay open. Presses starting on links, buttons, or form controls are left to those controls.
+- **Escape and focus trap**: `Escape` closes the drawer unless `closeOnEscape` is `false`; with several drawers open, only the top-most (the last opened) reacts. In modal mode, `Tab` and `Shift+Tab` wrap across focusable elements inside the panel, or keep focus on the panel itself when it has none.
 - **Reduced motion**: New panels slide in over 200 ms from their edge via the Web Animations API; under `prefers-reduced-motion: reduce` they appear in place without animating.
 
 ## Render your own markup

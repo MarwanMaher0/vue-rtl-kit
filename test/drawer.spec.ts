@@ -95,7 +95,7 @@ describe('drawerGesture', () => {
   it('closes on a fast flick toward the closing edge even below the distance threshold', () => {
     expect(drawerGesture({ dx: 20, dy: 0, velocity: 0.5, size: 300, side: 'start', dir: 'rtl' })).toBe('close')
     expect(drawerGesture({ dx: -20, dy: 0, velocity: -0.5, size: 300, side: 'start', dir: 'ltr' })).toBe('close')
-    expect(drawerGesture({ dx: -20, dy: 0, velocity: 0.6, size: 300, side: 'start', dir: 'ltr' })).toBe('close')
+    expect(drawerGesture({ dx: -20, dy: 0, velocity: -0.6, size: 300, side: 'start', dir: 'ltr' })).toBe('close')
     expect(drawerGesture({ dx: 20, dy: 0, velocity: 0.49, size: 300, side: 'start', dir: 'rtl' })).toBe('stay')
     // Zero displacement never closes even with high velocity.
     expect(drawerGesture({ dx: 0, dy: 0, velocity: 2, size: 300, side: 'start', dir: 'rtl' })).toBe('stay')
@@ -104,6 +104,29 @@ describe('drawerGesture', () => {
   it('ignores predominantly perpendicular drags such as scrolling inside the panel', () => {
     expect(drawerGesture({ dx: 30, dy: 120, velocity: 1.2, size: 300, side: 'start', dir: 'rtl' })).toBe('stay')
     expect(drawerGesture({ dx: 120, dy: 30, velocity: 1.2, size: 300, side: 'bottom', dir: 'rtl' })).toBe('stay')
+  })
+
+  it('respects the sign of the release velocity: a flick back toward the open side stays open', () => {
+    // LTR start drawer closes toward the left (negative dx, negative velocity).
+    expect(drawerGesture({ dx: -20, dy: 0, velocity: 0.6, size: 300, side: 'start', dir: 'ltr' })).toBe('stay')
+    expect(drawerGesture({ dx: -20, dy: 0, velocity: -0.6, size: 300, side: 'start', dir: 'ltr' })).toBe('close')
+    // RTL start drawer closes toward the right.
+    expect(drawerGesture({ dx: 20, dy: 0, velocity: -2, size: 300, side: 'start', dir: 'rtl' })).toBe('stay')
+    expect(drawerGesture({ dx: 20, dy: 0, velocity: 2, size: 300, side: 'start', dir: 'rtl' })).toBe('close')
+    // Vertical drawers: top closes upward, bottom closes downward.
+    expect(drawerGesture({ dx: 0, dy: -20, velocity: 1, size: 300, side: 'top' })).toBe('stay')
+    expect(drawerGesture({ dx: 0, dy: -20, velocity: -1, size: 300, side: 'top' })).toBe('close')
+    expect(drawerGesture({ dx: 0, dy: 20, velocity: -1, size: 300, side: 'bottom' })).toBe('stay')
+    expect(drawerGesture({ dx: 0, dy: 20, velocity: 1, size: 300, side: 'bottom' })).toBe('close')
+  })
+
+  it('honours a minVelocity of 0 and still falls back to 0.5 for negative or NaN values', () => {
+    const input = { dx: 20, dy: 0, velocity: 0.1, size: 300, side: 'start', dir: 'rtl' } as const
+    expect(drawerGesture(input, { minVelocity: 0 })).toBe('close')
+    expect(drawerGesture(input)).toBe('stay')
+    expect(drawerGesture(input, { minVelocity: -1 })).toBe('stay')
+    expect(drawerGesture(input, { minVelocity: Number.NaN })).toBe('stay')
+    expect(drawerGesture({ ...input, velocity: Number.NaN }, { minVelocity: 0 })).toBe('stay')
   })
 
   it('respects custom threshold and minVelocity options and handles invalid inputs safely', () => {
@@ -130,9 +153,9 @@ describe('drawerGesture', () => {
   it('is mirror-symmetric between LTR and RTL for horizontal drawers', () => {
     for (const side of ['start', 'end'] as const) {
       for (const dx of [-200, -120, -60, -15, 0, 15, 60, 120, 200]) {
-        for (const velocity of [0, 0.2, 0.5, 1.0]) {
+        for (const velocity of [-1.0, -0.5, 0, 0.2, 0.5, 1.0]) {
           expect(drawerGesture({ dx, dy: 5, velocity, size: 300, side, dir: 'ltr' }))
-            .toBe(drawerGesture({ dx: -dx, dy: 5, velocity, size: 300, side, dir: 'rtl' }))
+            .toBe(drawerGesture({ dx: -dx, dy: 5, velocity: -velocity, size: 300, side, dir: 'rtl' }))
         }
       }
     }
@@ -169,7 +192,8 @@ describe('drawerEdgeZone', () => {
     expect(drawerEdgeZone(10, 0, 'start', 'ltr')).toBe(false)
     expect(drawerEdgeZone(10, 400, 'start', 'ltr', { size: 0 })).toBe(false)
     expect(drawerEdgeZone(Number.NaN, 400, 'start', 'ltr')).toBe(false)
-    expect(drawerEdgeZone(10, 400, 'start', 'ltr', { size: Number.NaN })).toBe(true)
+    expect(drawerEdgeZone(10, 400, 'start', 'ltr', { size: Number.NaN })).toBe(false)
+    expect(drawerEdgeZone(390, 400, 'end', 'ltr', { size: Number.NaN })).toBe(false)
   })
 
   it('is mirror-symmetric across viewportWidth between LTR and RTL', () => {

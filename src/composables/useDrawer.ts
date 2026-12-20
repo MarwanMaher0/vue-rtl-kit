@@ -92,6 +92,13 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([typ
 const INTERACTIVE = 'a,button,input,select,textarea,[contenteditable]'
 const FALLBACK_SIZE = 300
 
+// Shared by every drawer on the page: the body is locked once, and restored when the last
+// modal drawer closes, whatever the closing order.
+let scrollLockCount = 0
+let savedBody: { overflow: string, padProp: 'paddingLeft' | 'paddingRight', padValue: string } | undefined
+// Open drawers in opening order: only the top-most one reacts to Escape.
+const openDrawers: symbol[] = []
+
 function getFocusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     el => !el.hasAttribute('hidden') && !el.closest('[inert]'),
@@ -122,10 +129,14 @@ export function useDrawer(options: UseDrawerOptions): UseDrawerReturn {
   let panelEl: HTMLElement | null = null
   let previousFocus: HTMLElement | null = null
   let scrollLocked = false
-  let prevOverflow = ''
-  let prevPadProp: 'paddingLeft' | 'paddingRight' = 'paddingRight'
-  let prevPadValue = ''
   let listeningEscape = false
+  const id = Symbol('drawer')
+  const isTop = (): boolean => openDrawers[openDrawers.length - 1] === id
+  function track(open: boolean): void {
+    const at = openDrawers.indexOf(id)
+    if (open && at < 0) openDrawers.push(id)
+    else if (!open && at >= 0) openDrawers.splice(at, 1)
+  }
 
   function setPanelRef(el: Element | ComponentPublicInstance | null): void {
     if (!isClient) return
@@ -142,25 +153,30 @@ export function useDrawer(options: UseDrawerOptions): UseDrawerReturn {
 
   function lockScroll(): void {
     if (!isClient || scrollLocked || !document.body) return
-    const docDir: Direction = (document.documentElement.dir || dir.value) === 'rtl' ? 'rtl' : 'ltr'
+    scrollLocked = true
+    if (scrollLockCount++ > 0) return
+    // The scrollbar sits on the side the root element's direction puts it, which is not
+    // necessarily this drawer's direction.
+    const root = document.documentElement
+    const rootDir: Direction = (root.dir || getComputedStyle(root).direction) === 'rtl' ? 'rtl' : 'ltr'
     const { gutter, side: padSide } = scrollLockInfo({
       innerWidth: window.innerWidth,
-      clientWidth: document.documentElement.clientWidth,
-      dir: docDir,
+      clientWidth: root.clientWidth,
+      dir: rootDir,
     })
-    prevOverflow = document.body.style.overflow
-    prevPadProp = padSide === 'left' ? 'paddingLeft' : 'paddingRight'
-    prevPadValue = document.body.style[prevPadProp]
+    const padProp = padSide === 'left' ? 'paddingLeft' : 'paddingRight'
+    savedBody = { overflow: document.body.style.overflow, padProp, padValue: document.body.style[padProp] }
     document.body.style.overflow = 'hidden'
-    if (gutter > 0) document.body.style[prevPadProp] = `${gutter}px`
-    scrollLocked = true
+    if (gutter > 0) document.body.style[padProp] = `${gutter}px`
   }
 
   function unlockScroll(): void {
-    if (!isClient || !scrollLocked || !document.body) return
-    document.body.style.overflow = prevOverflow
-    document.body.style[prevPadProp] = prevPadValue
+    if (!isClient || !scrollLocked) return
     scrollLocked = false
+    if (--scrollLockCount > 0 || !savedBody || !document.body) return
+    document.body.style.overflow = savedBody.overflow
+    document.body.style[savedBody.padProp] = savedBody.padValue
+    savedBody = undefined
   }
 
   function restoreFocus(): void {
@@ -174,7 +190,7 @@ export function useDrawer(options: UseDrawerOptions): UseDrawerReturn {
   function onKeydown(event: DrawerKeyEvent): void {
     if (event.defaultPrevented || event.isComposing || !options.open.value) return
     if (event.key === 'Escape') {
-      if (!closeOnEscape.value) return
+      if (!closeOnEscape.value || !isTop()) return
       event.preventDefault()
       options.open.value = false
       return
@@ -204,6 +220,7 @@ export function useDrawer(options: UseDrawerOptions): UseDrawerReturn {
     watch([options.open, isModal, closeOnEscape], ([open, modal, esc], prev) => {
       const wasOpen = prev ? prev[0] : false
       const wasModal = prev ? prev[1] : false
+      track(open)
       setEscapeListener(open && esc)
       if (open && modal) {
         lockScroll()
@@ -228,8 +245,11 @@ export function useDrawer(options: UseDrawerOptions): UseDrawerReturn {
     if (getCurrentScope()) {
       onScopeDispose(() => {
         setEscapeListener(false)
+        track(false)
         unlockScroll()
         drag.value = undefined
+        // Unmounted while open: the close watcher never runs, so hand focus back here.
+        restoreFocus()
       })
     }
   }

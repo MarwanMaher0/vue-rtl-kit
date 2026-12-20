@@ -312,3 +312,121 @@ describe('useDrawer', () => {
     wrapper.unmount()
   })
 })
+
+describe('useDrawer with several drawers', () => {
+  function drawer(options: Partial<Parameters<typeof useDrawer>[0]> = {}) {
+    const open = ref(false)
+    const Comp = defineComponent({
+      setup() {
+        const api = useDrawer({ open, ...options })
+        return () => h('div', api.panelProps.value, [h('button', 'inner')])
+      },
+    })
+    return { open, wrapper: mount(Comp, { attachTo: document.body }) }
+  }
+
+  it.each([
+    ['first opened, first closed', [0, 1]],
+    ['first opened, last closed', [1, 0]],
+  ])('restores body overflow and padding after two modal drawers close (%s)', async (_, order) => {
+    document.body.style.overflow = 'scroll'
+    document.body.style.paddingRight = '3px'
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 1264, configurable: true })
+    try {
+      const drawers = [drawer(), drawer()]
+      for (const { open } of drawers) {
+        open.value = true
+        await nextTick()
+      }
+      expect(document.body.style.overflow).toBe('hidden')
+      expect(document.body.style.paddingRight).toBe('16px')
+      for (const index of order) {
+        drawers[index]!.open.value = false
+        await nextTick()
+        // Still locked while another modal drawer is open.
+        expect(document.body.style.overflow).toBe(index === order[order.length - 1] ? 'scroll' : 'hidden')
+      }
+      expect(document.body.style.paddingRight).toBe('3px')
+      drawers.forEach(({ wrapper }) => wrapper.unmount())
+    }
+    finally {
+      delete (document.documentElement as unknown as Record<string, unknown>).clientWidth
+    }
+  })
+
+  it('restores the body when the first drawer is unmounted while the second stays open', async () => {
+    const first = drawer()
+    const second = drawer()
+    first.open.value = true
+    second.open.value = true
+    await nextTick()
+    first.wrapper.unmount()
+    expect(document.body.style.overflow).toBe('hidden')
+    second.wrapper.unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('pads the side the root direction puts the scrollbar on, not the drawer direction', async () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 1264, configurable: true })
+    try {
+      // An LTR page with an RTL drawer: the scrollbar is on the right.
+      const { open, wrapper } = drawer({ dir: 'rtl' })
+      open.value = true
+      await nextTick()
+      expect(document.body.style.paddingRight).toBe('16px')
+      expect(document.body.style.paddingLeft).toBe('')
+      wrapper.unmount()
+    }
+    finally {
+      delete (document.documentElement as unknown as Record<string, unknown>).clientWidth
+    }
+  })
+
+  it('closes only the top-most open drawer on one Escape', async () => {
+    const first = drawer()
+    const second = drawer()
+    first.open.value = true
+    await nextTick()
+    second.open.value = true
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(second.open.value).toBe(false)
+    expect(first.open.value).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(first.open.value).toBe(false)
+    first.wrapper.unmount()
+    second.wrapper.unmount()
+  })
+
+  it('keeps the lower drawer open when the top-most one ignores Escape', async () => {
+    const first = drawer()
+    const second = drawer({ closeOnEscape: false })
+    first.open.value = true
+    await nextTick()
+    second.open.value = true
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(first.open.value).toBe(true)
+    expect(second.open.value).toBe(true)
+    first.wrapper.unmount()
+    second.wrapper.unmount()
+  })
+
+  it('returns focus to the opener when the component unmounts while open', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const { open, wrapper } = drawer()
+    open.value = true
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).not.toBe(opener)
+    wrapper.unmount()
+    expect(document.activeElement).toBe(opener)
+  })
+})
