@@ -393,6 +393,68 @@ A template ref to the component is a `ToastRegionExposed`: `push`, `dismiss`, `c
 
 New toasts animate in with the Web Animations API over 200 ms: a fade combined with a slide from `placement.enter`. Nothing is animated when `prefers-reduced-motion: reduce` matches or the API is missing. Toasts that are already on screen are not animated again when the position or direction changes.
 
+## Drawers and sheets {#drawer}
+
+Import `drawerPlacement`, `drawerGesture`, `drawerEdgeZone`, `focusTrapStep`, `scrollLockInfo`, `useDrawer`, and `DrawerPanel` from `vue-rtl-kit`. The first five are pure, Vue-free, and DOM-free, and all seven work during SSR. See the [drawer guide](/guide/drawer) for examples.
+
+### Placement, gesture, edge-zone, focus-trap, and scroll-lock helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `drawerPlacement` | `(side?: DrawerSide, dir?: Direction) => DrawerPlacement` | Resolve a logical side (`'start'`, `'end'`, `'top'`, `'bottom'`) and direction to `{ physical, insets, enterSign }`. Defaults: `'start'`, `'ltr'`. |
+| `drawerGesture` | `(input: DrawerGestureInput, options?: DrawerGestureOptions) => DrawerGestureResult` | Decide whether a pointer release returns `'close'` or `'stay'`. Defaults: `threshold = 0.4`, `minVelocity = 0.5`. |
+| `drawerEdgeZone` | `(clientX: number, viewportWidth: number, side?: DrawerSide, dir?: Direction, options?: DrawerEdgeZoneOptions) => boolean` | Return `true` when `clientX` falls inside the edge capture zone (default `size = 24`) where an open swipe may begin. |
+| `focusTrapStep` | `(key: string, shiftKey: boolean, state: FocusTrapState) => number` | Return the next wrapped focusable index for `Tab` / `Shift+Tab`, or `-1` when `count <= 0`. |
+| `scrollLockInfo` | `(input: ScrollLockInput) => ScrollLockInfo` | Return `{ gutter, side }` for modal scroll locking: `gutter` is `Math.max(0, innerWidth - clientWidth)` and `side` is `'left'` in RTL and `'right'` in LTR. |
+
+`DrawerSide` is `'start' | 'end' | 'top' | 'bottom'`; unknown sides fall back to `'start'`. `DrawerPlacement` is `{ physical, insets, enterSign }`: `'start'` maps to `physical: 'right'` and `enterSign: 1` in RTL (`'left'` and `-1` in LTR); `'end'` mirrors both; `'top'` (`-1`) and `'bottom'` (`1`) are unchanged. `insets` is `{ insetBlock, insetInline }` with logical CSS values only.
+
+`DrawerGestureInput` is `{ dx, dy, velocity, size, side?, dir? }`. Travel is measured toward the closing edge (`primary * enterSign > 0`); perpendicular drags (`|cross| > |primary|`), zero or wrong-way drags, and `NaN` values return `'stay'`. Otherwise the gesture closes when `size > 0 && travel / size >= threshold` or `Math.abs(velocity) >= minVelocity`.
+
+### `useDrawer`
+
+`useDrawer(options: UseDrawerOptions): UseDrawerReturn` manages reactive drawer state for your own markup.
+
+| `UseDrawerOptions` field | Type | Default |
+| --- | --- | --- |
+| `open` | `Ref<boolean>` | Required |
+| `side` | `MaybeRefOrGetter<DrawerSide \| undefined>` | `'start'` |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | Direction of the nearest `<RtlProvider>` or `createRtl()` store, then `'ltr'` |
+| `modal` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `closeOnEscape` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `closeOnBackdrop` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | `undefined` |
+| `threshold` | `number` | `0.4` |
+| `minVelocity` | `number` | `0.5` |
+
+| `UseDrawerReturn` member | Type | Description |
+| --- | --- | --- |
+| `placement` | `ComputedRef<DrawerPlacement>` | Resolved `{ physical, insets, enterSign }` for the current `side` and `dir`. |
+| `dir` | `ComputedRef<Direction>` | Resolved reading direction. |
+| `dragging` | `ComputedRef<boolean>` | `true` while a pointer drag is active. |
+| `panelProps` | `ComputedRef<DrawerPanelProps>` | Bind to the drawer panel: `role="dialog"`, `aria-modal` (when modal), `dir`, `tabindex="-1"`, `data-side`, `data-physical-side`, `data-state`, logical `style`, `ref`, `onKeydown`, and pointer swipe handlers. |
+| `backdropProps` | `ComputedRef<DrawerBackdropProps>` | Bind to the backdrop: `aria-hidden="true"`, `data-state`, logical `style` (`insetBlock: '0'`, `insetInline: '0'`), and `onClick`. |
+| `onKeydown` | `(event: DrawerKeyEvent) => void` | Handles `Escape` (when `closeOnEscape`) and modal `Tab` / `Shift+Tab` focus wrapping. |
+| `swipeHandlers` | `DrawerSwipeHandlers` | `{ onPointerdown, onPointermove, onPointerup, onPointercancel }` (also returned directly on the top-level object). |
+
+### `DrawerPanel`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `boolean` | `false` |
+| `side` | `DrawerSide` | `'start'` |
+| `modal` | `boolean` | `true` |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `closeOnEscape` | `boolean` | `true` |
+| `closeOnBackdrop` | `boolean` | `true` |
+| `label` | `string` | `undefined` |
+
+Import locally; `createRtl()` does not register it. Emits `update:modelValue`. When open it renders `<div class="rtl-drawer-panel">` (and `<div class="rtl-drawer-backdrop">` when `modal` is `true`) using logical CSS properties only, and slides in over 200 ms unless `prefers-reduced-motion: reduce` matches.
+
+| Slot | Slot props | Content |
+| --- | --- | --- |
+| `#default` | `DrawerPanelSlotProps`: `{ close, side, physical, dir }` | Drawer body content. |
+
 ## Menus {#menu}
 
 Import `menuKeyboard`, `submenuSide`, `menuTypeahead`, and `menuAria` from `vue-rtl-kit`. They are Vue-free and safe during SSR. `useMenu` and `MenuList` build on them. See the [menu guide](/guide/menu) for component and custom-markup examples.
