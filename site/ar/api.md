@@ -34,6 +34,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | ربط [البحث بالكتابة](#typeahead) الواعي بالعربية بمرجع حاوٍ في Vue مع خيارات تفاعلية وتنظيف تلقائي عند إلغاء التركيب، وآمنة مع SSR. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة [الإكمال التلقائي](#combobox) التفاعلية: خيارات `filtered` مطويّة، ومراجع `open`/`active`، وخصائص `inputProps`/`listboxProps`/`optionProps` جاهزة للربط، و`announcement` موطّن؛ آمنة مع SSR. |
 | `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | [قائمة افتراضية](#virtual-list) مقيسة من بداية السطر: العناصر المعروضة `items` بأنماط منطقية، و`totalSize`، و`scrollToIndex`، وأسهم تنعكس في RTL؛ آمنة مع SSR. |
+| `useSwitch` | `(options: UseSwitchOptions) => UseSwitchReturn` | حالة [مفتاح التبديل](#switch) التفاعلية: `checked` و`toggle` و`thumbStyle` و`rootProps` جاهزة للربط مع معالجة لوحة المفاتيح وسحب المؤشر حسب الاتجاه؛ آمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | مراجع محسوبة `mirrored` و`style` و`class` لاسم أيقونة، تتبع نطاق الاتجاه الحالي أو الخيار `dir`. راجع [عكس الأيقونات](#rtl-icon). آمنة مع SSR. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -95,6 +96,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `MenuList` | `<MenuList :items="items" dir="rtl" />` | [قائمة متداخلة](#menu) خلف زر فتح. تُفتح القوائم الفرعية في جهة نهاية السطر وتنتقل عند حافة نافذة العرض؛ وتتبع أسهم التنقّل `dir`. استورد المكوّن محليًا. |
 | `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | مكوّن [إكمال تلقائي](#combobox) واعٍ بالعربية يُستورد محليًا، بقائمة منبثقة ومطابقة مطويّة وأسهم لا تسرق مؤشر الكتابة ومنفذ `#option` ذي نطاق. |
 | `VirtualList` | `<VirtualList :count="5000" :item-size="160" axis="inline" />` | مكوّن [قائمة افتراضية](#virtual-list) يُستورد محليًا، يعرض العناصر الظاهرة فقط، ويمرّر من الحافة اليمنى في RTL، ويتيح `scrollToIndex`. |
+| `ToggleSwitch` | `<ToggleSwitch v-model="darkMode" dir="rtl" label="الوضع الليلي" />` | [مفتاح تبديل](#switch) يُستورد محليًا بدور `role="switch"` ومقبض ينزلق نحو نهاية السطر ودعم للسحب ولوحة المفاتيح وحدث `update:modelValue`. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -296,6 +298,56 @@ export interface GridFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## مفتاح التبديل {#switch}
+
+استورد `switchThumbOffset` و`switchDragEnd` و`switchKeyboard` و`switchAria` و`SWITCH_TRAVEL` و`useSwitch` و`ToggleSwitch` من `vue-rtl-kit`. لا تعتمد الدوال المساعدة على Vue ولا على DOM، وكل الصادرات تعمل عند العرض على الخادم. راجع [دليل مفاتيح التبديل](/ar/guide/toggle-switch) للأمثلة.
+
+### دوال مفتاح التبديل
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `switchThumbOffset` | `(checked: boolean, dir?: Direction, options?: SwitchOffsetOptions) => number` | الإزاحة بالبكسل الفعلي: `0` عند الإيقاف، و`+travel` في LTR و`-travel` في RTL عند التفعيل. الافتراضيان `'ltr'` و`20`؛ تعود المسافة السالبة أو غير المنتهية إلى `20`، وتبقى `0` صفرًا. |
+| `switchDragEnd` | `({ startX, currentX, dir, travel, checked }: SwitchDragEndOptions) => boolean` | حالة التفعيل الجديدة بعد إفلات السحب. السحب بنصف المسافة على الأقل نحو نهاية السطر يفعّل المفتاح، والعكس يوقفه، والسحب الأقصر أو غير المنتهي يبقي `checked`. |
+| `switchKeyboard` | `(key: string, options: SwitchKeyboardOptions) => boolean \| null` | الحالة الجديدة لضغطة مفتاح، أو `null` إن لم يُعالج. تبدّل المسافة (`' '` و`'Space'` و`'Spacebar'`) وEnter؛ ويفعّل ArrowRight في LTR ويوقف في RTL، ويفعّل ArrowLeft في RTL ويوقف في LTR. |
+| `switchAria` | `(checked: boolean, options?: SwitchAriaOptions) => SwitchAria` | `{ role: 'switch', 'aria-checked': 'true' \| 'false' }`، مع `aria-label` أو `aria-disabled` أو `aria-readonly` فقط عند تمريرها أو كونها `true`. |
+
+القيمة `SWITCH_TRAVEL` هي `20`. النوع `SwitchOffsetOptions` (واسمه البديل `SwitchThumbOffsetOptions`) هو `{ travel?: number }`. والنوع `SwitchDragEndOptions` (واسمه البديل `SwitchDragOptions`) هو `{ startX: number, currentX: number, dir?: Direction, travel?: number, checked: boolean }`. والنوع `SwitchKeyboardOptions` هو `{ checked: boolean, dir?: Direction }`. والنوع `SwitchAriaOptions` هو `{ label?: string, disabled?: boolean, readOnly?: boolean }`. والنوع `SwitchAria` هو كائن السمات الذي تعيده `switchAria`.
+
+### `useSwitch`
+
+تدير `useSwitch(options: UseSwitchOptions): UseSwitchReturn` مفتاح تبديل لوسمك الخاص. تعمل داخل مكوّن أو نطاق تأثيرات أو منفردة؛ وداخل المكوّن أو النطاق تلغي السحب النشط وتزيل كل مستمع عند الإزالة.
+
+| حقل `UseSwitchOptions` | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `Ref<boolean>` | مطلوب؛ مرجع قابل للكتابة يحمل هل المفتاح مفعّل |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | أقرب نطاق اتجاه، ثم `'ltr'` |
+| `travel` | `MaybeRefOrGetter<number \| undefined>` | `20`؛ تصير القيم السالبة أو غير المنتهية `20`، وتبقي `0` المقبض ثابتًا |
+| `disabled` | `MaybeRefOrGetter<boolean \| undefined>` | `false` |
+| `readOnly` | `MaybeRefOrGetter<boolean \| undefined>` | `false` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | يُحذف من ARIA عند غيابه |
+
+| العضو في `UseSwitchReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `checked` | `ComputedRef<boolean>` | الحالة الحالية متتبّعةً للنموذج. |
+| `toggle` | `() => boolean` | تقلب المفتاح ما لم يكن معطّلًا أو للقراءة فقط، وتعيد الحالة الناتجة. |
+| `thumbStyle` | `ComputedRef<CSSProperties>` | `{ transform: 'translateX(offsetpx)' }` بالبكسل الفعلي الموقّع: `0` عند الإيقاف، و`+travel` في LTR و`-travel` في RTL عند التفعيل، مع معاينة محصورة أثناء السحب. |
+| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"` و`aria-checked` و`aria-label`/`aria-disabled`/`aria-readonly` عند الحاجة و`dir` و`tabindex` (`-1` أثناء التعطيل أو القراءة فقط وإلا `0`) و`disabled` الأصلي أثناء التعطيل ومستمعي لوحة المفاتيح والمؤشر. |
+| `onKeydown` و`onPointerdown` | معالجتا أحداث | المستمعان نفسهما المضمّنان في `rootProps`، للربط اليدوي. |
+
+تبدّل المسافة وEnter، ويفعّل السهم الأفقي المتجه نحو نهاية السطر المفتاح (ArrowRight في LTR وArrowLeft في RTL) ويوقفه السهم المقابل. تُتجاهل المفاتيح المعدّلة وتركيب IME والأحداث الملغاة مسبقًا عبر `preventDefault()`. يبدأ الزر الأساسي السحب ويحتجز المؤشر حيث يُدعم: يتبع المقبض المؤشر حتى الإفلات، والإفلات بعد نصف المسافة يختار الطرف المتجه إليه عبر `switchDragEnd`، والسحب الأقصر يعود، والضغط دون حركة يبدّل الحالة. يعيد `pointercancel` وإزالة النطاق المقبض دون تغيير النموذج. تربط `rootProps` كل المستمعات عبر Vue فتُزال عند إلغاء التركيب، والتهيئة لا تقرأ DOM.
+
+### `ToggleSwitch`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `boolean` | `false`؛ احذفها ليدير الحالة داخليًا |
+| `dir` | `Direction` | أقرب نطاق اتجاه، ثم `'ltr'` |
+| `disabled` | `boolean` | `false` |
+| `label` | `string` | — |
+| `travel` | `number` | `20` |
+
+استورد المكوّن محليًا؛ لا تسجّله `createRtl()`. يطلق `update:modelValue` بالقيمة المنطقية الجديدة، ويعرض `<button type="button" role="switch" class="rtl-switch">` بسمات ARIA والاتجاه ومحطة Tab والمستمعات، ويضع بداخله `<span class="rtl-switch-thumb" aria-hidden="true">` بنمط التحويل. يستخدم `<button>` تخطيطًا وألوانًا أساسية مضمّنة، فلا يلزم ملف أنماط؛ وأعد تنسيق الصنفين حسب الحاجة. يستخدم التخطيط الأساسي خصائص منطقية (`inlineSize` و`blockSize` و`insetInlineStart`) ويحمل تحويل المقبض الاتجاه، فيجلس المقبض المفعّل عند الحافة اليسرى الفعلية في `dir="rtl"` وعند الحافة اليمنى في `dir="ltr"`. إذا حُذفت `modelValue`، يحتفظ المكوّن بقيمة منطقية محلية ويتابع نقرات المؤشر الحقيقية مرة واحدة ويطلق كل تغيير. وتمرير `modelValue` يجعله متحكَّمًا به. تتحول `label` إلى `aria-label`، والمفاتيح المعطّلة تحمل `aria-disabled="true"` والسمة الأصلية `disabled`، ولا يضيف المكوّن مستمعات عامة ولا مؤقّتات.
 
 ## الإشعارات المنبثقة {#toasts}
 

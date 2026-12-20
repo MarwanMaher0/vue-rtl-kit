@@ -305,6 +305,21 @@ export type { MenuItemProps, MenuKeyEvent, MenuProps, UseMenuOptions, UseMenuRet
 export { MenuList } from './components/MenuList'
 export type { MenuItemSlotProps } from './components/MenuList'
 
+export { switchAria, switchDragEnd, switchKeyboard, switchThumbOffset, SWITCH_TRAVEL } from './switch'
+export type {
+  SwitchAria,
+  SwitchAriaOptions,
+  SwitchDragEndOptions,
+  SwitchDragOptions,
+  SwitchKeyboardOptions,
+  SwitchOffsetOptions,
+  SwitchThumbOffsetOptions,
+} from './switch'
+export { useSwitch } from './composables/useSwitch'
+export type { SwitchRootProps, UseSwitchOptions, UseSwitchReturn } from './composables/useSwitch'
+export { ToggleSwitch } from './components/ToggleSwitch'
+export type { ToggleSwitchProps } from './components/ToggleSwitch'
+
 export { createToastQueue, swipeDismiss, toastAria, toastDuration, toastPlacement } from './toast'
 export type {
   SwipeDismissOptions,

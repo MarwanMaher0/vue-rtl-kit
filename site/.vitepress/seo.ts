@@ -316,6 +316,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL drawers and sheets for Vue: DrawerPanel and useDrawer', 'Open start drawers on the right in RTL and the left in LTR using logical CSS insets, mirrored swipe gestures and edge zones, modal focus trapping, and direction-aware scrollbar-gutter scroll lock.'],
     ar: ['الأدراج والألواح المنزلقة في Vue مع DrawerPanel وuseDrawer', 'افتح أدراج البداية من اليمين في RTL ومن اليسار في LTR بإزاحات CSS منطقية، وإيماءات سحب ومناطق حافة تنعكس مع الاتجاه، وحصر تركيز مشروط، وقفل تمرير يعوّض جهة شريط التمرير.'],
   },
+  'guide/toggle-switch': {
+    en: ['RTL toggle switch for Vue: ToggleSwitch and useSwitch', 'Build an accessible switch control whose thumb rests at the inline start and slides toward the inline end, so checked sits on the left in RTL, with mirrored drag and arrow keys, Space and Enter toggling, and SSR-safe helpers.'],
+    ar: ['مفتاح تبديل RTL في Vue مع ToggleSwitch وuseSwitch', 'ابنِ مفتاح تبديل ميسّرًا يستقرّ مقبضه عند بداية السطر وينزلق نحو نهايته، فيجلس على اليسار عند التفعيل في RTL، مع سحب وأسهم تنعكس مع الاتجاه، ومفتاحَي المسافة وEnter للتبديل، ودوال آمنة مع SSR.'],
+  },
   'guide/menu': {
     en: ['Direction-aware menus and submenus for Vue', 'Open nested menus on the inline-end side, flip them at the viewport edge, and bind ArrowLeft or ArrowRight from dir with menuKeyboard, useMenu, and MenuList.'],
     ar: ['قوائم وقوائم فرعية تتبع الاتجاه في Vue', 'افتح القوائم المتداخلة في جهة نهاية السطر وانقلها عند حافة نافذة العرض، واربط السهم الأيسر أو الأيمن بحسب dir عبر menuKeyboard وuseMenu وMenuList.'],

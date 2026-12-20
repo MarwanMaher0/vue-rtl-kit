@@ -112,7 +112,7 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 bundles each import below on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external,
 esbuild minify). It treats Vue as side-effect free, like a consumer bundler, then checks the
 result against the size and dependency limits below:
-`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, if `{ comboboxFilter }` (which must not import Vue) exceeds 4 kB gzip or `{ ComboBox }` exceeds 6.7 kB gzip (the component reuses `fuzzyMatch` and `formatCount`, so its floor is above 4 kB), or if `{ formatNumber }` still contains component or directive code:
+`sideEffects` lists only `*.css`, so a bundler can drop unused helpers. `npm run check:treeshake` bundles each import on its own against `dist/vue-rtl-kit.js` (Rollup, `vue` external, esbuild minify). Vue stays external, so Rollup would otherwise keep a bare `import 'vue'`; the check declares `vue` side-effect free with `treeshake.moduleSideEffects` (the same assumption a consumer bundler makes for an unused Vue import) and fails if `chunk.imports` still includes `vue`. It also fails if `{ isolateRuns }`, `{ toLogicalStyle }`, `{ logicalArrow }`, `{ resolvePlacement }`, `{ getScrollInline }`, `{ scrollToInline }`, `{ directionOfLocale }`, `{ findSearchMatches }`, `{ truncateText }`, `{ formatDuration }`, `{ formatOrdinal }`, `{ formatPlural }`, `{ formatDisplayName }`, `{ romanizeArabic }` or `{ useRomanize }` exceeds 2 kB gzip, if `{ createTypeahead }`, `{ useTypeahead }`, `{ convertLayout }`, `{ guessLayoutMistake }`, `{ useLayoutFix }`, `{ toHijri }`, `{ useHijriDate }`, `{ formatCount }`, `{ usePluralize }`, `{ getInitials }` or `{ useInitials }` exceeds 1.5 kB gzip, if `{ nextGridCell }` (which must not import Vue) or `{ useGridFocus }` exceeds 3 kB gzip, if `{ menuKeyboard }` still contains Vue or component code, if `{ MenuList }` exceeds 4 kB gzip, if `{ switchThumbOffset }` (which must not import Vue) exceeds 4 kB gzip or `{ useSwitch }` or `{ ToggleSwitch }` exceeds 4 kB gzip, if `{ comboboxFilter }` (which must not import Vue) exceeds 4 kB gzip or `{ ComboBox }` exceeds 6.7 kB gzip (the component reuses `fuzzyMatch` and `formatCount`, so its floor is above 4 kB), or if `{ formatNumber }` still contains component or directive code:
 
 | Import | Gzip (current / budget) | Must not include |
 | --- | --- | --- |
@@ -154,6 +154,9 @@ result against the size and dependency limits below:
 | `{ virtualRange }` | 0.60 kB / < 4.00 kB | `vue`, components, directives, collation |
 | `{ useVirtualList }` | 2.64 kB / < 4.00 kB | components, directives, collation |
 | `{ VirtualList }` | 3.09 kB / < 4.00 kB | collation |
+| `{ switchThumbOffset }` | 0.17 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useSwitch }` | 1.58 kB / < 4.00 kB | components, directives, collation |
+| `{ ToggleSwitch }` | 2.18 kB / < 4.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -416,6 +419,7 @@ excluded from `ModuleOptions`.
 | `useToasts(options?)` | `UseToastsReturn` | Reactive [toast](#rtl-toasts) queue for your own markup: `push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`, plus `regionProps` and `itemProps(id)` for logical placement, swipe dismissal, hover and focus pause, and Escape. One timer for the next expiry, cleared on unmount; SSR-safe. |
 | `useDrawer(options)` | `UseDrawerReturn` | Direction-aware [drawer and sheet](#rtl-drawers-and-sheets) state for your own markup: `panelProps`, `backdropProps`, `onKeydown`, `swipeHandlers`, logical insets (`start` sits at the right in RTL), modal focus trap, Escape handling, and scrollbar-gutter scroll lock; SSR-safe. |
 | `useVirtualList(options)` | `UseVirtualListReturn` | [Virtual list](#rtl-virtual-lists) state for your own markup, measured from the inline start: the rendered `items` with logical styles, `totalSize`, `scrollToIndex`, `onScroll`, and `onKeydown` with arrows that mirror in RTL. Keeps the logical offset when the direction changes; SSR-safe. |
+| `useSwitch(options)` | `UseSwitchReturn` (`checked`, `toggle`, `thumbStyle`, `rootProps`, `onKeydown`, `onPointerdown`) | Reactive [toggle switch](#rtl-toggle-switches) state for your own markup: `role="switch"` ARIA, a thumb translated by `+travel` in LTR and `-travel` in RTL, Space and Enter toggling, direction-mirrored arrow keys, and pointer drags that decide the state past half the travel; SSR-safe and cleaned up on unmount. |
 | `useMenu(options)` | `UseMenuReturn` | State for a nested [menu](#menus-and-submenus): the open path, direction-aware arrow keys, focus that follows the open levels, ARIA props, and submenu placement for your own markup; SSR-safe. |
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
@@ -492,6 +496,7 @@ excluded from `ModuleOptions`.
 | `<MenuList>` | `items` (required), `dir`, `label` | [Nested menu](#menus-and-submenus) behind a trigger button: submenus open on the inline-end side (left in RTL), flip at the viewport edge, and the arrow keys follow `dir`. Emits `select`. Import locally. |
 | `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
 | `<VirtualList>` | `count`, `itemSize` (required: a number, an array or `(index) => size`), `axis` (`'block'`, so pass `'inline'` for a horizontal list), `dir`, `overscan` (`3`), `gap` (`0`), `viewportSize` (`0`, for the first render and the server), `label` | [RTL virtual list](#rtl-virtual-lists) that renders only the visible items, starts at the right edge in RTL, and exposes `scrollToIndex` through a template ref. Default slot `{ index, active, offset, size }`. Import locally. |
+| `<ToggleSwitch>` | `v-model`, `dir`, `disabled`, `label`, `travel` (`20`) | [RTL toggle switch](#rtl-toggle-switches) with `role="switch"`, a thumb that sits at the inline start and slides toward the inline end when checked (left in RTL), Space/Enter and mirrored arrow keys, and pointer drags; emits `update:modelValue`. Import locally. |
 | `<ComboBox>` | `items` (required), `v-model`, `label`, `mode` (`'contains'`), `dir`, `placeholder`, `locale` | [Arabic-aware autocomplete](#combobox-autocomplete) with a listbox popup, folded contains/prefix/fuzzy matching, caret-safe arrow keys in RTL, a scoped `#option` slot, logical-property layout, and a polite live region. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
@@ -829,6 +834,27 @@ const list = ref<InstanceType<typeof VirtualList> | null>(null)
 ```
 
 The offset comes from `getScrollInline` and `scrollToIndex` writes through `scrollToInline`, so item 0 sits at the right edge in RTL and `scrollToIndex(3)` brings item 3 to that edge, while the browser's own `scrollLeft` stays negative and out of the maths. Items are placed with logical insets only, ArrowRight moves to the next item in LTR and the previous one in RTL, Home, End, PageUp and PageDown jump, and the focused item stays rendered when it scrolls away. Items carry `role="listitem"`, `aria-setsize` and `aria-posinset`. A runtime direction change keeps the same items in view, and a list scrolled to an index on the server renders the window around it. The server measures nothing, so pass `viewportSize` to render the window that fits that size on the first render. `axis` defaults to `'block'` (a vertical list); pass `axis="inline"` for a horizontal one, and `itemSize` may be a number, an array or a function `(index) => size`. Use `useVirtualList` for your own markup, or the Vue-free `virtualRange`, `virtualItemStyle`, `scrollOffsetFor` and `virtualKeyboard` for the maths alone. See the [virtual list guide](./site/guide/virtual-list.md) ([العربية](./site/ar/guide/virtual-list.md)).
+
+### RTL toggle switches
+
+A switch thumb rests at the inline start and slides toward the inline end when it is on, so a checked switch sits on the left in Arabic and on the right in English. Import `ToggleSwitch` locally and bind a boolean with `v-model`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ToggleSwitch } from 'vue-rtl-kit'
+
+const darkMode = ref(false)
+</script>
+
+<template>
+  <ToggleSwitch v-model="darkMode" label="الوضع الليلي" dir="rtl" :travel="24" />
+</template>
+```
+
+Without `dir` the component follows the nearest `<RtlProvider>` or `createRtl()` store, then `'ltr'`. Space and Enter toggle it, the arrow toward the inline end turns it on (ArrowRight in LTR, ArrowLeft in RTL), and a pointer drag follows the thumb: releasing past half the travel selects an end, a shorter drag snaps back, and a plain tap toggles. `disabled` removes it from the tab order and ignores input, `label` becomes `aria-label`, and the root is a `role="switch"` button with a `span.rtl-switch-thumb` inside. It ships inline base layout only, so no stylesheet is required. Pass `modelValue` for controlled use, or omit it to let the component manage its own state and still emit `update:modelValue`. Use `useSwitch` for your own markup, or the Vue-free `switchThumbOffset`, `switchDragEnd`, `switchKeyboard` and `switchAria` for the offset, drag-release, key and ARIA rules alone. See the [toggle switch guide](./site/guide/toggle-switch.md) ([العربية](./site/ar/guide/toggle-switch.md)).
+
+**مفاتيح التبديل:** يجلس مقبض المفتاح عند بداية السطر وينزلق نحو نهايته عند التفعيل، فيظهر المفتاح المفعّل على اليسار في الواجهة العربية وعلى اليمين في الإنجليزية. تبدّل المسافة وEnter المفتاح، وتتبادل الأسهم الأفقيّة جهتيها في RTL، ويتبع المقبض السحب بالمؤشر. راجع [دليل مفاتيح التبديل](./site/ar/guide/toggle-switch.md).
 
 ### Menus and submenus
 
