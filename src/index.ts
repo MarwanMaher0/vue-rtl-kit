@@ -328,6 +328,39 @@ export { ToastRegion } from './components/ToastRegion'
 export type { ToastRegionExposed, ToastSlotProps } from './components/ToastRegion'
 
 export {
+  drawerEdgeZone,
+  drawerGesture,
+  drawerPlacement,
+  focusTrapStep,
+  scrollLockInfo,
+} from './drawer'
+export type {
+  DrawerEdgeZoneOptions,
+  DrawerEnterSign,
+  DrawerGestureInput,
+  DrawerGestureOptions,
+  DrawerGestureResult,
+  DrawerInsets,
+  DrawerPhysicalSide,
+  DrawerPlacement,
+  DrawerSide,
+  FocusTrapState,
+  ScrollLockInfo,
+  ScrollLockInput,
+} from './drawer'
+export { useDrawer } from './composables/useDrawer'
+export type {
+  DrawerBackdropProps,
+  DrawerKeyEvent,
+  DrawerPanelProps,
+  DrawerSwipeHandlers,
+  UseDrawerOptions,
+  UseDrawerReturn,
+} from './composables/useDrawer'
+export { DrawerPanel } from './components/DrawerPanel'
+export type { DrawerPanelSlotProps } from './components/DrawerPanel'
+
+export {
   marqueeAria,
   marqueeDirection,
   marqueeDuration,

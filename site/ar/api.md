@@ -391,6 +391,68 @@ export interface GridFocusController {
 
 تدخل الإشعارات الجديدة بحركة من Web Animations API مدتها ٢٠٠ مللي ثانية: تلاشٍ مع انزلاق من `placement.enter`. لا تُحرَّك الإشعارات إذا تحقّق `prefers-reduced-motion: reduce` أو غابت الواجهة. الإشعارات الظاهرة لا تُحرَّك مرة أخرى عند تغيّر الموضع أو الاتجاه.
 
+## الأدراج والألواح المنزلقة {#drawer}
+
+استورد `drawerPlacement` و`drawerGesture` و`drawerEdgeZone` و`focusTrapStep` و`scrollLockInfo` و`useDrawer` و`DrawerPanel` من `vue-rtl-kit`. الخمس الأولى نقية وخالية من Vue ومن DOM، والسبع كلها تعمل عند العرض على الخادم. راجع [دليل الدرج](/ar/guide/drawer) للأمثلة.
+
+### دوال الموضع والإيماءة ومنطقة الحافة وحصر التركيز وقفل التمرير
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `drawerPlacement` | `(side?: DrawerSide, dir?: Direction) => DrawerPlacement` | تحوّل جهة منطقية (`'start'` أو `'end'` أو `'top'` أو `'bottom'`) واتجاهًا إلى `{ physical, insets, enterSign }`. الافتراضيان: `'start'` و`'ltr'`. |
+| `drawerGesture` | `(input: DrawerGestureInput, options?: DrawerGestureOptions) => DrawerGestureResult` | تقرّر هل يعيد إفلات السحب `'close'` أم `'stay'`. الافتراضيان: `threshold = 0.4` و`minVelocity = 0.5`. |
+| `drawerEdgeZone` | `(clientX: number, viewportWidth: number, side?: DrawerSide, dir?: Direction, options?: DrawerEdgeZoneOptions) => boolean` | تعيد `true` إذا وقع `clientX` داخل منطقة الحافة (افتراضيًا `size = 24`) التي يبدأ منها سحب الفتح. |
+| `focusTrapStep` | `(key: string, shiftKey: boolean, state: FocusTrapState) => number` | تعيد الفهرس التالي مع الالتفاف لمفتاح `Tab` و`Shift+Tab`، أو `-1` عندما يكون `count <= 0`. |
+| `scrollLockInfo` | `(input: ScrollLockInput) => ScrollLockInfo` | تعيد `{ gutter, side }` لقفل تمرير الصفحة: `gutter` هي `Math.max(0, innerWidth - clientWidth)` و`side` هي `'left'` في RTL و`'right'` في LTR. |
+
+قيم `DrawerSide` هي `'start' | 'end' | 'top' | 'bottom'`، والجهات غير المعروفة ترجع إلى `'start'`. النوع `DrawerPlacement` هو `{ physical, insets, enterSign }`: جهة `'start'` تعطي `physical: 'right'` و`enterSign: 1` في RTL (`'left'` و`-1` في LTR)، وتعكس `'end'` كليهما، بينما تبقى `'top'` (`-1`) و`'bottom'` (`1`) ثابتتين. يحوي `insets` الخاصيتين المنطقيتين `insetBlock` و`insetInline` فحسب.
+
+النوع `DrawerGestureInput` هو `{ dx, dy, velocity, size, side?, dir? }`. تُقاس الإزاحة نحو حافة الإغلاق (`primary * enterSign > 0`)؛ والسحب العمودي (`|cross| > |primary|`) والصفر والسحب في الجهة المعاكسة وقيم `NaN` تعيد `'stay'`. في غير ذلك يُغلق الدرج إذا تحقّق `size > 0 && travel / size >= threshold` أو `Math.abs(velocity) >= minVelocity`.
+
+### `useDrawer`
+
+تدير `useDrawer(options: UseDrawerOptions): UseDrawerReturn` حالة درج تفاعلية لوسومك الخاصة.
+
+| الحقل في `UseDrawerOptions` | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `open` | `Ref<boolean>` | مطلوب |
+| `side` | `MaybeRefOrGetter<DrawerSide \| undefined>` | `'start'` |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | اتجاه أقرب `<RtlProvider>` أو مخزن `createRtl()`، ثم `'ltr'` |
+| `modal` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `closeOnEscape` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `closeOnBackdrop` | `MaybeRefOrGetter<boolean \| undefined>` | `true` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | `undefined` |
+| `threshold` | `number` | `0.4` |
+| `minVelocity` | `number` | `0.5` |
+
+| العضو في `UseDrawerReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `placement` | `ComputedRef<DrawerPlacement>` | `{ physical, insets, enterSign }` المحلولة للجهة والاتجاه الحاليين. |
+| `dir` | `ComputedRef<Direction>` | اتجاه القراءة المحلول. |
+| `dragging` | `ComputedRef<boolean>` | `true` أثناء السحب بالمؤشر. |
+| `panelProps` | `ComputedRef<DrawerPanelProps>` | اربطه بلوحة الدرج: `role="dialog"` و`aria-modal` (في الوضع المشروط) و`dir` و`tabindex="-1"` و`data-side` و`data-physical-side` و`data-state` والنمط المنطقي و`ref` و`onKeydown` ومعالجات السحب. |
+| `backdropProps` | `ComputedRef<DrawerBackdropProps>` | اربطه بالخلفية: `aria-hidden="true"` و`data-state` والنمط المنطقي (`insetBlock: '0'` و`insetInline: '0'`) و`onClick`. |
+| `onKeydown` | `(event: DrawerKeyEvent) => void` | يعالج `Escape` (مع `closeOnEscape`) ودوران التركيز بمفتاح `Tab` و`Shift+Tab` في الوضع المشروط. |
+| `swipeHandlers` | `DrawerSwipeHandlers` | `{ onPointerdown, onPointermove, onPointerup, onPointercancel }` (وتُعاد أيضًا مباشرةً على الكائن الأعلى). |
+
+### `DrawerPanel`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `boolean` | `false` |
+| `side` | `DrawerSide` | `'start'` |
+| `modal` | `boolean` | `true` |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `closeOnEscape` | `boolean` | `true` |
+| `closeOnBackdrop` | `boolean` | `true` |
+| `label` | `string` | `undefined` |
+
+استورد المكوّن محليًا؛ لا تسجّله `createRtl()`. يُطلق الحدث `update:modelValue`. عند الفتح يعرض `<div class="rtl-drawer-panel">` (و`<div class="rtl-drawer-backdrop">` عندما تكون `modal` صحيحة) بخصائص CSS منطقية فقط، وينزلق خلال ٢٠٠ مللي ثانية ما لم يتحقق `prefers-reduced-motion: reduce`.
+
+| المنفذ | خصائص المنفذ | المحتوى |
+| --- | --- | --- |
+| `#default` | `DrawerPanelSlotProps`: `{ close, side, physical, dir }` | محتوى لوحة الدرج. |
+
 ## القوائم والقوائم الفرعية {#menu}
 
 استورد `menuKeyboard` و`submenuSide` و`menuTypeahead` و`menuAria` من `vue-rtl-kit`. كلها لا تعتمد على Vue وآمنة عند العرض على الخادم، ويُبنى عليها `useMenu` و`MenuList`. راجع [دليل القوائم](/ar/guide/menu) لأمثلة المكوّن والوسوم المخصّصة.

@@ -308,6 +308,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL toasts for Vue: ToastRegion and useToasts', 'Show toasts at a logical corner that moves with the direction, with mirrored swipe dismissal, reading-time durations, pause on hover and focus, and no slide under reduced motion.'],
     ar: ['الإشعارات المنبثقة في Vue مع ToastRegion وuseToasts', 'اعرض الإشعارات في زاوية منطقية تنتقل مع الاتجاه، مع إغلاق بالسحب ينعكس في RTL، ومدة تناسب طول الرسالة، وإيقاف مؤقت عند التحويم والتركيز، ودون انزلاق عند تقليل الحركة.'],
   },
+  'guide/drawer': {
+    en: ['RTL drawers and sheets for Vue: DrawerPanel and useDrawer', 'Open start drawers on the right in RTL and the left in LTR using logical CSS insets, mirrored swipe gestures and edge zones, modal focus trapping, and direction-aware scrollbar-gutter scroll lock.'],
+    ar: ['الأدراج والألواح المنزلقة في Vue مع DrawerPanel وuseDrawer', 'افتح أدراج البداية من اليمين في RTL ومن اليسار في LTR بإزاحات CSS منطقية، وإيماءات سحب ومناطق حافة تنعكس مع الاتجاه، وحصر تركيز مشروط، وقفل تمرير يعوّض جهة شريط التمرير.'],
+  },
   'guide/menu': {
     en: ['Direction-aware menus and submenus for Vue', 'Open nested menus on the inline-end side, flip them at the viewport edge, and bind ArrowLeft or ArrowRight from dir with menuKeyboard, useMenu, and MenuList.'],
     ar: ['قوائم وقوائم فرعية تتبع الاتجاه في Vue', 'افتح القوائم المتداخلة في جهة نهاية السطر وانقلها عند حافة نافذة العرض، واربط السهم الأيسر أو الأيمن بحسب dir عبر menuKeyboard وuseMenu وMenuList.'],

@@ -1398,6 +1398,21 @@ Sources:
 - [Toast API](https://marwanmaher0.github.io/vue-rtl-kit/api#toasts)
 - [مرجع الإشعارات المنبثقة](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#toasts)
 
+## RTL drawers and sheets: drawerPlacement, drawerGesture, drawerEdgeZone, focusTrapStep, scrollLockInfo, useDrawer, and DrawerPanel
+
+`drawerPlacement(side = 'start', dir = 'ltr')` is Vue-free and returns `{ physical, insets, enterSign }`. `side` is `'start' | 'end' | 'top' | 'bottom'`. `'start'` resolves to `physical: 'right'`, `insets: { insetBlock: '0', insetInline: '0 auto' }`, `enterSign: 1` in RTL, and `physical: 'left'`, `enterSign: -1` in LTR; `'end'` mirrors both (`insetInline: 'auto 0'`); `'top'` (`enterSign: -1`) and `'bottom'` (`enterSign: 1`) span `insetInline: '0'`.
+
+`drawerGesture({ dx, dy, velocity, size, side, dir }, { threshold = 0.4, minVelocity = 0.5 })` returns `'close' | 'stay'`. Drags toward the closing edge (`primary * enterSign > 0`) that are not predominantly perpendicular close when `size > 0 && travel / size >= threshold` or `Math.abs(velocity) >= minVelocity`. `drawerEdgeZone(clientX, viewportWidth, side, dir, { size = 24 })` returns `true` inside the physical edge zone where an open swipe may begin (right edge for `start` in RTL, left in LTR; `false` for `top`/`bottom`). `focusTrapStep(key, shiftKey, { index, count })` returns the wrapped next index for `Tab`/`Shift+Tab`, or `-1` when `count <= 0`. `scrollLockInfo({ innerWidth, clientWidth, dir })` returns `{ gutter, side }` where `side` is `'left'` in RTL and `'right'` in LTR.
+
+`useDrawer({ open, side?, dir?, modal?, closeOnEscape = true, closeOnBackdrop = true, label?, threshold?, minVelocity? })` inherits direction from `<RtlProvider>` or `createRtl()` and returns `placement`, `dir`, `dragging`, `panelProps`, `backdropProps`, `onKeydown`, `swipeHandlers`, and individual pointer handlers. Modal drawers trap focus, restore focus on close, close on Escape or backdrop click, and lock body scroll with direction-aware gutter padding; SSR-safe.
+
+`DrawerPanel` accepts `v-model` (`modelValue`), `side`, `modal`, `dir`, `closeOnEscape`, `closeOnBackdrop`, and `label`, positions backdrop and panel with logical CSS properties only, and slides in over 200 ms unless `prefers-reduced-motion: reduce` matches.
+
+- [RTL drawers and sheets](https://marwanmaher0.github.io/vue-rtl-kit/guide/drawer)
+- [الأدراج والألواح المنزلقة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/drawer)
+- [Drawer API](https://marwanmaher0.github.io/vue-rtl-kit/api#drawer)
+- [مرجع الأدراج والألواح المنزلقة](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#drawer)
+
 ## Menus and submenus: menuKeyboard, submenuSide, menuTypeahead, menuAria, useMenu, and MenuList
 
 `menuKeyboard(key, { path, items, dir, orientation? })` is Vue-free. It applies one key to the open path (the index of the current entry at every open level, outermost first) and returns `{ path, action }` with the new path and an action: `'move'`, `'open'`, `'close'`, `'activate'` for Enter and Space on a leaf entry, or `'none'` for a key the menu does not use. ArrowUp and ArrowDown move with wrap and skip disabled entries and separators. The key that points at the inline-end side opens a submenu and the other one closes it: ArrowLeft opens and ArrowRight closes in RTL, the reverse in LTR. Home and End jump to the first and last enabled entries, Escape closes one level, and a closed menu (`path: []`) opens on ArrowDown, ArrowUp, Enter, or Space. A horizontal menu (`orientation: 'horizontal'`) moves with ArrowLeft and ArrowRight and opens submenus with ArrowDown. A stale path is treated as its longest valid prefix.

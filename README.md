@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 444.92 kB / ≤ 445.17 kB | 144.17 kB / ≤ 144.27 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 332.89 kB / ≤ 333.14 kB | 126.43 kB / ≤ 126.53 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 454.68 kB / ≤ 454.93 kB | 146.80 kB / ≤ 146.90 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 339.90 kB / ≤ 340.15 kB | 128.69 kB / ≤ 128.79 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -148,6 +148,9 @@ result against the size and dependency limits below:
 | `{ createToastQueue }` | 0.90 kB / < 3.00 kB | `vue`, components, directives, collation |
 | `{ useToasts }` | 2.64 kB / < 3.00 kB | components, directives, collation |
 | `{ ToastRegion }` | 2.97 kB / < 3.00 kB | collation |
+| `{ drawerPlacement }` | 0.22 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useDrawer }` | 2.38 kB / < 4.00 kB | components, directives, collation |
+| `{ DrawerPanel }` | 2.88 kB / < 4.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -403,6 +406,7 @@ excluded from `ModuleOptions`.
 | `useMoney(currency, options?)` | `UseMoneyReturn` | [Money](#money-in-arab-currencies) helpers bound to a currency and to the direction context's locale and numbering system: `format`, `parse` and computed `info`; SSR-safe. |
 | `usePagination(options)` | `UsePaginationReturn` | Reactive [pagination](#rtl-pagination) with page items and actions, localized labels, RTL-aware keys, and focus management for your own markup; SSR-safe. |
 | `useToasts(options?)` | `UseToastsReturn` | Reactive [toast](#rtl-toasts) queue for your own markup: `push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`, plus `regionProps` and `itemProps(id)` for logical placement, swipe dismissal, hover and focus pause, and Escape. One timer for the next expiry, cleared on unmount; SSR-safe. |
+| `useDrawer(options)` | `UseDrawerReturn` | Direction-aware [drawer and sheet](#rtl-drawers-and-sheets) state for your own markup: `panelProps`, `backdropProps`, `onKeydown`, `swipeHandlers`, logical insets (`start` sits at the right in RTL), modal focus trap, Escape handling, and scrollbar-gutter scroll lock; SSR-safe. |
 | `useMenu(options)` | `UseMenuReturn` | State for a nested [menu](#menus-and-submenus): the open path, direction-aware arrow keys, focus that follows the open levels, ARIA props, and submenu placement for your own markup; SSR-safe. |
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
@@ -475,6 +479,7 @@ excluded from `ModuleOptions`.
 | `<BreadcrumbNav>` | `items` (required), `dir`, `maxVisible` (`4`), `separator` (`'chevron'`), `maxChars` (`32`), `toggleLabel`, `baseUrl`, `jsonLd` (`false`) | [Breadcrumbs](#breadcrumbs) as an ordered list with a reveal button for the collapsed middle, separators that point toward the inline end, isolated labels, slots for item and separator content, and optional JSON-LD. Import locally. |
 | `<MenuList>` | `items` (required), `dir`, `label` | [Nested menu](#menus-and-submenus) behind a trigger button: submenus open on the inline-end side (left in RTL), flip at the viewport edge, and the arrow keys follow `dir`. Emits `select`. Import locally. |
 | `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
+| `<DrawerPanel>` | `modelValue`, `side` (`'start'`), `modal` (`true`), `dir`, `closeOnEscape`, `closeOnBackdrop`, `label` | [RTL drawers and sheets](#rtl-drawers-and-sheets) positioned with logical CSS properties (`start` sits at the right in RTL and left in LTR), with modal focus trap, swipe-to-close, and `#default` slot (`{ close, side, physical, dir }`). Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
 ### Directives
@@ -733,6 +738,31 @@ const region = ref<InstanceType<typeof ToastRegion> | null>(null)
 ```
 
 Toasts slide in from the edge the region sits on and leave with a swipe toward it, which is the other side in RTL. The time on screen follows the length of the message. A toast pauses on hover, on focus and while the tab is hidden, and Escape dismisses the focused one. A repeated message raises a count instead of stacking, and past the limit of three the oldest toast that is not sticky is removed. Errors and warnings are announced as alerts, the rest as statuses. The region moves when the direction changes at runtime, and nothing slides under `prefers-reduced-motion: reduce`. The component ships no styles beyond its position: set your own colors, spacing and `z-index`. Use `useToasts` for your own markup, or the Vue-free `toastPlacement`, `toastDuration`, `createToastQueue`, `swipeDismiss` and `toastAria` for the rules alone. See the [toast guide](./site/guide/toast.md) ([العربية](./site/ar/guide/toast.md)).
+
+### RTL drawers and sheets
+
+Import `DrawerPanel` locally and bind its open state with `v-model`. `side` is logical (`'start' | 'end' | 'top' | 'bottom'`), so `'start'` sits at the right edge in RTL and the left edge in LTR using logical CSS insets only:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { DrawerPanel } from 'vue-rtl-kit'
+
+const open = ref(false)
+</script>
+
+<template>
+  <button type="button" @click="open = true">القائمة</button>
+
+  <DrawerPanel v-model="open" side="start" label="القائمة" class="drawer">
+    <template #default="{ close }">
+      <button type="button" @click="close">إغلاق</button>
+    </template>
+  </DrawerPanel>
+</template>
+```
+
+Drawers slide in from their edge (skipped under `prefers-reduced-motion: reduce`), dismiss with a swipe toward that edge, and in modal mode trap `Tab`/`Shift+Tab` focus, restore focus on close, close on `Escape` or backdrop click, and lock body scroll while padding the scrollbar side (left in RTL, right in LTR). Use `useDrawer` for your own markup, or the Vue-free `drawerPlacement`, `drawerGesture`, `drawerEdgeZone`, `focusTrapStep`, and `scrollLockInfo` helpers outside Vue. See the [drawer guide](./site/guide/drawer.md) ([العربية](./site/ar/guide/drawer.md)).
 
 ### Menus and submenus
 
