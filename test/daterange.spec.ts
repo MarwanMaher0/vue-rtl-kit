@@ -289,9 +289,28 @@ describe('rangePresets and rangePresetLabel', () => {
     expect(rangePresetLabel('today', 'ar-SA')).toBe('اليوم')
     expect(rangePresetLabel('last7', 'ar-EG-u-nu-latn')).toBe('آخر 7 أيام')
   })
+
+  it('returns an empty label for an unknown id and falls back to English for a malformed locale', () => {
+    expect(rangePresetLabel('nope' as RangePresetId, 'en')).toBe('')
+    expect(rangePresetLabel('toString' as RangePresetId, 'ar')).toBe('')
+    expect(rangePresetLabel('' as RangePresetId)).toBe('')
+    expect(() => rangePresetLabel('today', 'not a locale!')).not.toThrow()
+    expect(rangePresetLabel('today', 'not a locale!')).toBe('Today')
+    expect(rangePresetLabel('last7', 'en_US')).toBe('Last 7 days')
+  })
 })
 
 describe('rangeAnnouncement', () => {
+  it('falls back to English instead of throwing for a malformed locale', () => {
+    for (const locale of ['not a locale!', 'en-', '123', 'a'.repeat(40)]) {
+      expect(() => rangeAnnouncement({ start: '2025-03-10', end: '2025-03-12' }, { locale })).not.toThrow()
+    }
+    expect(rangeAnnouncement(null, { locale: 'not a locale!' })).toBe('No date range selected')
+    expect(rangeAnnouncement({ start: '2025-03-10', end: '2025-03-12' }, { locale: '@@' })).toBe(
+      rangeAnnouncement({ start: '2025-03-10', end: '2025-03-12' }, { locale: 'en' }),
+    )
+  })
+
   it('handles null, picking, equal, reversed, and Arabic plural forms', () => {
     expect(rangeAnnouncement(null, { locale: 'en' })).toBe('No date range selected')
     expect(rangeAnnouncement(null, { locale: 'ar' })).toBe('لم يتم تحديد نطاق تاريخ')

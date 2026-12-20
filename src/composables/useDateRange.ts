@@ -23,6 +23,7 @@ import {
   _dateOf,
   _dayOf,
   _isDis,
+  normalizeRangeLocale,
   rangeAnnouncement,
   rangeCellState,
   rangeEdges,
@@ -123,7 +124,7 @@ const ymOf = (d: Date, cal: CalendarGridCalendar, hcal: HijriCalendar): { y: num
 export function useDateRange(options: UseDateRangeOptions): UseDateRangeReturn {
   const inj = hasInjectionContext()
   const scope = (inj && inject(directionScopeKey, null)) || (inj ? inject(rtlInstanceKey, null) : null)
-  const locale = computed(() => (toValue(options.locale) || scope?.locale.value || 'en').trim().replace(/_/g, '-') || 'en')
+  const locale = computed(() => normalizeRangeLocale(toValue(options.locale) || scope?.locale.value))
   const dir = computed<Direction>(() => toValue(options.dir) || scope?.dir.value || (/^(ar|ckb|dv|fa|he|iw|ps|sd|ug|ur|yi)(?:$|-)/i.test(locale.value) ? 'rtl' : 'ltr'))
   const calendar = computed<CalendarGridCalendar>(() => toValue(options.calendar) ?? 'gregory')
   const hcal = computed<HijriCalendar>(() => toValue(options.hijriCalendar) ?? 'islamic-umalqura')

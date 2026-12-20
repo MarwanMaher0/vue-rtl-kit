@@ -5,6 +5,12 @@ import type { DateRange } from '../src'
 import { RangeCalendar } from '../src'
 
 describe('RangeCalendar', () => {
+  it('renders with a malformed locale instead of throwing', () => {
+    const wrapper = mount(RangeCalendar, { props: { locale: 'not a locale!', month: '2025-03-01', today: '2025-03-10' } })
+    expect(wrapper.attributes('lang')).toBe('en')
+    expect(wrapper.find('table[role="grid"]').exists()).toBe(true)
+  })
+
   it('renders a logical-property grid without v-html and emits range updates', async () => {
     const wrapper = mount(RangeCalendar, {
       props: {

@@ -101,6 +101,17 @@ const ok = (n: number): boolean => n === n
 const order = (a: number, b: number): [number, number] => (a <= b ? [a, b] : [b, a])
 const isAr = (locale: string): boolean => /^ar(?:$|[-_])/i.test(locale.trim())
 
+/** A locale tag `Intl` accepts (underscores allowed); a missing or malformed one falls back to `en`. */
+export function normalizeRangeLocale(locale?: string | null): string {
+  const tag = (locale || '').trim().replace(/_/g, '-')
+  try {
+    return tag ? Intl.getCanonicalLocales(tag)[0]! : 'en'
+  }
+  catch {
+    return 'en'
+  }
+}
+
 /** @internal */
 export function _dayOf(v: unknown): number {
   const m = typeof v === 'string' && /^\s*(\d{4})-(\d\d)-(\d\d)\s*$/.exec(v)
@@ -271,9 +282,11 @@ const LABELS: Record<RangePresetId, readonly [en: string, ar: string]> = {
 
 /** Arabic or English label for a preset id. */
 export function rangePresetLabel(id: RangePresetId, locale = 'en'): string {
-  const tag = locale.trim().replace(/_/g, '-') || 'en'
-  if (isAr(tag)) return id === 'last7' ? `آخر ${new Intl.NumberFormat(tag).format(7)} أيام` : LABELS[id][1]
-  return LABELS[id][0]
+  const label = Object.hasOwn(LABELS, id) ? LABELS[id] : undefined
+  if (!label) return ''
+  const tag = normalizeRangeLocale(locale)
+  if (isAr(tag)) return id === 'last7' ? `آخر ${new Intl.NumberFormat(tag).format(7)} أيام` : label[1]
+  return label[0]
 }
 
 const AR_DAYS: Partial<Record<Intl.LDMLPluralRule, string>> = {
@@ -284,7 +297,7 @@ const AR_DAYS: Partial<Record<Intl.LDMLPluralRule, string>> = {
 
 /** Screen-reader phrase with inclusive day count via `Intl` and Arabic plural forms. */
 export function rangeAnnouncement(range: DateRangeInput | null | undefined, opts: RangeAnnouncementOptions = {}): string {
-  const tag = (opts.locale || 'en').trim().replace(/_/g, '-') || 'en'
+  const tag = normalizeRangeLocale(opts.locale)
   const ar = isAr(tag)
   const rs = range ? _dayOf(range.start) : Number.NaN
   if (!ok(rs)) return ar ? 'لم يتم تحديد نطاق تاريخ' : 'No date range selected'
