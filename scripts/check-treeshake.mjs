@@ -25,6 +25,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"StepperNav"',
   '"RatingStars"',
   '"MarqueeTrack"',
+  '"ColumnResizer"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -184,6 +185,9 @@ const CASES = [
   { spec: 'MenuList', maxGzip: 4 * 1024 - 1, forbidCollation: true },
   { spec: 'splitSize', maxGzip: MAX_GZIP, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'SplitPane', maxGzip: 3 * 1024 - 1, forbidCollation: true },
+  { spec: 'pinOffsets, resizeColumn, resizeKeyboard, fitColumns', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useTableColumns', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'ColumnResizer', maxGzip: 4 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

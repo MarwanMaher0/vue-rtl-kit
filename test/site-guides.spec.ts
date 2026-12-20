@@ -29,6 +29,7 @@ import { formatOrdinal } from '../src/ordinal'
 import { findPunctuationIssues, localizePunctuation } from '../src/punctuation'
 import { slugify } from '../src/slug'
 import { separatorAria, snapSize, splitKeyboard, splitSize } from '../src/splitter'
+import { fitColumns, pinOffsets, resizeColumn, resizeKeyboard } from '../src/tablecolumns'
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
@@ -800,6 +801,40 @@ describe('site guide examples', () => {
     expect(results.filter(result => result.expression.startsWith('splitKeyboard('))).toHaveLength(8)
     for (const { expression, actual, expected } of results) {
       expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+  })
+
+  it('matches every documented table column result and keeps the column guides aligned', async () => {
+    const [english, arabic] = await Promise.all([readSite('guide/table-columns.md'), readSite('ar/guide/table-columns.md')])
+    expect(headingLevels(arabic)).toEqual(headingLevels(english))
+    expect(fencedBlocks(arabic)).toEqual(fencedBlocks(english))
+
+    const blocks = fencedBlocks(english, 'ts').filter(block => block.includes('// →'))
+    const results: BlockResult[] = []
+    for (const block of blocks) {
+      results.push(...await runDocumentedBlock(
+        block,
+        ['pinOffsets', 'resizeColumn', 'resizeKeyboard', 'fitColumns'],
+        [pinOffsets, resizeColumn, resizeKeyboard, fitColumns],
+      ))
+    }
+    expect(blocks).toHaveLength(2)
+    expect(results).toHaveLength(16)
+    for (const name of ['pinOffsets(', 'resizeColumn(', 'resizeKeyboard(', 'fitColumns(']) {
+      expect(results.filter(result => result.expression.startsWith(name)).length, name).toBeGreaterThanOrEqual(2)
+    }
+    for (const { expression, actual, expected } of results) {
+      expect({ expression, value: actual }).toEqual({ expression, value: expected })
+    }
+
+    // Both component examples render against the real exports on the server.
+    const composables = fencedBlocks(english, 'vue')
+    expect(composables).toHaveLength(2)
+    expect(composables[0]).toContain('useTableColumns({')
+    expect(composables[0]).toContain('v-bind="handleProps(i)"')
+    expect(composables[1]).toContain('<ColumnResizer v-model="widths[i]"')
+    for (const path of ['guide/table-columns.md', 'ar/guide/table-columns.md']) {
+      expect(fencedBlocks(await readSite(path), 'vue')).toEqual(composables)
     }
   })
 

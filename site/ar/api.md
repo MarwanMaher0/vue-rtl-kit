@@ -857,6 +857,54 @@ export interface UseTabsOptions {
 | --- | --- | --- |
 | `#default` | `MarqueeSlotProps`: `{ dir: Direction, paused: boolean, copy: number }` | نسخة واحدة من محتوى الشريط، تُكرَّر تلقائيًا لملء الحاوية. |
 
+## أعمدة الجداول {#table-columns}
+
+استورد `pinOffsets` و`resizeColumn` و`resizeKeyboard` و`fitColumns` و`useTableColumns` و`ColumnResizer` من `vue-rtl-kit`. الدوال الأربع الأولى في `src/tablecolumns.ts`، تستورد الأنواع المشتركة فقط ولا تلمس DOM؛ والدالة التركيبية والمكوّن آمنان مع SSR. راجع [دليل أعمدة الجداول](/ar/guide/table-columns) لأمثلة على المكوّن والوسوم المخصّصة.
+
+### دوال التثبيت وتغيير الحجم والملاءمة
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `pinOffsets` | `(widths: readonly number[], pinned?: PinnedColumns, dir?: Direction) => ColumnPinStyle[]` | جزء نمط لكل عمود: إزاحة `sticky` المتراكمة لعمود مثبّت، أو `static`. |
+| `resizeColumn` | `(width: number, options: ResizeColumnOptions) => number` | تطبّق حركة مؤشر أفقية على عرض وتحصره بين `min` و`max`. |
+| `resizeKeyboard` | `(key: string, options: ResizeKeyboardOptions) => number \| null` | تحلّل ضغطة مفتاح على المقبض إلى العرض الجديد، أو `null` عندما لا يُعالَج المفتاح. |
+| `fitColumns` | `(widths: readonly number[], container: number, options?: FitColumnsOptions) => number[]` | تصغّر الأعمدة الأعرض أولًا حتى تتسع العروض في `container`، دون النزول تحت `min`. |
+
+يتضمن `PinnedColumns` الحقلين `start?: readonly number[]` و`end?: readonly number[]`، وهما مؤشرات الأعمدة المثبّتة عند حافة بداية السطر وحافة نهايته. و`ColumnPinStyle` هو `{ position: 'static' | 'sticky', insetInlineStart?: string, insetInlineEnd?: string }`: يحصل العمود المثبّت عند البداية على `insetInlineStart`، مجموع عروض الأعمدة المثبّتة عند البداية قبله، ويحصل المثبّت عند النهاية على `insetInlineEnd`، مجموع عروض الأعمدة المثبّتة عند النهاية بعده، وكلاهما سلسلة بكسل. الإزاحات منطقية، فتثبّت القيم نفسها على اليسار في LTR وعلى اليمين في RTL؛ و`dir` (افتراضيًا `'ltr'`) يسمّي تلك الجهة للمستدعي ولا يغيّر القيم. تُتجاهل المؤشرات خارج `widths` والمكرّرة وغير الصحيحة، والعمود المذكور في المجموعتين يُثبّت عند البداية، والعرض غير الصالح يُحسب `0`.
+
+يتضمن `ResizeColumnOptions` الحقلين `startX: number` و`currentX: number` (قيمتا `clientX`)، و`dir?: Direction` (افتراضيًا `'ltr'`)، و`min?: number` (افتراضيًا `48`)، و`max?: number` (افتراضيًا `600`). السحب نحو نهاية السطر يكبّر العمود: الحركة نحو اليمين تكبّر في LTR والحركة نحو اليسار تكبّر في RTL. و`min` الأعلى من `max` يبدّل الاثنين، والحدود `NaN` تعود إلى الافتراضيات، والعرض أو موضع المؤشر `NaN` يبقيان العرض.
+
+يتضمن `ResizeKeyboardOptions` الحقل `width: number` مع الحقول الاختيارية `dir` و`step` (افتراضيًا `8`) و`bigStep` (افتراضيًا `32`) و`min` و`max`. يحرّك `ArrowLeft`/`ArrowRight` خطوة `step` على اتجاه السطر (اليمين يكبّر العمود في LTR ويصغّره في RTL)، ويحرّك `PageUp`/`PageDown` خطوة `bigStep` نحو `min`/`max` دون انعكاس، ويقفز `Home`/`End` إلى `min`/`max`؛ ويعيد `End` القيمة `null` عندما لا يكون `max` منتهيًا، كما تفعل بقية المفاتيح. تُحصر الحركات بين الحدود ويبقى العرض `NaN` كما هو.
+
+يتضمن `FitColumnsOptions` الحقل `min?: number` (افتراضيًا `48`). تعيد `fitColumns` مصفوفة جديدة: يتنازل العمود الأعرض عن عرضه أولًا، وتتقلص الأعمدة المتساوية معًا، والعمود الأضيق أصلًا من `min` يُترك كما هو، والحاوي الذي لا يتّسع لكل الأعمدة عند `min` يحصل عليها كلها عند `min`. تعود العروض المتسعة أصلًا كنسخة؛ وتُحفظ العروض غير المنتهية وتُحسب `0`، والحاوي غير المنتهي يتّسع لأي شيء.
+
+### `useTableColumns`
+
+يتلقى `UseTableColumnsOptions` مرجعًا قابلًا للكتابة `widths: Ref<number[]>` بترتيب DOM، مع `pinned` (قيمة `PinnedColumns` أو مرجعًا أو دالة؛ بلا تثبيت افتراضيًا) و`dir` و`min` (افتراضيًا `48`) و`max` (افتراضيًا `600`) و`step` (افتراضيًا `8`) و`bigStep` (افتراضيًا `32`) و`label` (`(index: number) => string`، افتراضيًا `Column ${index + 1}`)، و`onCommit?: (width: number, index: number) => void`. يُختار الاتجاه من `dir` الصريح، ثم من أقرب `<RtlProvider>` أو نطاق `createRtl()`، ثم `'ltr'`.
+
+| العضو في `UseTableColumnsReturn` | النوع | الوصف |
+| --- | --- | --- |
+| `styles` | `(index: number) => ColumnStyle` | قيمة `inline-size` للعمود، ولكل عمود مثبّت `position: sticky` مع إزاحته المنطقية. انسخها على كل خلية في العمود. |
+| `handleProps` | `(index: number) => ColumnHandleProps` | الدور `role="separator"` و`tabindex: 0` و`aria-orientation="vertical"` وسمات قيم ARIA و`aria-label` و`data-column` ونمط `touch-action: none` مع مؤشر تغيير الحجم، وكل مستمعات المؤشر ولوحة المفاتيح والنقر المزدوج. اربطها بـ`v-bind="handleProps(i)"`. |
+| `reset` | `(index?: number) => void` | يعيد العروض التي أُنشئت بها الدالة التركيبية، محصورة في الحدود: عمودًا واحدًا، أو كل الأعمدة عند حذف `index`. |
+| `fit` | `(container: number, options?: FitColumnsOptions) => number[]` | يشغّل `fitColumns` على العروض، ويكتب الناتج، ويعيده. |
+| `dragging` | `Readonly<Ref<number \| null>>` | مؤشر العمود الذي يُسحب، أو `null`. |
+| `dir` | `ComputedRef<Direction>` | الاتجاه المحلول. |
+
+تستخدم عمليات السحب بالمؤشر (الفأرة واللمس والقلم) الدالة `setPointerCapture`، وتطبّق الحركة من نقطة تثبيت السحب عبر `resizeColumn`. وتغيير الاتجاه أثناء السحب يعيد التثبيت عند العرض الحالي بدل إعادة تفسير الحركة المتراكمة. يعتمد `pointerup` وفقدان الالتقاط عبر `onCommit`؛ وينهي `pointercancel` السحب دون اعتماد. تمر حركات لوحة المفاتيح عبر `resizeKeyboard`، وتتجاهل `Ctrl`/`Alt`/`Meta` وتركيب IME، وتستدعي `preventDefault()` للمفاتيح المعالجة فقط. يعيد النقر المزدوج عرض ذلك العمود. تستبدل كل حركة `widths.value` بمصفوفة جديدة؛ والنموذج الخارج عن `min..max` يُعرض محصورًا دون كتابته. لا يلمس الإعداد أي DOM؛ وتُربط كل المستمعات عبر Vue فيزيلها فك التركيب كلها، وينتهي السحب النشط عند التخلص من نطاق التأثير المحيط.
+
+### `ColumnResizer`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `number` | حالة داخلية من `120` عند حذفها |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `min` و`max` | `number` | `48` و`600` |
+| `step` و`bigStep` | `number` | `8` و`32` |
+| `label` | `string` | `'Resize column'` |
+
+يطلق المكوّن الحدث `update:modelValue` (`v-model`) مع كل عرض جديد، ويعرض مقبض عمود واحد: `span.rtl-col-resizer` بـ`role="separator"` و`tabindex="0"` و`aria-orientation="vertical"`، والعرض المحصور في `aria-valuenow`، والحدود في `aria-valuemin`/`aria-valuemax`، و`label` في `aria-label`. يُوضع بموضع مطلق عند حافة نهاية السطر في خلية العنوان، فضعه داخل خلية عنوان بـ`position: relative` (أو `sticky` لعمود مثبّت). يحمل المقبض `data-dragging` أثناء السحب؛ وتصل السمات الممرّرة إليه. استورده محليًا — لا تسجّله `createRtl()` عمومًا.
+
 ## أداة الخطوات {#stepper}
 
 استورد `progressInline` و`stepStates` و`stepKeyboard` و`stepperAria` و`stepProgressLabel` و`useStepper` و`StepperNav` من `vue-rtl-kit`. الدوال الخمس موجودة في `src/stepper.ts`، ولا تستورد من بقية الحزمة إلا الأنواع، ولا تلمس DOM؛ وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل أداة الخطوات](/ar/guide/stepper) للاطلاع على الأمثلة.

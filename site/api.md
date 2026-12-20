@@ -857,6 +857,54 @@ The component repeats its default slot `copies` times, marks copies `1+` with `a
 | --- | --- | --- |
 | `#default` | `MarqueeSlotProps`: `{ dir: Direction, paused: boolean, copy: number }` | One copy of the marquee content, repeated automatically to fill the container. |
 
+## Table columns {#table-columns}
+
+Import `pinOffsets`, `resizeColumn`, `resizeKeyboard`, `fitColumns`, `useTableColumns`, and `ColumnResizer` from `vue-rtl-kit`. The four helpers live in `src/tablecolumns.ts`, import shared types only, and touch no DOM; the composable and the component work during SSR. See the [table columns guide](/guide/table-columns) for component and custom-markup examples.
+
+### Pin, resize, and fit helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `pinOffsets` | `(widths: readonly number[], pinned?: PinnedColumns, dir?: Direction) => ColumnPinStyle[]` | One style fragment per column: the stacked `sticky` offset of a pinned column, or `static`. |
+| `resizeColumn` | `(width: number, options: ResizeColumnOptions) => number` | Apply a horizontal pointer movement to a width and clamp it to `min..max`. |
+| `resizeKeyboard` | `(key: string, options: ResizeKeyboardOptions) => number \| null` | Resolve a handle key press to the new width, or `null` when the key is not handled. |
+| `fitColumns` | `(widths: readonly number[], container: number, options?: FitColumnsOptions) => number[]` | Shrink the widest columns first until the widths fit `container`, never below `min`. |
+
+`PinnedColumns` has `start?: readonly number[]` and `end?: readonly number[]`, the indices of the columns pinned at the inline start and inline end edges. `ColumnPinStyle` is `{ position: 'static' | 'sticky', insetInlineStart?: string, insetInlineEnd?: string }`: a start pin gets `insetInlineStart`, the sum of the widths of the start-pinned columns before it, and an end pin gets `insetInlineEnd`, the sum for the end-pinned columns after it, both as pixel strings. The insets are logical, so the same offsets pin to the left in LTR and to the right in RTL; `dir` (default `'ltr'`) names that side for the caller and does not change the values. Indices outside `widths`, duplicates, and non-integers are ignored, a column listed in both groups is a start pin, and an invalid width counts as `0`.
+
+`ResizeColumnOptions` has `startX: number`, `currentX: number` (`clientX` values), `dir?: Direction` (default `'ltr'`), `min?: number` (default `48`), and `max?: number` (default `600`). Dragging toward the inline end grows the column: a rightward movement grows in LTR and a leftward one grows in RTL. A `min` above `max` swaps the two, `NaN` bounds fall back to the defaults, and a `NaN` width or pointer position keeps the width.
+
+`ResizeKeyboardOptions` has `width: number` plus optional `dir`, `step` (default `8`), `bigStep` (default `32`), `min`, and `max`. `ArrowLeft`/`ArrowRight` move one `step` along the inline direction (Right grows the column in LTR and shrinks it in RTL), `PageUp`/`PageDown` move one `bigStep` toward `min`/`max` unmirrored, and `Home`/`End` jump to `min`/`max`; `End` returns `null` when `max` is not finite, as does every other key. Moves clamp to the bounds and a `NaN` width stays `NaN`.
+
+`FitColumnsOptions` has `min?: number` (default `48`). `fitColumns` returns a new array: the widest column gives up width first, tied columns shrink together, a column already below `min` is left alone, and a container that cannot hold every column at `min` gets them all at `min`. Widths that already fit come back as a copy; non-finite widths are kept and count as `0`, and a non-finite container fits anything.
+
+### `useTableColumns`
+
+`UseTableColumnsOptions` takes a writable `widths: Ref<number[]>` in DOM order, plus `pinned` (a `PinnedColumns` value, ref, or getter; no pins by default), `dir`, `min` (default `48`), `max` (default `600`), `step` (default `8`), `bigStep` (default `32`), and `label` (`(index: number) => string`, default `Column ${index + 1}`), and `onCommit?: (width: number, index: number) => void`. Direction resolves from explicit `dir`, then the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'`.
+
+| `UseTableColumnsReturn` member | Type | Description |
+| --- | --- | --- |
+| `styles` | `(index: number) => ColumnStyle` | The column's `inline-size` and, for a pinned column, `position: sticky` with its logical inset. Spread onto every cell of the column. |
+| `handleProps` | `(index: number) => ColumnHandleProps` | `role="separator"`, `tabindex: 0`, `aria-orientation="vertical"`, the ARIA value attributes, `aria-label`, `data-column`, a `touch-action: none` style with the resize cursor, and every pointer, keyboard, and double-click listener. Bind with `v-bind="handleProps(i)"`. |
+| `reset` | `(index?: number) => void` | Restore the widths the composable was created with, clamped to the bounds: one column, or every column when `index` is omitted. |
+| `fit` | `(container: number, options?: FitColumnsOptions) => number[]` | Run `fitColumns` on the widths, write the result, and return it. |
+| `dragging` | `Readonly<Ref<number \| null>>` | Index of the column being dragged, or `null`. |
+| `dir` | `ComputedRef<Direction>` | Resolved direction. |
+
+Pointer drags (mouse, touch, and pen) use `setPointerCapture` and apply the movement from the drag anchor through `resizeColumn`. A direction change mid-drag re-anchors at the current width instead of reinterpreting the accumulated movement. `pointerup` and lost capture commit through `onCommit`; `pointercancel` ends the drag without committing. Keyboard moves go through `resizeKeyboard`, ignore `Ctrl`/`Alt`/`Meta` and IME composition, and `preventDefault()` only handled keys. Double-click resets that column. Every move replaces `widths.value` with a new array; a model outside `min..max` renders clamped without being written back. Setup touches no DOM; every listener is bound through Vue, so unmount removes all of them, and an active drag ends when the enclosing effect scope is disposed.
+
+### `ColumnResizer`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `number` | Internal state from `120` when omitted |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `min`, `max` | `number` | `48`, `600` |
+| `step`, `bigStep` | `number` | `8`, `32` |
+| `label` | `string` | `'Resize column'` |
+
+The component emits `update:modelValue` (`v-model`) with each new width and renders the handle of one column: a `span.rtl-col-resizer` with `role="separator"`, `tabindex="0"`, `aria-orientation="vertical"`, the clamped width as `aria-valuenow`, the bounds as `aria-valuemin`/`aria-valuemax`, and `label` as `aria-label`. It is absolutely positioned on the inline-end edge of its header cell, so place it inside a header cell that is `position: relative` (or `sticky` for a pinned column). The handle carries `data-dragging` while a drag is in progress; fallthrough attrs land on it. Import locally — `createRtl()` does not register it globally.
+
 ## Stepper {#stepper}
 
 Import `progressInline`, `stepStates`, `stepKeyboard`, `stepperAria`, `stepProgressLabel`, `useStepper`, and `StepperNav` from `vue-rtl-kit`. The five helpers live in `src/stepper.ts`, import nothing but types from the rest of the package, and touch no DOM; the composable and the component work during SSR. See the [stepper guide](/guide/stepper) for examples.
