@@ -2271,6 +2271,19 @@ Sources:
 - [Islamic occasions API](https://marwanmaher0.github.io/vue-rtl-kit/api#occasions)
 - [واجهة المناسبات الإسلامية](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#occasions)
 
+## Date range selection: rangeSelect, rangeCellState, rangeEdges, rangePresets, rangePresetLabel, rangeAnnouncement, useDateRange, and RangeCalendar
+
+RTL-safe date range selection reusing `buildMonthGrid`, `moveFocus`, and `getFirstDayOfWeek`. Import from `vue-rtl-kit`.
+
+- `rangeSelect(state, clicked, { min?, max?, disabled?, maxDays? })` returns `{ start, end, phase: 'picking' | 'complete', rejected }`: first click sets `start`, second sets `end` (swapping when earlier), third starts over; rejects `invalid`, `before-min`, `after-max`, `disabled`, `crosses-disabled`, and `max-days`. Never returns `end` before `start`.
+- `rangeCellState(date, { start, end, hover })` returns `'start' | 'end' | 'single' | 'between' | 'preview' | 'none'`, normalizing reversed dates.
+- `rangeEdges(cellState, dir)` returns `{ roundInlineStart, roundInlineEnd, dir, style }` with logical border-radius properties (`borderStartStartRadius`, `borderEndStartRadius`, `borderStartEndRadius`, `borderEndEndRadius`).
+- `rangePresets({ today, country, calendar })` returns `today`, `yesterday`, `last7`, `thisWeek`, `lastWeek` (country week start), `thisMonth`, and `lastMonth` for `'gregory'` and `'hijri'` (including 29-day Hijri months). `rangePresetLabel(id, locale)` returns Arabic and English labels.
+- `rangeAnnouncement(range, { locale })` formats a screen-reader phrase with inclusive day count via `Intl` and Arabic plural categories.
+- `useDateRange({ value, month?, calendar?, country?, dir?, min?, max?, disabled?, maxDays? })` returns `weeks`, `cellProps(cell)`, `onKeydown` (`moveFocus` + Escape drops a half pick), `onHover`, `onPointerLeave`, `applyPreset`, `announcement`, `prevMonth`, `nextMonth`, `title`, `weekdayNames`, `gridAttrs`, `presets`, `focused`, `hovered`, and `lastRejected`.
+- `RangeCalendar` accepts `modelValue`, `calendar`, `country`, `dir`, `min`, `max`, provides a `cell` slot, uses logical CSS properties only, and never uses `v-html`.
+- Guides: [Date range selection](https://marwanmaher0.github.io/vue-rtl-kit/guide/date-range), [اختيار نطاق التاريخ](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/date-range), [API](https://marwanmaher0.github.io/vue-rtl-kit/api#date-range), [واجهة API](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#date-range).
+
 ## Calendar grid: buildMonthGrid, moveFocus, and useCalendarGrid
 
 A date picker month grid for Arabic products. Import `buildMonthGrid`, `moveFocus`, and `useCalendarGrid` from `vue-rtl-kit`. The module contains no calendar data: Hijri dates and month lengths come from `toHijri`, `fromHijri`, and `hijriMonthLength`, and the first day of the week and the weekend come from `getFirstDayOfWeek` and `getWeekend`. `buildMonthGrid` and `moveFocus` import nothing from Vue and touch no DOM.

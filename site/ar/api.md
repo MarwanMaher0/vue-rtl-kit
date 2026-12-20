@@ -3349,6 +3349,21 @@ ramadanInfo(new Date(2025, 2, 21))
 ramadanInfo(new Date(2025, 2, 30))?.isEidWindow // true
 ```
 
+## اختيار نطاق التاريخ {#date-range}
+
+دوال نقية في `src/daterange.ts` والدالة التركيبية الآمنة مع SSR `useDateRange` التي تعيد استخدام `buildMonthGrid` و`moveFocus` والمكوّن `RangeCalendar` مع المنفذ `cell` وخصائص CSS المنطقية ودون `v-html`. راجع [دليل اختيار نطاق التاريخ](/ar/guide/date-range).
+
+| العنصر المُصدَّر | التوقيع | الوصف |
+| --- | --- | --- |
+| `rangeSelect` | `(state: DateRangeInput \| null \| undefined, clicked: CalendarDateInput, opts?: RangeSelectOptions) => RangeSelectResult` | تقدّم الاختيار: النقرة الأولى تحدّد `start`، والثانية تحدّد `end` وتبدّل إذا سبقت، والثالثة تبدأ من جديد. ترفض `invalid` و`before-min` و`after-max` و`disabled` و`crosses-disabled` و`max-days` ولا تعيد `end` قبل `start`. |
+| `rangeCellState` | `(date: CalendarDateInput, range: RangeCellStateInput \| null \| undefined) => RangeCellState` | تعيد `'start' \| 'end' \| 'single' \| 'between' \| 'preview' \| 'none'` مع تطبيع التواريخ المعكوسة. |
+| `rangeEdges` | `(cellState: RangeCellState, dir?: Direction, radius?: string) => RangeEdges` | تعيد `{ roundInlineStart, roundInlineEnd, dir, style }` بخصائص `border-radius` منطقية. |
+| `rangePresets` | `(opts?: RangePresetsOptions) => RangePresetsMap` | تعيد `today` و`yesterday` و`last7` و`thisWeek` و`lastWeek` (وفق بداية الأسبوع للبلد) و`thisMonth` و`lastMonth` للتقويمين الميلادي والهجري (بما في ذلك أشهر 29 يومًا). |
+| `rangePresetLabel` | `(id: RangePresetId, locale?: string) => string` | تعيد تسميات الاختصارات بالعربية والإنجليزية. |
+| `rangeAnnouncement` | `(range: DateRangeInput \| null \| undefined, opts?: RangeAnnouncementOptions) => string` | عبارة لقارئ الشاشة تتضمن عدد الأيام عبر `Intl` وصيغ الجمع العربية. |
+| `useDateRange` | `(options: UseDateRangeOptions) => UseDateRangeReturn` | تعيد `weeks` و`cellProps(cell)` و`onKeydown` (`moveFocus` وإلغاء الاختيار النصفي بـ`Escape`) و`onHover` و`onPointerLeave` و`applyPreset` و`announcement` و`prevMonth` و`nextMonth`. |
+| `RangeCalendar` | مكوّن | الخصائص `modelValue` و`calendar` و`country` و`dir` و`min` و`max`؛ منفذ `cell`؛ خصائص منطقية فقط؛ دون `v-html`. |
+
 ## شبكة التقويم {#calendar-grid}
 
 ترتّب `buildMonthGrid` شهرًا ميلاديًا أو هجريًا واحدًا في أسابيع من سبع خلايا تحمل التاريخين معًا، وتعيد `moveFocus` اليوم الذي ينقل إليه المفتاح في شبكة LTR أو RTL، وتحفظ `useCalendarGrid` اليوم الذي عليه التركيز واليوم المحدّد وسمات ARIA لجدول `<table role="grid">`. لا تحتوي الوحدة على أي بيانات تقويم: تأتي التواريخ الهجرية وأطوال الأشهر من [`toHijri` و`fromHijri` و`hijriMonthLength`](#hijri)، ويأتي أول أيام الأسبوع والعطلة الأسبوعية من [`getFirstDayOfWeek` و`getWeekend`](#workweek). ولا تستورد `buildMonthGrid` و`moveFocus` شيئًا من Vue. راجع [دليل شبكة التقويم](/ar/guide/calendar-grid) للاطلاع على جدول منتقي تاريخ كامل.

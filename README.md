@@ -2742,6 +2742,16 @@ tree-shake under 3 kB gzip. Import them explicitly in Nuxt.
 وقد تختلف بيوم عن رؤية الهلال المحلية؛ استخدم `offsetDays` لمتابعة الإعلان الرسمي.
 راجع [الدليل بالعربية](./site/ar/guide/occasions.md) أو [the English guide](./site/guide/occasions.md).
 
+### Date range selection
+
+`rangeSelect`, `rangeCellState`, `rangeEdges`, `rangePresets`, `rangePresetLabel`, `rangeAnnouncement`,
+`useDateRange`, and `<RangeCalendar>` fix date range pickers in RTL: logical border-radius edges round
+the inline start (right in RTL) of the first day and inline end (left in RTL) of the last, `ArrowLeft`
+moves to the next day in RTL, `Escape` drops a half-picked range, week presets follow the country's
+week start, month presets handle 29-day Hijri months, and screen-reader announcements use `Intl` with
+Arabic plural forms. See the [date range guide](./site/guide/date-range.md)
+([العربية](./site/ar/guide/date-range.md)).
+
 ### Calendar grid
 
 A date picker for an Arabic product needs a month that may be Hijri, a week that starts on the right

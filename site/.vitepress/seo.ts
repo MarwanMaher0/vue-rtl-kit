@@ -224,6 +224,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Calendar grid: Hijri and Gregorian date picker months in RTL', 'Build a date picker month grid for Umm al-Qura or Gregorian months with buildMonthGrid, move focus with arrow keys that swap in RTL using moveFocus, and render an accessible grid table with a roving tabindex using the useCalendarGrid composable.'],
     ar: ['شبكة التقويم: أشهر منتقي التاريخ الهجري والميلادي في RTL', 'ابنِ شبكة شهر لمنتقي التاريخ بتقويم أم القرى أو الميلادي عبر buildMonthGrid، وحرّك التركيز بأسهم تتبادل في RTL عبر moveFocus، واعرض جدول شبكة ميسّرًا مع tabindex متنقل عبر الدالة التركيبية useCalendarGrid.'],
   },
+  'guide/date-range': {
+    en: ['Date range selection in RTL: RangeCalendar and useDateRange', 'Select Gregorian and Hijri date ranges with logical border-radius edges, country week-start presets, Arabic plural announcements via Intl, RTL arrow keys, and the RangeCalendar component.'],
+    ar: ['اختيار نطاق التاريخ في RTL: RangeCalendar وuseDateRange', 'اختر نطاقات التاريخ الميلادية والهجرية بحواف دائرية منطقية واختصارات بداية الأسبوع للبلد وإعلانات بصيغ الجمع العربية عبر Intl وأسهم تتبع RTL ومكوّن RangeCalendar.'],
+  },
   'guide/date-phrases': {
     en: ['Arabic date phrases: relative days, times, and Hijri months', 'Parse dates and colloquial times like الساعة ٩ ونص الصبح in Standard, Egyptian, and Gulf Arabic, and show a live Vue preview.'],
     ar: ['عبارات التاريخ بالعربية: الأيام النسبية والأوقات والأشهر الهجرية', 'استخرج التواريخ والأوقات مثل الساعة ٩ ونص الصبح بالفصحى واللهجتين المصرية والخليجية، واعرض معاينة تفاعلية في Vue.'],
