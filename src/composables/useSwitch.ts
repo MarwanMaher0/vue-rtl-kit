@@ -33,10 +33,15 @@ export interface UseSwitchOptions {
 /** Attributes and listeners to bind to the switch root element. */
 export interface SwitchRootProps extends SwitchAria {
   dir: Direction
+  /** `-1` only while disabled: a read-only switch stays in the tab order so it can be read. */
   tabindex: 0 | -1
   disabled?: boolean
+  /** `touch-action: pan-y`: a horizontal touch drag moves the thumb instead of panning the page. */
+  style: CSSProperties
   onKeydown: (event: KeyboardEvent) => void
   onPointerdown: (event: PointerEvent) => void
+  /** A click that no handled pointer press caused: a `<label for>` click or `element.click()`. */
+  onClick: (event: MouseEvent) => void
 }
 
 /** Return value of {@link useSwitch}. */
@@ -53,6 +58,11 @@ export interface UseSwitchReturn {
   onKeydown: (event: KeyboardEvent) => void
   /** Pointer drag and tap handler, also included in `rootProps`. */
   onPointerdown: (event: PointerEvent) => void
+  /**
+   * Click handler, also included in `rootProps`. It toggles for a click that is not the echo
+   * of a pointer press this switch already handled, so a `<label for>` click toggles once.
+   */
+  onClick: (event: MouseEvent) => void
 }
 
 interface Drag {
@@ -98,6 +108,9 @@ export function useSwitch(options: UseSwitchOptions): UseSwitchReturn {
   const dragOffset = ref<number | null>(null)
   let drag: Drag | null = null
   let disposed = false
+  // The click a browser sends after a handled pointer press must not toggle a second time.
+  let suppressClickUntil = 0
+  const clock = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
   function setChecked(next: boolean): boolean {
     if (inert.value) return checked.value
@@ -139,8 +152,18 @@ export function useSwitch(options: UseSwitchOptions): UseSwitchReturn {
     setChecked(next)
   }
 
+  function onClick(event: MouseEvent): void {
+    if (disposed || inert.value || event.defaultPrevented) return
+    if (clock() < suppressClickUntil) {
+      suppressClickUntil = 0
+      return
+    }
+    toggle()
+  }
+
   function onPointerdown(event: PointerEvent): void {
     if (disposed || inert.value || drag || event.defaultPrevented || event.button !== 0) return
+    suppressClickUntil = 0
     const target = event.currentTarget as EventTarget | null
     const node = target as Node | null
     const doc = node && typeof node.ownerDocument !== 'undefined' && node.ownerDocument
@@ -173,6 +196,9 @@ export function useSwitch(options: UseSwitchOptions): UseSwitchReturn {
         : switchDragEnd({ startX: active.startX, currentX: x, dir: dir.value, travel: travel.value, checked: active.startChecked })
       stopDrag()
       if (next !== checked.value) setChecked(next)
+      // A click normally follows within a few milliseconds; a drag that ends elsewhere sends none,
+      // so the window is short and the next press clears it.
+      suppressClickUntil = clock() + 500
     }
     const onCancel = (e: PointerEvent): void => {
       if (matches(e)) stopDrag()
@@ -234,11 +260,13 @@ export function useSwitch(options: UseSwitchOptions): UseSwitchReturn {
       readOnly: readOnly.value,
     }),
     dir: dir.value,
-    tabindex: inert.value ? -1 : 0,
+    tabindex: disabled.value ? -1 : 0,
     disabled: disabled.value || undefined,
+    style: { touchAction: 'pan-y' },
     onKeydown,
     onPointerdown,
+    onClick,
   }))
 
-  return { checked, toggle, thumbStyle, rootProps, onKeydown, onPointerdown }
+  return { checked, toggle, thumbStyle, rootProps, onKeydown, onPointerdown, onClick }
 }

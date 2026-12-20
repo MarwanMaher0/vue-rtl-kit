@@ -57,4 +57,38 @@ describe('ToggleSwitch in real Chromium', () => {
       wrapper.unmount()
     }
   })
+
+  it('toggles once when its <label for> is clicked, and keeps touch-action pan-y', async () => {
+    const checked = ref(false)
+    const wrapper = mount(defineComponent({
+      setup() {
+        return () => h('div', [
+          h('label', { for: 'switch-label', class: 'lbl' }, 'Dark mode'),
+          h(ToggleSwitch, {
+            'id': 'switch-label',
+            'modelValue': checked.value,
+            'dir': 'rtl',
+            'onUpdate:modelValue': (value: boolean) => { checked.value = value },
+          }),
+        ])
+      },
+    }), { attachTo: attachHost(document.createElement('div')) })
+    try {
+      await nextTick()
+      const root = wrapper.get<HTMLElement>('.rtl-switch').element
+      expect(getComputedStyle(root).touchAction).toBe('pan-y')
+
+      await userEvent.click(wrapper.get<HTMLElement>('.lbl').element, { timeout: 5_000 })
+      await nextTick()
+      expect(checked.value).toBe(true)
+      expect(root.getAttribute('aria-checked')).toBe('true')
+
+      await userEvent.click(wrapper.get<HTMLElement>('.lbl').element, { timeout: 5_000 })
+      await nextTick()
+      expect(checked.value).toBe(false)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
 })

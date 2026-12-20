@@ -29,7 +29,17 @@ The props are:
 | `label` | — | Accessible name, rendered as `aria-label`; omitted when absent. |
 | `travel` | `20` | Pixels the thumb moves between off and on. Negative or non-finite values fall back to `20`; zero keeps the thumb still. |
 
-The component ships no stylesheet. It renders a `<button type="button" role="switch" class="rtl-switch">` with inline base layout and colours, and one `<span class="rtl-switch-thumb" aria-hidden="true">` inside it. Restyle those classes freely; the thumb translation stays inline so it follows the direction.
+The component ships no stylesheet. It renders a `<button type="button" role="switch" class="rtl-switch">` with inline base layout and colours, and one `<span class="rtl-switch-thumb" aria-hidden="true">` inside it. Restyle those classes freely; the thumb translation stays inline so it follows the direction. The root and the thumb carry a 1px transparent border, so both keep a visible edge in forced-colors mode (Windows high contrast) without any CSS. The root also sets `touch-action: pan-y`, so a horizontal touch drag moves the thumb while a vertical swipe still scrolls the page. To style forced-colors mode yourself, override the inline colours with `!important`:
+
+```css
+@media (forced-colors: active) {
+  .rtl-switch { border-color: ButtonText !important; background: ButtonFace !important; }
+  .rtl-switch-thumb { border-color: ButtonText !important; background: ButtonText !important; }
+  .rtl-switch[aria-checked='true'] { border-color: Highlight !important; }
+  .rtl-switch[aria-checked='true'] .rtl-switch-thumb { border-color: Highlight !important; background: Highlight !important; }
+}
+```
+
 
 ## Direction and thumb travel
 
@@ -65,7 +75,7 @@ const { rootProps, thumbStyle } = useSwitch({
 
 <template>
   <button v-bind="rootProps" type="button" class="switch">
-    <span v-bind="thumbStyle" class="thumb" />
+    <span :style="thumbStyle" class="thumb" />
   </button>
 </template>
 ```
@@ -77,8 +87,8 @@ const { rootProps, thumbStyle } = useSwitch({
 | `checked` | `ComputedRef<boolean>` | The current state, following the model. |
 | `toggle()` | `() => boolean` | Flip the switch unless it is disabled or read-only, and return the resulting state. |
 | `thumbStyle` | `ComputedRef<CSSProperties>` | `{ transform: 'translateX(offsetpx)' }` in signed physical pixels, including the preview while dragging. |
-| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"`, `aria-checked`, optional `aria-label`/`aria-disabled`/`aria-readonly`, `dir`, `tabindex`, `disabled` and the keyboard and pointer listeners. |
-| `onKeydown`, `onPointerdown` | Event handlers | The same listeners also included in `rootProps`, for manual binding. |
+| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"`, `aria-checked`, optional `aria-label`/`aria-disabled`/`aria-readonly`, `dir`, `tabindex` (`-1` only while disabled; a read-only switch stays focusable), `disabled`, a `touch-action: pan-y` style and the keyboard, pointer and click listeners. The click listener makes a `<label for>` click toggle once and skips only the click that follows a pointer press the switch already handled. |
+| `onKeydown`, `onPointerdown`, `onClick` | Event handlers | The same listeners also included in `rootProps`, for manual binding. |
 
 The composable works in a component, in an effect scope, or detached. Listeners are bound through the returned props, so unmount removes them; an active drag is cancelled on scope disposal. It reads no DOM until a pointer event arrives and is SSR-safe.
 

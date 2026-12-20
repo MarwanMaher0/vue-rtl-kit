@@ -51,7 +51,7 @@ export const ToggleSwitch = /*#__PURE__*/ defineComponent({
         emit('update:modelValue', next)
       },
     })
-    const { checked, toggle, thumbStyle, rootProps } = useSwitch({
+    const { checked, thumbStyle, rootProps } = useSwitch({
       modelValue: model,
       dir: () => props.dir,
       disabled: () => props.disabled,
@@ -61,20 +61,13 @@ export const ToggleSwitch = /*#__PURE__*/ defineComponent({
 
     const distance = Math.abs(switchThumbOffset(true, 'ltr', { travel: props.travel }))
 
-    function onClick(event: MouseEvent): void {
-      if (props.disabled || event.defaultPrevented) return
-      // Pointer presses are handled on pointerdown/up; ignore the click the
-      // browser synthesizes after them, but keep keyboard and test clicks.
-      if (event.detail > 0) return
-      toggle()
-    }
-
     return () => h('button', {
       ...rootProps.value,
       type: 'button',
       class: 'rtl-switch',
-      onClick,
       style: {
+        // Let a horizontal touch drag move the thumb; vertical swipes still scroll the page.
+        touchAction: 'pan-y',
         position: 'relative',
         display: 'inline-flex',
         alignItems: 'center',
@@ -84,7 +77,8 @@ export const ToggleSwitch = /*#__PURE__*/ defineComponent({
         blockSize: `${THUMB}px`,
         padding: 0,
         margin: 0,
-        border: 'none',
+        // Transparent, so it costs nothing normally and shows as a visible edge in forced-colors mode.
+        border: '1px solid transparent',
         borderRadius: '999px',
         background: checked.value ? '#2563eb' : '#9ca3af',
         cursor: props.disabled ? 'not-allowed' : 'pointer',
@@ -98,11 +92,14 @@ export const ToggleSwitch = /*#__PURE__*/ defineComponent({
         'data-checked': checked.value ? 'true' : 'false',
         style: {
           position: 'absolute',
-          insetBlockStart: 0,
-          insetInlineStart: 0,
+          // The root has a 1px border; start at its outer edge so the thumb spans the whole track.
+          insetBlockStart: '-1px',
+          insetInlineStart: '-1px',
           display: 'block',
+          boxSizing: 'border-box',
           inlineSize: `${THUMB}px`,
           blockSize: `${THUMB}px`,
+          border: '1px solid transparent',
           borderRadius: '50%',
           background: '#fff',
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',

@@ -50,6 +50,8 @@ describe('useSwitch', () => {
       })
       expect(api.rootProps.value.onKeydown).toBe(api.onKeydown)
       expect(api.rootProps.value.onPointerdown).toBe(api.onPointerdown)
+      expect(api.rootProps.value.onClick).toBe(api.onClick)
+      expect(api.rootProps.value.style).toEqual({ touchAction: 'pan-y' })
 
       expect(api.toggle()).toBe(true)
       expect(model.value).toBe(true)
@@ -205,13 +207,48 @@ describe('useSwitch', () => {
     const readonly = setup({ modelValue: ref(true), readOnly: true })
     try {
       expect(readonly.api.rootProps.value['aria-readonly']).toBe('true')
-      expect(readonly.api.rootProps.value.tabindex).toBe(-1)
+      // Read-only stays focusable so it can be read; only disabled leaves the tab order.
+      expect(readonly.api.rootProps.value.tabindex).toBe(0)
       expect(readonly.api.toggle()).toBe(true)
+      readonly.api.onClick(new MouseEvent('click', { detail: 1 }))
+      expect(readonly.api.checked.value).toBe(true)
       readonly.api.onKeydown(keyEvent(' '))
       expect(readonly.api.checked.value).toBe(true)
     }
     finally {
       readonly.stop()
+    }
+  })
+
+  it('toggles for a click that no handled press caused, and skips only the echo of a press', () => {
+    const model = ref(false)
+    const { api, stop } = setup({ modelValue: model })
+    try {
+      // A <label for> click reaches the root as a click with detail 1 and no press before it.
+      api.onClick(new MouseEvent('click', { detail: 1 }))
+      expect(model.value).toBe(true)
+
+      // A tap toggles on pointerup; the click right after it must not toggle back.
+      api.onPointerdown(pointerEvent('pointerdown', { clientX: 10 }))
+      window.dispatchEvent(pointerEvent('pointerup', { clientX: 10 }))
+      expect(model.value).toBe(false)
+      api.onClick(new MouseEvent('click', { detail: 1 }))
+      expect(model.value).toBe(false)
+
+      // The echo is skipped once: the next click is a real one again.
+      api.onClick(new MouseEvent('click', { detail: 1 }))
+      expect(model.value).toBe(true)
+
+      // A drag that sends no click (touch) does not leave the next press or click swallowed.
+      api.onPointerdown(pointerEvent('pointerdown', { clientX: 10 }))
+      window.dispatchEvent(pointerEvent('pointerup', { clientX: 40 }))
+      expect(model.value).toBe(true)
+      api.onPointerdown(pointerEvent('pointerdown', { clientX: 10 }))
+      window.dispatchEvent(pointerEvent('pointerup', { clientX: 10 }))
+      expect(model.value).toBe(false)
+    }
+    finally {
+      stop()
     }
   })
 

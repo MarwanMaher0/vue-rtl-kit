@@ -29,7 +29,17 @@ const darkMode = ref(false)
 | `label` | — | الاسم الميسّر، يُعرض في `aria-label`؛ يُحذف عند غيابه. |
 | `travel` | `20` | المسافة بالبكسل التي يقطعها المقبض بين الإيقاف والتفعيل. تعود القيم السالبة وغير المنتهية إلى `20`، وتبقي القيمة صفر المقبض في مكانه. |
 
-لا يأتي المكوّن بورقة أنماط. يعرض `<button type="button" role="switch" class="rtl-switch">` بتنسيق أساسي وألوان مضمّنة، وبداخله عنصر `<span class="rtl-switch-thumb" aria-hidden="true">`. أعد تنسيق هذين الصنفين كما تشاء؛ يبقى تحويل المقبض مضمّنًا ليتابع الاتجاه.
+لا يأتي المكوّن بورقة أنماط. يعرض `<button type="button" role="switch" class="rtl-switch">` بتنسيق أساسي وألوان مضمّنة، وبداخله عنصر `<span class="rtl-switch-thumb" aria-hidden="true">`. أعد تنسيق هذين الصنفين كما تشاء؛ يبقى تحويل المقبض مضمّنًا ليتابع الاتجاه. وللجذر والمقبض حدّ شفاف بعرض بكسل واحد، فيحتفظ كلاهما بحافة ظاهرة في وضع الألوان القسرية (التباين العالي في Windows) دون أي CSS. ويضبط الجذر أيضًا `touch-action: pan-y`، فيحرّك السحب الأفقي باللمس المقبض بينما يبقى التمرير الرأسي للصفحة. ولتنسيق وضع الألوان القسرية بنفسك، تجاوز الألوان المضمّنة بـ`!important`:
+
+```css
+@media (forced-colors: active) {
+  .rtl-switch { border-color: ButtonText !important; background: ButtonFace !important; }
+  .rtl-switch-thumb { border-color: ButtonText !important; background: ButtonText !important; }
+  .rtl-switch[aria-checked='true'] { border-color: Highlight !important; }
+  .rtl-switch[aria-checked='true'] .rtl-switch-thumb { border-color: Highlight !important; background: Highlight !important; }
+}
+```
+
 
 ## الاتجاه وحركة المقبض
 
@@ -65,7 +75,7 @@ const { rootProps, thumbStyle } = useSwitch({
 
 <template>
   <button v-bind="rootProps" type="button" class="switch">
-    <span v-bind="thumbStyle" class="thumb" />
+    <span :style="thumbStyle" class="thumb" />
   </button>
 </template>
 ```
@@ -77,8 +87,8 @@ const { rootProps, thumbStyle } = useSwitch({
 | `checked` | `ComputedRef<boolean>` | الحالة الحالية متتبّعةً للنموذج. |
 | `toggle()` | `() => boolean` | تقلب المفتاح ما لم يكن معطّلًا أو للقراءة فقط، وتعيد الحالة الناتجة. |
 | `thumbStyle` | `ComputedRef<CSSProperties>` | `{ transform: 'translateX(offsetpx)' }` بوحدات البكسل الفعلية الموقّعة، بما في ذلك المعاينة أثناء السحب. |
-| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"` و`aria-checked` و`aria-label`/`aria-disabled`/`aria-readonly` عند الحاجة و`dir` و`tabindex` و`disabled` ومستمعات لوحة المفاتيح والمؤشر. |
-| `onKeydown` و`onPointerdown` | معالجتا أحداث | المستمعان نفسهما المضمّنان في `rootProps`، للربط اليدوي. |
+| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"` و`aria-checked` و`aria-label`/`aria-disabled`/`aria-readonly` عند الحاجة و`dir` و`tabindex` (`-1` أثناء التعطيل فقط، فيبقى مفتاح القراءة فقط قابلًا للتركيز) و`disabled` ونمط `touch-action: pan-y` ومستمعات لوحة المفاتيح والمؤشر والنقر. يبدّل مستمع النقر الحالة عند نقر `<label for>` ويتجاوز فقط النقرة التي تلي ضغطة مؤشر عالجها المفتاح. |
+| `onKeydown` و`onPointerdown` و`onClick` | معالجتا أحداث | المستمعان نفسهما المضمّنان في `rootProps`، للربط اليدوي. |
 
 تعمل الدالة التركيبية داخل مكوّن أو نطاق تأثيرات أو منفردة. تُربط المستمعات عبر الخصائص المعادة فتُزال عند إلغاء التركيب، ويُلغى السحب النشط عند إزالة النطاق. لا تقرأ DOM قبل وصول حدث مؤشر، وهي آمنة مع SSR.
 

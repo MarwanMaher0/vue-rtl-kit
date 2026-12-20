@@ -52,13 +52,16 @@ export const root: SwitchRootProps = sw.rootProps.value
 export const role: 'switch' = sw.rootProps.value.role
 sw.onKeydown(new KeyboardEvent('keydown', { key: ' ' }))
 sw.onPointerdown(new MouseEvent('pointerdown') as PointerEvent)
+sw.onClick(new MouseEvent('click'))
 const rootProps: SwitchRootProps = {
   role: 'switch',
   'aria-checked': 'false',
   dir: 'ltr',
   tabindex: 0,
+  style: { touchAction: 'pan-y' },
   onKeydown: sw.onKeydown,
   onPointerdown: sw.onPointerdown,
+  onClick: sw.onClick,
 }
 export const custom = h('button', rootProps)
 useSwitch({ modelValue: ref(true), dir: 'ltr', travel: 20, disabled: false })

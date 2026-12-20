@@ -33,6 +33,7 @@ import { fitColumns, pinOffsets, resizeColumn, resizeKeyboard } from '../src/tab
 import { convertLayout, guessLayoutMistake } from '../src/layout'
 import { useLayoutFix } from '../src/composables/useLayoutFix'
 import { useSlug } from '../src/composables/useSlug'
+import { useSwitch } from '../src/composables/useSwitch'
 import { romanizeArabic } from '../src/romanize'
 import { useRomanize } from '../src/composables/useRomanize'
 import { diffStats, diffText } from '../src/textdiff'
@@ -306,6 +307,27 @@ describe('site guide examples', () => {
       for (const { expression, actual, expected } of results) {
         expect({ expression, value: actual }).toEqual({ expression, value: expected })
       }
+    }
+  })
+
+  it('renders the documented useSwitch markup with the thumb translation as a style, in both languages', async () => {
+    for (const path of ['guide/toggle-switch.md', 'ar/guide/toggle-switch.md']) {
+      const blocks = fencedBlocks(await readSite(path), 'vue')
+      const own = blocks.find(block => block.includes('useSwitch'))!
+      expect(own).toContain(':style="thumbStyle"')
+      expect(own).not.toContain('v-bind="thumbStyle"')
+      const template = /<template>\n([\s\S]*)<\/template>/.exec(own)![1]!
+      const html = await renderToString(createSSRApp({
+        setup: () => useSwitch({ modelValue: ref(true), label: 'الإشعارات', travel: 24 }),
+        render: compile(template),
+      }))
+      const clean = html.replace(/<!--\[-->|<!--\]-->/g, '')
+      // The thumb moves through a style, never through an attribute named transform.
+      expect(clean).toContain('<span style="transform:translateX(24px);" class="thumb"></span>')
+      expect(clean).not.toContain(' transform=')
+      expect(clean).toContain('role="switch"')
+      expect(clean).toContain('aria-checked="true"')
+      expect(clean).toContain('touch-action:pan-y')
     }
   })
 
