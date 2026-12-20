@@ -308,6 +308,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL toasts for Vue: ToastRegion and useToasts', 'Show toasts at a logical corner that moves with the direction, with mirrored swipe dismissal, reading-time durations, pause on hover and focus, and no slide under reduced motion.'],
     ar: ['الإشعارات المنبثقة في Vue مع ToastRegion وuseToasts', 'اعرض الإشعارات في زاوية منطقية تنتقل مع الاتجاه، مع إغلاق بالسحب ينعكس في RTL، ومدة تناسب طول الرسالة، وإيقاف مؤقت عند التحويم والتركيز، ودون انزلاق عند تقليل الحركة.'],
   },
+  'guide/toggle-switch': {
+    en: ['RTL toggle switch for Vue: ToggleSwitch and useSwitch', 'Build an accessible switch control whose thumb rests at the inline start and slides toward the inline end, so checked sits on the left in RTL, with mirrored drag and arrow keys, Space and Enter toggling, and SSR-safe helpers.'],
+    ar: ['مفتاح تبديل RTL في Vue مع ToggleSwitch وuseSwitch', 'ابنِ مفتاح تبديل ميسّرًا يستقرّ مقبضه عند بداية السطر وينزلق نحو نهايته، فيجلس على اليسار عند التفعيل في RTL، مع سحب وأسهم تنعكس مع الاتجاه، ومفتاحَي المسافة وEnter للتبديل، ودوال آمنة مع SSR.'],
+  },
   'guide/menu': {
     en: ['Direction-aware menus and submenus for Vue', 'Open nested menus on the inline-end side, flip them at the viewport edge, and bind ArrowLeft or ArrowRight from dir with menuKeyboard, useMenu, and MenuList.'],
     ar: ['قوائم وقوائم فرعية تتبع الاتجاه في Vue', 'افتح القوائم المتداخلة في جهة نهاية السطر وانقلها عند حافة نافذة العرض، واربط السهم الأيسر أو الأيمن بحسب dir عبر menuKeyboard وuseMenu وMenuList.'],

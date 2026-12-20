@@ -1398,6 +1398,38 @@ Sources:
 - [Toast API](https://marwanmaher0.github.io/vue-rtl-kit/api#toasts)
 - [مرجع الإشعارات المنبثقة](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#toasts)
 
+## RTL toggle switches: switchThumbOffset, switchDragEnd, switchKeyboard, switchAria, useSwitch, and ToggleSwitch
+
+An RTL-aware `role="switch"` toggle. The thumb rests at the inline start and slides toward the inline end when checked, so a checked switch sits at the physical left edge in `dir="rtl"` and at the right edge in LTR. The four helpers in `src/switch.ts` are Vue-free, DOM-free, and SSR-safe; `useSwitch(options)` binds them to reactive state and pointer/keyboard listeners for your own markup; `ToggleSwitch` is the locally imported component. `SWITCH_TRAVEL` is `20`.
+
+- `switchThumbOffset(checked, dir = 'ltr', { travel } = {})` returns the physical X translation: `0` when off, `+travel` when on in LTR, and `-travel` when on in RTL. A negative or non-finite `travel` falls back to `20`; `0` stays `0`; an unchecked switch is always `0`.
+- `switchDragEnd({ startX, currentX, dir, travel, checked })` resolves the state after a drag release. The threshold is half the travel: moving at least that far toward the inline end (right in LTR, left in RTL) returns `true`, moving that far the other way returns `false`, and a shorter drag or non-finite coordinate keeps `checked`.
+- `switchKeyboard(key, { checked, dir = 'ltr' })` returns the new state or `null` when unhandled. Space (`' '`, `'Space'`, `'Spacebar'`) and Enter toggle. ArrowRight returns `true` in LTR and `false` in RTL; ArrowLeft returns `false` in LTR and `true` in RTL.
+- `switchAria(checked, { label, disabled, readOnly } = {})` returns `{ role: 'switch', 'aria-checked': 'true' | 'false' }`, adding `aria-label` when `label` is supplied and `aria-disabled: 'true'` / `aria-readonly: 'true'` only when true.
+- `useSwitch({ modelValue, dir?, travel?, disabled?, label?, readOnly? })` requires a writable boolean `modelValue` ref; the other options accept a value, ref, or getter. Direction defaults to the nearest `<RtlProvider>` / `createRtl()` scope, then `'ltr'`. It returns computed `checked`, computed `thumbStyle` (`{ transform: 'translateX(offsetpx)' }` in signed physical pixels, including the clamped preview during a drag), computed `rootProps` (`role`, `aria-checked`, optional `aria-label`/`aria-disabled`/`aria-readonly`, `dir`, `tabindex` `0` or `-1`, native `disabled`, `onKeydown` and `onPointerdown`), plus `toggle()`, `onKeydown` and `onPointerdown`. Space/Enter toggle, modified keys, IME composition and cancelled events are ignored. A primary-button pointer press starts a drag, the thumb follows the pointer, release past half the travel selects the end it moved toward through `switchDragEnd`, a shorter drag snaps back, a press without movement toggles, and `pointercancel` or scope disposal restores the thumb without changing the model. All listeners are bound through Vue and removed on unmount; setup reads no DOM.
+- `ToggleSwitch` takes `modelValue` (boolean; omit to manage state internally), `dir`, `disabled`, `label` and `travel` (default `20`), emits `update:modelValue`, and renders `<button type="button" role="switch" class="rtl-switch">` with inline base layout and colours and `<span class="rtl-switch-thumb" aria-hidden="true">` inside. Base layout uses logical properties (`inlineSize`, `blockSize`, `insetInlineStart`), so a checked thumb sits at the left edge in RTL. `label` becomes `aria-label`, disabled adds `aria-disabled="true"` and the native `disabled` attribute, and no stylesheet is required. Import it locally; `createRtl()` does not register it.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ToggleSwitch } from 'vue-rtl-kit'
+
+const darkMode = ref(false)
+</script>
+
+<template>
+  <ToggleSwitch v-model="darkMode" label="الوضع الليلي" dir="rtl" :travel="24" />
+</template>
+```
+
+Tree-shaking: `{ switchThumbOffset }` (no Vue), `{ useSwitch }` and `{ ToggleSwitch }` are budgeted at 4 kB gzip each (0.17 kB, 1.58 kB and 2.18 kB measured).
+
+Sources:
+- [RTL toggle switches](https://marwanmaher0.github.io/vue-rtl-kit/guide/toggle-switch)
+- [مفاتيح التبديل في RTL](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/toggle-switch)
+- [Switch API](https://marwanmaher0.github.io/vue-rtl-kit/api#switch)
+- [مرجع مفتاح التبديل](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#switch)
+
 ## Menus and submenus: menuKeyboard, submenuSide, menuTypeahead, menuAria, useMenu, and MenuList
 
 `menuKeyboard(key, { path, items, dir, orientation? })` is Vue-free. It applies one key to the open path (the index of the current entry at every open level, outermost first) and returns `{ path, action }` with the new path and an action: `'move'`, `'open'`, `'close'`, `'activate'` for Enter and Space on a leaf entry, or `'none'` for a key the menu does not use. ArrowUp and ArrowDown move with wrap and skip disabled entries and separators. The key that points at the inline-end side opens a submenu and the other one closes it: ArrowLeft opens and ArrowRight closes in RTL, the reverse in LTR. Home and End jump to the first and last enabled entries, Escape closes one level, and a closed menu (`path: []`) opens on ArrowDown, ArrowUp, Enter, or Space. A horizontal menu (`orientation: 'horizontal'`) moves with ArrowLeft and ArrowRight and opens submenus with ArrowDown. A stale path is treated as its longest valid prefix.

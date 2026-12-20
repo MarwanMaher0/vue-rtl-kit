@@ -33,6 +33,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useRating` | `useRating({ value, max?, step?, readonly?, dir?, label?, onChange? })` | Bind a writable number ref to a custom [star rating](#rating) with hover preview and RTL-aware controls. |
 | `useTypeahead` | `(containerRef: MaybeRefOrGetter<HTMLElement \| null \| undefined>, options?: MaybeRefOrGetter<TypeaheadOptions \| undefined>) => TypeaheadController` | Attach Arabic-aware [typeahead](#typeahead) to a Vue container ref with reactive options and automatic unmount cleanup; SSR-safe. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive [combobox (autocomplete)](#combobox) state: folded `filtered` options, `open`/`active` refs, ready-to-bind `inputProps`/`listboxProps`/`optionProps`, and a localized `announcement`; SSR-safe. |
+| `useSwitch` | `(options: UseSwitchOptions) => UseSwitchReturn` | Reactive [toggle switch](#switch) state: `checked`, `toggle`, `thumbStyle`, and ready-to-bind `rootProps` with RTL-aware keyboard and pointer drag handling; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -294,6 +295,56 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Toggle switch {#switch}
+
+Import `switchThumbOffset`, `switchDragEnd`, `switchKeyboard`, `switchAria`, `SWITCH_TRAVEL`, `useSwitch`, and `ToggleSwitch` from `vue-rtl-kit`. The helpers have no Vue or DOM dependency, and every export works during SSR. See the [toggle switch guide](/guide/toggle-switch) for examples.
+
+### Switch helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `switchThumbOffset` | `(checked: boolean, dir?: Direction, options?: SwitchOffsetOptions) => number` | Offset in physical pixels: `0` when off, `+travel` in LTR and `-travel` in RTL when on. Defaults: `'ltr'`, travel `20`; negative or non-finite travel falls back to `20`, and `0` stays `0`. |
+| `switchDragEnd` | `({ startX, currentX, dir, travel, checked }: SwitchDragEndOptions) => boolean` | New checked state after a drag release. Dragging at least half the travel toward the inline end turns it on, the other way turns it off, and a shorter or non-finite drag keeps `checked`. |
+| `switchKeyboard` | `(key: string, options: SwitchKeyboardOptions) => boolean \| null` | New state for a key press, or `null` when unhandled. Space (`' '`, `'Space'`, `'Spacebar'`) and Enter toggle; ArrowRight turns it on in LTR and off in RTL; ArrowLeft turns it on in RTL and off in LTR. |
+| `switchAria` | `(checked: boolean, options?: SwitchAriaOptions) => SwitchAria` | `{ role: 'switch', 'aria-checked': 'true' \| 'false' }`, plus `aria-label`, `aria-disabled`, or `aria-readonly` only when supplied or true. |
+
+`SWITCH_TRAVEL` is `20`. `SwitchOffsetOptions` (alias `SwitchThumbOffsetOptions`) is `{ travel?: number }`. `SwitchDragEndOptions` (alias `SwitchDragOptions`) is `{ startX: number, currentX: number, dir?: Direction, travel?: number, checked: boolean }`. `SwitchKeyboardOptions` is `{ checked: boolean, dir?: Direction }`. `SwitchAriaOptions` is `{ label?: string, disabled?: boolean, readOnly?: boolean }`. `SwitchAria` is the attribute object returned by `switchAria`.
+
+### `useSwitch`
+
+`useSwitch(options: UseSwitchOptions): UseSwitchReturn` drives a switch for your own markup. It works in a component, in an effect scope, or detached; in a component or scope it cancels an active drag and removes every listener on disposal.
+
+| `UseSwitchOptions` field | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `Ref<boolean>` | Required; writable ref holding whether the switch is on |
+| `dir` | `MaybeRefOrGetter<Direction \| undefined>` | Nearest direction scope, then `'ltr'` |
+| `travel` | `MaybeRefOrGetter<number \| undefined>` | `20`; negative or non-finite values become `20`, `0` keeps the thumb still |
+| `disabled` | `MaybeRefOrGetter<boolean \| undefined>` | `false` |
+| `readOnly` | `MaybeRefOrGetter<boolean \| undefined>` | `false` |
+| `label` | `MaybeRefOrGetter<string \| undefined>` | Omitted from ARIA when absent |
+
+| `UseSwitchReturn` member | Type | Description |
+| --- | --- | --- |
+| `checked` | `ComputedRef<boolean>` | The current state, following the model. |
+| `toggle` | `() => boolean` | Flip the switch unless disabled or read-only, and return the resulting state. |
+| `thumbStyle` | `ComputedRef<CSSProperties>` | `{ transform: 'translateX(offsetpx)' }` in signed physical pixels: `0` when off, `+travel` in LTR and `-travel` in RTL when on, including the clamped preview while dragging. |
+| `rootProps` | `ComputedRef<SwitchRootProps>` | `role="switch"`, `aria-checked`, optional `aria-label`/`aria-disabled`/`aria-readonly`, `dir`, `tabindex` (`-1` while disabled or read-only, otherwise `0`), native `disabled` while disabled, and the keyboard and pointer listeners. |
+| `onKeydown`, `onPointerdown` | Event handlers | The same listeners included in `rootProps`, for manual binding. |
+
+Space and Enter toggle, and the horizontal arrow toward the inline end turns the switch on (ArrowRight in LTR, ArrowLeft in RTL) while the opposite arrow turns it off. Modified keys, IME composition, and events already cancelled with `preventDefault()` are ignored. A primary-button press starts a drag and captures the pointer where supported: the thumb follows the pointer until it is released, a release past half the travel selects the end it moved toward through `switchDragEnd`, a shorter drag snaps back, and a press without movement toggles. `pointercancel` and scope disposal restore the thumb without changing the model. `rootProps` binds all listeners through Vue, so unmount removes them, and setup reads no DOM.
+
+### `ToggleSwitch`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `boolean` | `false`; omit to manage state internally |
+| `dir` | `Direction` | Nearest direction scope, then `'ltr'` |
+| `disabled` | `boolean` | `false` |
+| `label` | `string` | — |
+| `travel` | `number` | `20` |
+
+Import the component locally; `createRtl()` does not register it. It emits `update:modelValue` with the new boolean, renders `<button type="button" role="switch" class="rtl-switch">` with the ARIA attributes, direction, tab stop and listeners, and puts `<span class="rtl-switch-thumb" aria-hidden="true">` inside it with the translation style. The `<button>` uses inline base layout and colours, so no stylesheet is required; restyle the classes as needed. Base layout uses logical properties (`inlineSize`, `blockSize`, `insetInlineStart`) and the thumb translation carries the direction, putting a checked thumb at the physical left edge in `dir="rtl"` and at the right edge in `dir="ltr"`. If `modelValue` is omitted, the component keeps a local boolean, follows real pointer clicks once, and still emits every change. Passing `modelValue` makes it controlled. `label` becomes `aria-label`, disabled switches are marked `aria-disabled="true"` and carry the native `disabled` attribute, and the component adds no global listeners or timers.
 
 ## Toasts {#toasts}
 
@@ -998,6 +1049,7 @@ Arabic-aware autocomplete for an `<input>` with a listbox popup. The four helper
 | `comboboxAnnounce` | `(count: number, locale?: string) => string` | Live-region result-count text; `'No results'` / `'لا توجد نتائج'` for zero; `''` for negative or non-finite counts. |
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive combobox state and bindings; SSR-safe, cleans up on scope dispose. |
 | `ComboBox` | `<ComboBox v-model="value" :items="items" />` | Locally imported component with an `#option` slot and a polite live region. |
+| `ToggleSwitch` | `<ToggleSwitch v-model="darkMode" dir="rtl" label="الوضع الليلي" />` | Locally imported [RTL toggle switch](#switch) with `role="switch"`, a thumb that slides toward the inline end, drag and keyboard support, and an `update:modelValue` event. |
 
 ```ts
 export type ComboboxMode = 'contains' | 'prefix' | 'fuzzy'
