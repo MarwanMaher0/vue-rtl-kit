@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { RtlProvider, SwipeRow } from '../src'
-import type { SwipeRowState } from '../src'
+import type { SwipeRowDefaultSlotProps, SwipeRowState } from '../src'
 
 function pointerEvent(type: string, init: { clientX: number, timeStamp?: number }): PointerEvent {
   const event = new MouseEvent(type, {
@@ -24,7 +24,7 @@ describe('SwipeRow', () => {
     const wrapper = mount(SwipeRow, {
       props: { dir: 'rtl', maxReveal: 96 },
       slots: {
-        default: ({ state }) => h('span', { class: 'body' }, `row:${state}`),
+        default: (props?: SwipeRowDefaultSlotProps) => h('span', { class: 'body' }, `row:${props?.state}`),
         start: () => h('button', { type: 'button', class: 'archive' }, 'أرشفة'),
         end: () => h('button', { type: 'button', class: 'delete' }, 'حذف'),
       },

@@ -8,7 +8,7 @@
  * arrives, so setup is SSR-safe.
  */
 import type { CSSProperties, ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, getCurrentScope, hasInjectionContext, inject, isReadonly, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
+import { computed, getCurrentInstance, getCurrentScope, hasInjectionContext, inject, isReadonly, onMounted, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
 import { directionScopeKey, rtlInstanceKey } from '../keys'
 import type { SwipeProgressResult, SwipeRowSide, SwipeRowState } from '../swiperow'
 import { swipeKeyboard, swipeProgress, swipeSettle, swipeStyle } from '../swiperow'
@@ -17,6 +17,10 @@ import type { Direction } from '../types'
 const DEFAULT_MAX_REVEAL = 120
 const DEFAULT_THRESHOLD = 0.5
 const STALE_VELOCITY_MS = 100
+/** Horizontal travel (CSS px) before a press becomes a swipe; below it a tap still clicks. */
+const TAKEOVER_DISTANCE = 4
+const SETTLE_TRANSITION = 'transform 200ms ease'
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 /** Options for {@link useSwipeRow}. */
 export interface UseSwipeRowOptions {
@@ -57,6 +61,9 @@ interface Drag {
   lastTime: number
   velocity: number
   width: number
+  startX: number
+  /** True once the press travelled far enough to count as a swipe. */
+  swiping: boolean
   target: EventTarget | null
   stop: () => void
 }
@@ -110,6 +117,14 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
   const activeProgress = shallowRef<SwipeProgressResult | null>(null)
   let drag: Drag | null = null
   let disposed = false
+  let clearClickGuard: (() => void) | null = null
+  const reducedMotion = ref(false)
+
+  function syncReducedMotion(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    reducedMotion.value = window.matchMedia(REDUCED_MOTION_QUERY).matches
+  }
+  if (getCurrentInstance()) onMounted(syncReducedMotion)
 
   function setState(next: SwipeRowState): void {
     const normalized = normalizeState(next)
@@ -160,13 +175,34 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
     setState(next)
   }
 
+  /** Swallow the click a finished swipe would otherwise send to a link or button under the pointer. */
+  function guardClick(target: EventTarget | null): void {
+    if (!target || typeof target.addEventListener !== 'function') return
+    const block = (e: Event): void => {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const clear = (): void => {
+      target.removeEventListener('click', block, true)
+      clearTimeout(timer)
+      if (clearClickGuard === clear) clearClickGuard = null
+    }
+    target.addEventListener('click', block, true)
+    const timer = setTimeout(clear, 0)
+    clearClickGuard = clear
+  }
+
   function onPointerdown(event: PointerEvent): void {
     if (disposed || disabled.value || drag || event.defaultPrevented || event.button !== 0) return
     const eventTarget = event.target as Element | null
-    if (eventTarget && typeof eventTarget.closest === 'function' && eventTarget.closest('a,button,input,select,textarea')) {
+    // Links and buttons may start a swipe (it only takes over after a few px);
+    // form fields keep their own text selection and caret drags.
+    if (eventTarget && typeof eventTarget.closest === 'function' && eventTarget.closest('input,select,textarea,[contenteditable=""],[contenteditable="true"]')) {
       return
     }
 
+    syncReducedMotion()
+    clearClickGuard?.()
     const target = event.currentTarget as EventTarget | null
     const node = target as (Node & { getBoundingClientRect?: () => DOMRect }) | null
     const doc = node && typeof node.ownerDocument !== 'undefined' && node.ownerDocument
@@ -215,12 +251,21 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
         drag!.lastTime = t
       }
       drag!.lastX = x
+      if (!drag!.swiping) {
+        if (Math.abs(x - drag!.startX) < TAKEOVER_DISTANCE) return
+        takeOver()
+      }
       activeProgress.value = measure(x)
     }
 
     const onUp = (e: PointerEvent): void => {
       if (!matches(e)) return
       const active = drag!
+      if (!active.swiping) {
+        // A plain tap: leave the press alone so the click reaches its target.
+        stopDrag()
+        return
+      }
       const x = Number.isFinite(e.clientX) ? e.clientX : active.lastX
       const t = eventTime(e)
       const dt = t - active.lastTime
@@ -243,12 +288,23 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
         threshold: threshold.value,
       })
       stopDrag()
+      guardClick(target)
       setState(next)
     }
 
     const onCancel = (e: PointerEvent): void => {
       if (matches(e)) stopDrag()
     }
+
+    const takeOver = (): void => {
+      drag!.swiping = true
+      if (target && pointerId !== undefined && typeof (target as Element).setPointerCapture === 'function') {
+        try { (target as Element).setPointerCapture(pointerId) }
+        catch { /* synthetic or inactive pointer cannot be captured */ }
+      }
+    }
+
+    const onDragStart = (e: Event): void => { e.preventDefault() }
 
     const targets = new Set<EventTarget>()
     for (const candidate of [target, doc, view]) {
@@ -259,6 +315,8 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
       candidate.addEventListener('pointerup', onUp as EventListener)
       candidate.addEventListener('pointercancel', onCancel as EventListener)
     }
+    // A native link/image drag would cancel the pointer stream mid-swipe.
+    target?.addEventListener('dragstart', onDragStart)
 
     drag = {
       pointerId,
@@ -267,6 +325,8 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
       lastTime: initialTime,
       velocity: 0,
       width,
+      startX,
+      swiping: false,
       target,
       stop() {
         for (const candidate of targets) {
@@ -274,15 +334,10 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
           candidate.removeEventListener('pointerup', onUp as EventListener)
           candidate.removeEventListener('pointercancel', onCancel as EventListener)
         }
+        target?.removeEventListener('dragstart', onDragStart)
       },
     }
 
-    activeProgress.value = measure(startX)
-
-    if (target && pointerId !== undefined && typeof (target as Element).setPointerCapture === 'function') {
-      try { (target as Element).setPointerCapture(pointerId) }
-      catch { /* synthetic or inactive pointer cannot be captured */ }
-    }
   }
 
   watch(disabled, (isDisabled) => {
@@ -293,6 +348,7 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
     onScopeDispose(() => {
       disposed = true
       stopDrag()
+      clearClickGuard?.()
     })
   }
 
@@ -311,6 +367,7 @@ export function useSwipeRow(options: UseSwipeRowOptions = {}): UseSwipeRowReturn
     return {
       ...swipeStyle(reveal, side, dir.value),
       touchAction: 'pan-y',
+      transition: reducedMotion.value ? 'none' : SETTLE_TRANSITION,
     }
   })
 

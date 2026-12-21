@@ -89,7 +89,8 @@ describe('useSwipeRow', () => {
     await nextTick()
     expect(api.state.value).toBe('start')
     expect(api.rowStyle.value.transform).toBe('translateX(-120px)')
-    expect(api.rowStyle.value.transition).toBeUndefined()
+    // Settling animates the transform (spec change: it used to jump with no transition).
+    expect(api.rowStyle.value.transition).toBe('transform 200ms ease')
 
     // Drag back right from open start state -> closes.
     row.dispatchEvent(pointerEvent('pointerdown', { clientX: 100, timeStamp: 300 }))
@@ -138,13 +139,83 @@ describe('useSwipeRow', () => {
     document.dispatchEvent(pointerEvent('pointerup', { clientX: 80 }))
     expect(api.state.value).toBe('closed')
 
-    // Clicking an inner button does not start a drag.
-    wrapper.get('.inner-btn').element.dispatchEvent(pointerEvent('pointerdown', { clientX: 200 }))
+    // A press on an inner button can start a swipe (spec change: it used to be ignored).
+    const inner = wrapper.get('.inner-btn').element
+    inner.dispatchEvent(pointerEvent('pointerdown', { clientX: 200, timeStamp: 1000 }))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 100, timeStamp: 1100 }))
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: 100, timeStamp: 1250 }))
+    await nextTick()
+    expect(api.state.value).toBe('start')
+    api.close()
+    await nextTick()
+
+    // Form fields keep their own drags.
+    const input = document.createElement('input')
+    row.appendChild(input)
+    input.dispatchEvent(pointerEvent('pointerdown', { clientX: 200 }))
     document.dispatchEvent(pointerEvent('pointermove', { clientX: 80 }))
     document.dispatchEvent(pointerEvent('pointerup', { clientX: 80 }))
     expect(api.state.value).toBe('closed')
 
     wrapper.unmount()
+  })
+
+  it('only takes over after 4px of travel, so a tap still clicks the child', async () => {
+    const { wrapper, api } = mountSwipeRow({ dir: 'rtl', maxReveal: 120 })
+    const row = wrapper.get('.row').element
+    const btn = wrapper.get('.inner-btn').element
+    let clicks = 0
+    btn.addEventListener('click', () => { clicks++ })
+
+    btn.dispatchEvent(pointerEvent('pointerdown', { clientX: 200, timeStamp: 0 }))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 198, timeStamp: 50 }))
+    expect(api.rowStyle.value.transition).not.toBe('none')
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: 198, timeStamp: 100 }))
+    btn.click()
+    await nextTick()
+    expect(clicks).toBe(1)
+    expect(api.state.value).toBe('closed')
+
+    // After a real swipe the trailing click is swallowed.
+    btn.dispatchEvent(pointerEvent('pointerdown', { clientX: 200, timeStamp: 200 }))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 100, timeStamp: 300 }))
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: 100, timeStamp: 400 }))
+    row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    btn.click()
+    expect(clicks).toBe(1)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    btn.click()
+    expect(clicks).toBe(2)
+    wrapper.unmount()
+  })
+
+  it('continues a drag from the open offset', async () => {
+    const { wrapper, api } = mountSwipeRow({ dir: 'rtl', maxReveal: 100 })
+    const row = wrapper.get('.row').element
+    api.open('start')
+    await nextTick()
+    row.dispatchEvent(pointerEvent('pointerdown', { clientX: 100, timeStamp: 0 }))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 120, timeStamp: 100 }))
+    await nextTick()
+    expect(api.rowStyle.value.transform).toBe('translateX(-80px)')
+    document.dispatchEvent(pointerEvent('pointercancel', { clientX: 120, timeStamp: 110 }))
+    wrapper.unmount()
+  })
+
+  it('turns the settle transition off under prefers-reduced-motion', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query.includes('prefers-reduced-motion'), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    try {
+      const { wrapper, api } = mountSwipeRow({ dir: 'ltr' })
+      wrapper.get('.row').element.dispatchEvent(pointerEvent('pointerdown', { clientX: 10 }))
+      document.dispatchEvent(pointerEvent('pointerup', { clientX: 10 }))
+      await nextTick()
+      expect(api.rowStyle.value.transition).toBe('none')
+      wrapper.unmount()
+    }
+    finally {
+      window.matchMedia = original
+    }
   })
 
   it('handles mirrored keyboard controls and respects disabled', async () => {

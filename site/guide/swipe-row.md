@@ -50,7 +50,9 @@ No stylesheet is required. The action panels sit behind the foreground row with 
 - **`ArrowRight`** opens `'start'` in LTR and `'end'` in RTL (stepping back through `'closed'` when the opposite side is open).
 - **`ArrowLeft`** opens `'end'` in LTR and `'start'` in RTL.
 - **`Escape`** closes an open row and leaves the key untouched when already `'closed'`.
-- **Interactive children** (`a`, `button`, `input`, `select`, `textarea`) do not trigger a drag on pointer-down, and `pointercancel` or scope disposal restores the settled state.
+- **Links and buttons inside the row** can start a swipe. The row only takes over after about 4 px of horizontal travel and then swallows the click that ends the swipe, so a plain tap still clicks the link or button. `input`, `select` and `textarea` keep their own drags and never start a swipe. `pointercancel` or scope disposal restores the settled state.
+- **Settling** animates the transform for 200 ms and uses no transition under `prefers-reduced-motion: reduce`.
+- **Several rows** do not close each other. To keep one open at a time, hold the open row in your own state and set the others to `'closed'` through `v-model`.
 
 ## Render your own markup
 
