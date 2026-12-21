@@ -415,6 +415,24 @@ export { useTableColumns } from './composables/useTableColumns'
 export type { ColumnHandleProps, ColumnPart, ColumnStyle, UseTableColumnsOptions, UseTableColumnsReturn } from './composables/useTableColumns'
 export { ColumnResizer } from './components/ColumnResizer'
 
+export { compareAria, compareClip, compareKeyboard, comparePosition } from './compare'
+export type {
+  CompareAria,
+  CompareAriaOptions,
+  CompareClip,
+  CompareKeyboardOptions,
+  ComparePositionOptions,
+  CompareRect,
+} from './compare'
+export { useImageCompare } from './composables/useImageCompare'
+export type {
+  CompareClipStyles,
+  CompareHandleProps,
+  UseImageCompareOptions,
+  UseImageCompareReturn,
+} from './composables/useImageCompare'
+export { ImageCompare } from './components/ImageCompare'
+
 export { vAutoDir } from './directives/vAutoDir'
 export { copyDirective, vCopy } from './directives/vCopy'
 export { digitsDirective, vDigits } from './directives/vDigits'

@@ -1038,6 +1038,38 @@ export interface UseTabsOptions {
 
 يطلق المكوّن الحدث `update:modelValue` (`v-model`) مع كل عرض جديد، ويعرض مقبض عمود واحد: `span.rtl-col-resizer` بـ`role="separator"` و`tabindex="0"` و`aria-orientation="vertical"`، والعرض المحصور في `aria-valuenow`، والحدود في `aria-valuemin`/`aria-valuemax`، و`label` في `aria-label`. يُوضع بموضع مطلق عند حافة نهاية السطر في خلية العنوان، فضعه داخل خلية عنوان بـ`position: relative` (أو `sticky` لعمود مثبّت). يحمل المقبض `data-dragging` أثناء السحب؛ وتصل السمات الممرّرة إليه. استورده محليًا — لا تسجّله `createRtl()` عمومًا.
 
+## مقارنة الصور {#image-compare}
+
+استورد `comparePosition` و`compareClip` و`compareKeyboard` و`compareAria` و`useImageCompare` و`ImageCompare` من `vue-rtl-kit`. الدوال الأربع موجودة في `src/compare.ts`، ولا تستورد سوى الأنواع المشتركة دون لمس DOM؛ وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل منزلق مقارنة الصور](/ar/guide/image-compare) للأمثلة.
+
+### الدوال المساعدة
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `comparePosition` | `({ clientX, rect: { left, width }, dir? }) => number` | نسبة `0`–`100` من حافة بداية السطر (اليسار في LTR واليمين في RTL)، محصورة. تعيد `0` عند أبعاد غير صالحة أو قيم غير محدودة. |
+| `compareClip` | `(position: number, dir?: Direction) => CompareClip` | نصوص CSS الفيزيائية `clip-path: inset(...)` بالشكل `{ before, after }` مع بقاء `before` مثبتة عند بداية السطر. |
+| `compareKeyboard` | `(key: string, { position, dir?, step?, bigStep? }) => number \| null` | النسبة التالية المحصورة أو `null` للمفاتيح غير المعالجة. `ArrowRight` يزيد في LTR وينقص في RTL؛ و`PageUp`/`PageDown` يستخدمان `bigStep` (`20`)؛ و`Home`/`End` يقفزان إلى `0`/`100`. الخطوة الافتراضية `5`. |
+| `compareAria` | `(position: number, { label?, locale? }) => CompareAria` | سمات ARIA للمنزلق (`role: 'slider'` و`aria-orientation: 'horizontal'` و`aria-valuemin: 0` و`aria-valuemax: 100` و`aria-valuenow` و`aria-valuetext`). تستخدم اللغات `ar` الأرقام العربية الهندية ما لم يُحدّد `-u-nu-`. |
+
+### `useImageCompare`
+
+تأخذ `useImageCompare({ position, dir?, step?, bigStep?, label?, locale?, container? })` مرجع `position` قابلًا للكتابة وتعيد `{ handleStyle, clipStyles, handleProps }`. تعتمد `dir` و`locale` افتراضيًا على أقرب `<RtlProvider>` أو نطاق `createRtl()` ثم `'ltr'` و`'en'`.
+
+- `handleStyle`: نمط تموضع منطقي (`position: 'absolute'` و`insetBlock: '0'` و`insetInlineStart: '<p>%'` و`touchAction: 'none'` و`userSelect: 'none'` و`cursor: 'ew-resize'`).
+- `clipStyles`: `{ before: { clipPath }, after: { clipPath } }` من `compareClip`.
+- `handleProps`: سمات `compareAria` مع `tabindex: 0` ومستمعات السحب بالمؤشر عبر `setPointerCapture` ومستمعات لوحة المفاتيح.
+
+### `ImageCompare`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `modelValue` | `number` | حالة داخلية من `50` عند حذفها |
+| `dir` | `Direction` | اتجاه النطاق، ثم `'ltr'` |
+| `step` | `number` | `5` |
+| `label` | `string` | `'Image comparison'` (`'مقارنة الصور'` في العربية) |
+
+الشرائح (Slots): `before` (مثبّتة عند بداية السطر) و`after` (تملأ الباقي من نهاية السطر). يطلق الحدث `update:modelValue` (`v-model`). استورده محليًا — لا تسجّله `createRtl()` عمومًا.
+
 ## أداة الخطوات {#stepper}
 
 استورد `progressInline` و`stepStates` و`stepKeyboard` و`stepperAria` و`stepProgressLabel` و`useStepper` و`StepperNav` من `vue-rtl-kit`. الدوال الخمس موجودة في `src/stepper.ts`، ولا تستورد من بقية الحزمة إلا الأنواع، ولا تلمس DOM؛ وتعمل الدالة التركيبية والمكوّن عند العرض على الخادم. راجع [دليل أداة الخطوات](/ar/guide/stepper) للاطلاع على الأمثلة.

@@ -31,6 +31,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"ComboBox"',
   '"ColumnResizer"',
   '"VirtualList"',
+  '"ImageCompare"',
   '__rtlPreviousDir',
   '__rtlStopWatch',
   'data-rtl-scope',
@@ -214,6 +215,9 @@ const CASES = [
   { spec: 'boardAnnounce', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useBoard', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'KanbanBoard', maxGzip: 4 * 1024 - 1, forbidCollation: true },
+  { spec: 'comparePosition, compareClip, compareKeyboard, compareAria', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useImageCompare', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'ImageCompare', maxGzip: 4 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

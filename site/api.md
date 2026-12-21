@@ -1037,6 +1037,38 @@ Pointer drags (mouse, touch, and pen) use `setPointerCapture` and apply the move
 
 The component emits `update:modelValue` (`v-model`) with each new width and renders the handle of one column: a `span.rtl-col-resizer` with `role="separator"`, `tabindex="0"`, `aria-orientation="vertical"`, the clamped width as `aria-valuenow`, the bounds as `aria-valuemin`/`aria-valuemax`, and `label` as `aria-label`. It is absolutely positioned on the inline-end edge of its header cell, so place it inside a header cell that is `position: relative` (or `sticky` for a pinned column). The handle carries `data-dragging` while a drag is in progress; fallthrough attrs land on it. Import locally — `createRtl()` does not register it globally.
 
+## Image compare {#image-compare}
+
+Import `comparePosition`, `compareClip`, `compareKeyboard`, `compareAria`, `useImageCompare`, and `ImageCompare` from `vue-rtl-kit`. The four helpers live in `src/compare.ts`, import shared types only, and touch no DOM; the composable and component work during SSR. See the [image compare guide](/guide/image-compare) for examples.
+
+### Helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `comparePosition` | `({ clientX, rect: { left, width }, dir? }) => number` | Percent `0`–`100` from the inline start edge (left in LTR, right in RTL), clamped. Returns `0` for invalid rects or non-finite inputs. |
+| `compareClip` | `(position: number, dir?: Direction) => CompareClip` | Physical CSS `clip-path: inset(...)` strings `{ before, after }`; `before` stays anchored at the inline start edge. |
+| `compareKeyboard` | `(key: string, { position, dir?, step?, bigStep? }) => number \| null` | Next clamped percent, or `null` for unrelated keys. `ArrowRight` adds in LTR and subtracts in RTL; `PageUp`/`PageDown` use `bigStep` (`20`); `Home`/`End` jump to `0`/`100`. Default `step` is `5`. |
+| `compareAria` | `(position: number, { label?, locale? }) => CompareAria` | Slider ARIA attributes (`role: 'slider'`, `aria-orientation: 'horizontal'`, `aria-valuemin: 0`, `aria-valuemax: 100`, `aria-valuenow`, `aria-valuetext`). Arabic locales format `aria-valuetext` with Arabic-Indic digits unless `-u-nu-` overrides it. |
+
+### `useImageCompare`
+
+`useImageCompare({ position, dir?, step?, bigStep?, label?, locale?, container? })` takes a writable `position` ref and returns `{ handleStyle, clipStyles, handleProps }`. `dir` and `locale` default to the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'` and `'en'`.
+
+- `handleStyle`: logical positioning style (`position: 'absolute'`, `insetBlock: '0'`, `insetInlineStart: '<p>%'`, `touchAction: 'none'`, `userSelect: 'none'`, `cursor: 'ew-resize'`).
+- `clipStyles`: `{ before: { clipPath }, after: { clipPath } }` from `compareClip`.
+- `handleProps`: `compareAria` attributes, `tabindex: 0`, pointer drag handlers using `setPointerCapture`, and keyboard handlers.
+
+### `ImageCompare`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `modelValue` | `number` | Internal state from `50` when omitted |
+| `dir` | `Direction` | Scope direction, then `'ltr'` |
+| `step` | `number` | `5` |
+| `label` | `string` | `'Image comparison'` (`'مقارنة الصور'` in Arabic) |
+
+Slots: `before` (anchored at the inline start) and `after` (fills the remainder from the inline end). Emits `update:modelValue` (`v-model`). Import locally — `createRtl()` does not register it globally.
+
 ## Stepper {#stepper}
 
 Import `progressInline`, `stepStates`, `stepKeyboard`, `stepperAria`, `stepProgressLabel`, `useStepper`, and `StepperNav` from `vue-rtl-kit`. The five helpers live in `src/stepper.ts`, import nothing but types from the rest of the package, and touch no DOM; the composable and the component work during SSR. See the [stepper guide](/guide/stepper) for examples.
