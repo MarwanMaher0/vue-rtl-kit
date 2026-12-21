@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 528.41 kB / ≤ 528.66 kB | 166.72 kB / ≤ 166.82 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 393.13 kB / ≤ 393.38 kB | 145.50 kB / ≤ 145.60 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 538.57 kB / ≤ 538.82 kB | 169.04 kB / ≤ 169.14 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 400.65 kB / ≤ 400.90 kB | 147.51 kB / ≤ 147.61 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
