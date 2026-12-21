@@ -24,6 +24,7 @@ const COMPONENT_OR_DIRECTIVE = [
   '"RtlIcon"',
   '"SplitPane"',
   '"TreeView"',
+  '"KanbanBoard"',
   '"StepperNav"',
   '"RatingStars"',
   '"MarqueeTrack"',
@@ -207,6 +208,12 @@ const CASES = [
   { spec: 'pinOffsets, resizeColumn, resizeKeyboard, fitColumns', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
   { spec: 'useTableColumns', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
   { spec: 'ColumnResizer', maxGzip: 4 * 1024 - 1, forbidCollation: true },
+  { spec: 'boardMove', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'boardMoveCard', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'boardDropTarget', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'boardAnnounce', maxGzip: 4 * 1024 - 1, forbidVue: true, forbidComponents: true, forbidCollation: true },
+  { spec: 'useBoard', maxGzip: 4 * 1024 - 1, forbidComponents: true, forbidCollation: true },
+  { spec: 'KanbanBoard', maxGzip: 4 * 1024 - 1, forbidCollation: true },
 ]
 
 function formatKb(bytes) {

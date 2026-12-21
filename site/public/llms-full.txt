@@ -1362,6 +1362,17 @@ Sources:
 - [عرض الشجرة](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/tree)
 - [Tree API](https://marwanmaher0.github.io/vue-rtl-kit/api#tree)
 
+## RTL kanban boards: KanbanBoard, useBoard, boardMove, boardMoveCard, boardDropTarget, and boardAnnounce
+
+`KanbanBoard` keeps `columns` in logical order, so the first column sits on the inline start: the right in RTL and the left in LTR, and the horizontal arrow keys mirror with it. Arrow keys move one roving tab stop across the cards, with the row clamped to the cards each column has; Space or Enter grabs the focused card, the arrows then move that card through a preview board, Space or Enter drops it and emits `move` with `{ from, to, card, board }`, and Escape puts it back. An empty column takes the tab stop itself. The `column` slot fills a column header and the `card` slot fills a card; both default to text. Every grab, move, drop and cancel is written to a polite live region in English or Arabic.
+
+`useBoard({ columns, dir?, names?, locale?, getLabel?, onMove? })` returns `board`, `focus`, `grabbed`, `announcement`, `onKeydown`, `grab`, `drop`, `cancel`, `columnName` and `dir`; a writable `columns` ref is updated on drop. Without Vue, `boardMove(key, { col, row, counts, dir })` returns the cell an arrow key moves to or null, `boardMoveCard(board, from, to)` returns a new board with every card kept exactly once and both indices clamped, `boardDropTarget(point, columns, dir)` resolves a pointer position to `{ col, index }` or null, and `boardAnnounce(move, { names, locale })` writes the live-region text with isolated labels and localized digits.
+
+Sources:
+- [RTL kanban boards](https://marwanmaher0.github.io/vue-rtl-kit/guide/kanban-board)
+- [لوحات كانبان في RTL](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/kanban-board)
+- [Kanban board API](https://marwanmaher0.github.io/vue-rtl-kit/api#kanban-board)
+
 ## RTL pagination: paginationRange, pageLabel, usePagination, and PaginationNav
 
 `paginationRange({ page, pageCount, siblings?, boundaries? })` is Vue-free. It returns a logically ascending array of `{ type: 'page', page, key }` and `{ type: 'ellipsis', key }` items. Use the keys as supplied: page keys follow the page number, and ellipsis keys follow their logical side. Finite inputs are truncated to integers and capped at `Number.MAX_SAFE_INTEGER`. `pageCount`, `siblings`, and `boundaries` are clamped to zero or more, and non-finite inputs fall back to `page: 1`, `pageCount: 0`, `siblings: 1`, `boundaries: 1`. With zero pages, the normalized page is `0` and the returned range is empty. Otherwise `page` is clamped to `1..pageCount`. The range length is `min(pageCount, 2 * boundaries + 2 * siblings + 3)` with normalized options.
