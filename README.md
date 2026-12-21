@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 492.99 kB / ≤ 493.24 kB | 157.21 kB / ≤ 157.31 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 367.78 kB / ≤ 368.03 kB | 137.64 kB / ≤ 137.74 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 503.90 kB / ≤ 504.15 kB | 160.37 kB / ≤ 160.47 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 375.53 kB / ≤ 375.78 kB | 140.30 kB / ≤ 140.40 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -641,6 +641,35 @@ const active = ref<string | null>(null)
 For custom markup, bind `useTreeFocus({ nodes, expanded, active, dir, onSelect })` to refs. Outside Vue, `treeFlatten`, `treeKeyboard` and `treeAria` give you the visible rows, keyboard actions and treeitem attributes. See the [tree guide](./site/guide/tree.md).
 
 **عرض الشجرة:** يفتح السهم الأيسر الفرع في RTL والأيمن في LTR. اضغط السهم نفسه مرة أخرى للانتقال إلى أول عنصر تحته، أو السهم المعاكس لطيّ الفرع أو الصعود إلى الأب. راجع [دليل الشجرة](./site/ar/guide/tree.md).
+
+#### RTL kanban boards
+
+`KanbanBoard` keeps the columns in logical order, so the first column sits on the right in RTL and on the left in LTR, and the arrow keys mirror with it. Arrow keys move one roving tab stop across the cards, Space or Enter grabs the focused card, the arrows then move that card through a preview, Space or Enter drops it and emits `move`, and Escape puts it back. Every step is announced in English or Arabic in a polite live region.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { KanbanBoard } from 'vue-rtl-kit'
+
+const columns = ref([['تصميم الواجهة'], ['كتابة الاختبارات'], []])
+const names = ['قائمة الانتظار', 'قيد التنفيذ', 'مكتمل']
+
+function onMove({ board }: { board: string[][] }) {
+  columns.value = board
+}
+</script>
+
+<template>
+  <KanbanBoard :columns="columns" :names="names" dir="rtl" aria-label="المهام" @move="onMove">
+    <template #column="{ name, cards }"><h2>{{ name }} ({{ cards.length }})</h2></template>
+    <template #card="{ card, grabbed }"><span dir="auto">{{ card }}{{ grabbed ? ' ✋' : '' }}</span></template>
+  </KanbanBoard>
+</template>
+```
+
+For custom markup, `useBoard({ columns, dir, names, locale, getLabel, onMove })` returns `board`, `focus`, `grabbed`, `onKeydown` and `announcement`. Outside Vue, `boardMove` resolves an arrow key to a cell, `boardMoveCard` moves a card to a new board without mutating the input, `boardDropTarget` turns a pointer position into a column and position, and `boardAnnounce` writes the live-region text. See the [kanban board guide](./site/guide/kanban-board.md).
+
+**لوحات كانبان في RTL:** يحافظ `KanbanBoard` على ترتيب منطقي للأعمدة، فيقع العمود الأول على اليمين في RTL وعلى اليسار في LTR، وتنعكس الأسهم مع الاتجاه. تنقل الأسهم موضع توقّف واحدًا بين البطاقات، ويلتقط Space أو Enter البطاقة التي عليها التركيز، ثم تنقلها الأسهم عبر معاينة، ويثبّتها Space أو Enter مع إصدار الحدث `move`، ويعيدها Escape. ويُعلَن كل خطوة بالإنجليزية أو العربية في منطقة إعلان مهذّبة. راجع [دليل لوحة الكانبان](./site/ar/guide/kanban-board.md).
 
 #### Typeahead: `createTypeahead` and `useTypeahead`
 

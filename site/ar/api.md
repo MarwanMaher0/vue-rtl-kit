@@ -143,6 +143,21 @@ import type { Direction } from 'vue-rtl-kit'
 | `useTreeFocus` | `(options: UseTreeFocusOptions) => UseTreeFocusReturn` | تقبل المراجع `nodes` و`expanded` (مصفوفة أو Set) و`active` (معرّف أو null)، واختياريًا مرجعًا أو دالّة قراءة لـ`dir` و`onSelect(id)`. تعيد `rows` المحسوبة و`onKeydown` و`itemProps(id)` و`containerProps`. |
 | `TreeView` | `nodes`، `v-model:expanded`، `v-model:active`، `dir` | مكوّن تستورده محليًا بفتحة `label` تستقبل `{ row }` وحدث `select` يمرّر المعرّف. يتبع الاتجاه أقرب نطاق ثم LTR افتراضيًا. |
 
+## لوحات كانبان {#kanban-board}
+
+راجع [دليل لوحة الكانبان](/ar/guide/kanban-board) لأمثلة على المكوّن والعناصر المخصّصة. لا تتطلّب الدوال الأربع Vue ولا DOM.
+
+| التصدير | التوقيع أو الربط | السلوك |
+| --- | --- | --- |
+| `boardMove` | `(key: string, options: BoardMoveOptions) => BoardCell \| null` | مرّر `col` و`row` و`counts` (عدد البطاقات في كل عمود) واختياريًا `dir`. ينتقل ArrowRight إلى العمود التالي في LTR وإلى السابق في RTL، ويُحصر الصف في العمود المقصود، ويبقى ArrowUp وArrowDown داخل العمود. تعيد null للمفاتيح الأخرى وللوحة بلا أعمدة، والخلية نفسها عند الحافة. |
+| `boardMoveCard` | `(board: T[][], from: BoardCell, to: BoardCell) => T[][]` | تعيد لوحة جديدة دون تغيير المدخل: تغادر البطاقة `from` وتحل في الموضع `to.row` من العمود `to.col`، وكلاهما محصور. والعمود المصدر الفارغ أو اللوحة الفارغة يعطيان نسخة مساوية. |
+| `boardDropTarget` | `(point: BoardPoint, columns: readonly BoardColumnRect[], dir?: Direction) => BoardDropTarget \| null` | تحلّ المستطيلات المادية للأعمدة، المرتبة منطقيًا، موضع المؤشر إلى `{ col, index }`، حيث `index` هو عدد البطاقات التي يقع منتصفها الرأسي فوق النقطة. تذهب الفجوة إلى العمود الأقرب، والتعادل إلى الأبعد في اتجاه القراءة، والنقطة خارج الأعمدة تعيد `null`. |
+| `boardAnnounce` | `(move: BoardMove, options: BoardAnnounceOptions) => string` | نص منطقة الإعلان لالتقاط أو نقل أو تثبيت أو إلغاء، بالإنجليزية أو العربية، مع عزل اسم البطاقة واسم العمود وأرقام محلية. تعطي `names` أسماء الأعمدة وتختار `locale` اللغة. |
+| `boardColumnName` | `(names: readonly string[] \| undefined, col: number, locale?: string) => string` | القيمة `names[col]`، أو اسم مرقّم بديل بلغة `locale`. |
+| `boardLanguage` | `(locale?: string) => 'ar' \| 'en'` | اللغة التي تُكتب بها الإعلانات. |
+| `useBoard` | `(options: UseBoardOptions) => UseBoardReturn` | تقبل `columns` (مرجعًا أو دالّة قراءة أو مصفوفة) واختياريًا `dir` و`names` و`locale` و`getLabel` و`onMove`. تعيد `board` و`focus` و`grabbed` و`announcement` و`onKeydown` و`grab` و`drop` و`cancel` و`columnName` و`dir`. |
+| `KanbanBoard` | `columns` و`dir` و`names` و`locale` و`getLabel`؛ فتحتا `column` و`card`؛ الحدث `move` | مكوّن تستورده محليًا يقع عموده الأول عند بداية السطر (اليمين في RTL)، بموضع توقّف متنقّل واحد ونقل للبطاقات بلوحة المفاتيح ومنطقة إعلان مهذّبة. |
+
 ## التركيز المتنقل {#roving-focus}
 
 تنقّل متكيّف مع الاتجاه بنمط `tabindex` المتنقل للمكوّنات المركّبة (أشرطة الأدوات وعلامات التبويب والقوائم ومجموعات أزرار الاختيار). لا تعتمد `createRovingFocus` ولا `vRoving` على Vue وقت التشغيل وهما آمنتان مع SSR. راجع [دليل التركيز المتنقل](/ar/guide/roving-focus) للاطلاع على الأمثلة.

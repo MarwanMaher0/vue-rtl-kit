@@ -509,6 +509,30 @@ export { useTreeFocus } from './composables/useTreeFocus'
 export type { TreeContainerProps, TreeItemProps, UseTreeFocusOptions, UseTreeFocusReturn } from './composables/useTreeFocus'
 export { TreeView } from './components/TreeView'
 
+export {
+  boardAnnounce,
+  boardColumnName,
+  boardDropTarget,
+  boardLanguage,
+  boardMove,
+  boardMoveCard,
+} from './board'
+export type {
+  BoardAnnounceOptions,
+  BoardCardRect,
+  BoardCell,
+  BoardColumnRect,
+  BoardDropTarget,
+  BoardMove,
+  BoardMoveOptions,
+  BoardMoveType,
+  BoardPoint,
+} from './board'
+export { useBoard } from './composables/useBoard'
+export type { BoardChange, BoardKeyEvent, UseBoardOptions, UseBoardReturn } from './composables/useBoard'
+export { KanbanBoard } from './components/KanbanBoard'
+export type { BoardCardSlotProps, BoardColumnSlotProps } from './components/KanbanBoard'
+
 export { createTypeahead } from './typeahead'
 export type {
   TypeaheadController,

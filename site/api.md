@@ -143,6 +143,21 @@ Use the [tree guide](/guide/tree) for component and custom markup examples. The 
 | `useTreeFocus` | `(options: UseTreeFocusOptions) => UseTreeFocusReturn` | Accepts refs `nodes`, `expanded` (array or Set), `active` (ID or null), optional `dir` ref or getter and `onSelect(id)`. Returns computed `rows`, `onKeydown`, `itemProps(id)` and `containerProps`. |
 | `TreeView` | `nodes`, `v-model:expanded`, `v-model:active`, `dir` | Locally imported tree with a `label` slot receiving `{ row }` and a `select` event carrying the ID. Direction defaults to the nearest scope, then LTR. |
 
+## Kanban boards {#kanban-board}
+
+Use the [kanban board guide](/guide/kanban-board) for component and custom markup examples. The four helpers need neither Vue nor a DOM.
+
+| Export | Signature or binding | Behavior |
+| --- | --- | --- |
+| `boardMove` | `(key: string, options: BoardMoveOptions) => BoardCell \| null` | Pass `col`, `row`, `counts` (cards per column) and optional `dir`. ArrowRight goes to the next column in LTR and to the previous one in RTL, the row is clamped to the destination column, and ArrowUp/ArrowDown stay in the column. Returns `null` for other keys and for a board without columns, and the same cell at an edge. |
+| `boardMoveCard` | `(board: T[][], from: BoardCell, to: BoardCell) => T[][]` | Returns a new board without mutating the input: the card leaves `from` and lands at position `to.row` of column `to.col`, both clamped. An empty source column or board returns an equal copy. |
+| `boardDropTarget` | `(point: BoardPoint, columns: readonly BoardColumnRect[], dir?: Direction) => BoardDropTarget \| null` | Physical column rectangles in logical order resolve a pointer position to `{ col, index }`, where `index` counts the cards whose vertical middle lies above the point. A gap goes to the nearer column, ties to the one further along the reading direction, and a point outside the columns returns `null`. |
+| `boardAnnounce` | `(move: BoardMove, options: BoardAnnounceOptions) => string` | Live-region text for a `grab`, `move`, `drop` or `cancel` in English or Arabic, with isolated card and column labels and localized digits. `names` supplies the column names; `locale` picks the language. |
+| `boardColumnName` | `(names: readonly string[] \| undefined, col: number, locale?: string) => string` | `names[col]`, or a numbered fallback in the language of `locale`. |
+| `boardLanguage` | `(locale?: string) => 'ar' \| 'en'` | The language announcements are written in. |
+| `useBoard` | `(options: UseBoardOptions) => UseBoardReturn` | Accepts `columns` (ref, getter or array), optional `dir`, `names`, `locale`, `getLabel` and `onMove`. Returns `board`, `focus`, `grabbed`, `announcement`, `onKeydown`, `grab`, `drop`, `cancel`, `columnName` and `dir`. |
+| `KanbanBoard` | `columns`, `dir`, `names`, `locale`, `getLabel`; `column` and `card` slots; `move` event | Locally imported board whose first column sits on the inline start (right in RTL), with one roving tab stop, keyboard card moves, and a polite live region. |
+
 ## Roving focus {#roving-focus}
 
 Direction-aware roving `tabindex` navigation for composite widgets (toolbars, tab lists, menus, and radio groups). `createRovingFocus` and `vRoving` are Vue-free at runtime and SSR-safe. See the [roving focus guide](/guide/roving-focus) for examples.
