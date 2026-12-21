@@ -17,14 +17,10 @@ const columns = ref([
   [],
 ])
 const names = ['قائمة الانتظار', 'قيد التنفيذ', 'مكتمل']
-
-function onMove({ board }: { board: string[][] }) {
-  columns.value = board
-}
 </script>
 
 <template>
-  <KanbanBoard :columns="columns" :names="names" dir="rtl" aria-label="المهام" @move="onMove">
+  <KanbanBoard v-model:columns="columns" :names="names" dir="rtl" aria-label="المهام">
     <template #column="{ name, cards }">
       <h2>{{ name }} <small>({{ cards.length }})</small></h2>
     </template>
@@ -54,9 +50,9 @@ function onMove({ board }: { board: string[][] }) {
 
 تستقبل فتحة `column` القيمة `{ index, name, cards }` وتملأ الترويسة؛ ومن دونها تعرض الترويسة اسم العمود. وتستقبل فتحة `card` القيمة `{ card, col, row, grabbed }`؛ ومن دونها تُعرض البطاقة نصًا لا شيفرة HTML. تسمّي `getLabel` البطاقة في الإعلانات، وتختار `locale` لغتها. أما السمات مثل `aria-label` فتنتقل إلى عنصر اللوحة.
 
-لا يشحن المكوّن أي ورقة أنماط: رتّب الأعمدة بـ`display: flex` أو `grid` واترك سمة `dir` في اللوحة تعكس الاتجاه. حدّد `dir` صراحةً أو اترك المكوّن يرث الاتجاه من أقرب `RtlProvider` أو سياق `createRtl()`؛ وعند غيابهما تكون اللوحة LTR.
+لا يشحن المكوّن أي ورقة أنماط، لكن جذر اللوحة يحمل تخطيطًا مضمنًا `display: flex; align-items: flex-start`، فتقف الأعمدة جنبًا إلى جنب ويكون العمود الأول عند بداية السطر (يمينًا في RTL) من دون أي CSS. يمكنك تجاوزه بـ`style` أو `class` على اللوحة (مثل `display: grid`) واترك سمة `dir` تعكس الاتجاه. حدّد `dir` صراحةً أو اترك المكوّن يرث الاتجاه من أقرب `RtlProvider` أو سياق `createRtl()`؛ وعند غيابهما تكون اللوحة LTR.
 
-يُصدر التثبيت الحدث `move` بالقيمة `{ from, to, card, board }`، حيث `from` و`to` خليتان `{ col, row }` و`board` هي اللوحة كلها بعد النقل. يحتفظ المكوّن بتلك اللوحة أيضًا، فيعمل من دون تحكم خارجي؛ وتمرير مصفوفة `columns` جديدة يستبدلها.
+يُصدر التثبيت الحدث `move` بالقيمة `{ from, to, card, board }`، حيث `from` و`to` خليتان `{ col, row }` و`board` هي اللوحة كلها بعد النقل. ويُصدر التثبيت نفسه الحدث `update:columns` باللوحة الجديدة، فيكفي `v-model:columns="columns"` لإبقاء مصفوفتك متزامنة من دون معالج `onMove` (ولا يُصدر Escape أيًّا منهما). يحتفظ المكوّن بتلك اللوحة أيضًا، فيعمل من دون تحكم خارجي؛ وتمرير مصفوفة `columns` جديدة يستبدلها.
 
 ## لوحة المفاتيح والتركيز {#keyboard}
 

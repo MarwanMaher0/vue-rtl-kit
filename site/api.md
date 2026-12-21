@@ -159,7 +159,7 @@ Use the [kanban board guide](/guide/kanban-board) for component and custom marku
 | `boardColumnName` | `(names: readonly string[] \| undefined, col: number, locale?: string) => string` | `names[col]`, or a numbered fallback in the language of `locale`. |
 | `boardLanguage` | `(locale?: string) => 'ar' \| 'en'` | The language announcements are written in. |
 | `useBoard` | `(options: UseBoardOptions) => UseBoardReturn` | Accepts `columns` (ref, getter or array), optional `dir`, `names`, `locale`, `getLabel` and `onMove`. Returns `board`, `focus`, `grabbed`, `announcement`, `onKeydown`, `grab`, `drop`, `cancel`, `columnName` and `dir`. |
-| `KanbanBoard` | `columns`, `dir`, `names`, `locale`, `getLabel`; `column` and `card` slots; `move` event | Locally imported board whose first column sits on the inline start (right in RTL), with one roving tab stop, keyboard card moves, and a polite live region. |
+| `KanbanBoard` | `columns`, `dir`, `names`, `locale`, `getLabel`; `column` and `card` slots; `move` and `update:columns` events | Locally imported board whose first column sits on the inline start (right in RTL), with one roving tab stop, keyboard card moves, and a polite live region. |
 
 ## Roving focus {#roving-focus}
 

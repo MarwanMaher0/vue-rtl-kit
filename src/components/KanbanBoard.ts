@@ -44,6 +44,8 @@ const component = /*#__PURE__*/ defineComponent({
   emits: {
     /** A card was dropped somewhere else. */
     move: (_change: BoardChange<unknown>) => true,
+    /** The board after a drop, for `v-model:columns`. */
+    'update:columns': (_board: unknown[][]) => true,
   },
   slots: Object as SlotsType<{ column: BoardColumnSlotProps, card: BoardCardSlotProps }>,
   setup(props, { emit, slots }) {
@@ -58,7 +60,10 @@ const component = /*#__PURE__*/ defineComponent({
       names: () => props.names,
       locale: () => props.locale,
       getLabel: props.getLabel ? card => props.getLabel!(card as never) : undefined,
-      onMove: change => emit('move', change),
+      onMove: (change) => {
+        emit('move', change)
+        emit('update:columns', change.board)
+      },
     })
 
     function focusOn(col: number, row: number): void {
@@ -84,6 +89,8 @@ const component = /*#__PURE__*/ defineComponent({
         ref: root,
         class: 'rtl-board',
         dir: dir.value,
+        // Columns side by side, first one at the inline start; `style` on the board overrides it.
+        style: { display: 'flex', alignItems: 'flex-start' },
         onKeydown,
       }, [
         ...board.value.map((cards, index) => {
@@ -133,11 +140,11 @@ const component = /*#__PURE__*/ defineComponent({
  * A keyboard kanban board whose columns follow the reading direction: the
  * first column is on the left in LTR and on the right in RTL, and the arrow
  * keys mirror with it. Import it locally and style it with the `rtl-board`
- * classes; it ships no stylesheet.
+ * classes; it ships no stylesheet, only an inline flex layout you can override.
  *
  * Arrow keys move one roving tab stop across the cards, Space or Enter grabs
  * the focused card, the arrows then move that card through a preview, Space
- * or Enter drops it and emits `move`, and Escape puts it back. The `column`
+ * or Enter drops it and emits `move` and `update:columns` (for `v-model:columns`), and Escape puts it back. The `column`
  * slot renders a column header, the `card` slot renders a card; both default
  * to plain text. A polite live region inside the board announces every grab,
  * move, drop and cancel in English or Arabic.

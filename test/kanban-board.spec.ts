@@ -113,6 +113,95 @@ describe('KanbanBoard', () => {
     }
   })
 
+  it('lays the columns out side by side by default, and a style on the board overrides it', () => {
+    const wrapper = mountBoard({ dir: 'rtl' })
+    try {
+      const board = wrapper.get<HTMLElement>('.rtl-board').element
+      expect(board.style.display).toBe('flex')
+      expect(board.style.alignItems).toBe('flex-start')
+      expect(board.getAttribute('style')).not.toMatch(/\b(left|right)\b/)
+    }
+    finally {
+      wrapper.unmount()
+    }
+    const custom = mount(KanbanBoard, {
+      attachTo: document.body,
+      props: { columns },
+      attrs: { style: 'display: grid' },
+    })
+    try {
+      expect(custom.get<HTMLElement>('.rtl-board').element.style.display).toBe('grid')
+    }
+    finally {
+      custom.unmount()
+    }
+  })
+
+  it('emits update:columns with the new board on drop, so v-model:columns works', async () => {
+    const Host = defineComponent({
+      setup() {
+        const model = ref<string[][]>([['a', 'b'], ['c'], []])
+        return () => h(KanbanBoard, {
+          'columns': model.value,
+          'onUpdate:columns': (board: unknown[][]) => { model.value = board as string[][] },
+          'names': ['Backlog', 'Doing', 'Done'],
+          'dir': 'ltr',
+        })
+      },
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    try {
+      cellOf(wrapper, 0, 0).focus()
+      await press(' ')
+      await press('ArrowRight')
+      // Nothing is committed while the card is only being previewed.
+      const board = wrapper.findComponent(KanbanBoard)
+      expect(board.emitted('update:columns')).toBeUndefined()
+      await press(' ')
+      expect(board.emitted('update:columns')).toEqual([[[['b'], ['a', 'c'], []]]])
+      expect(board.props('columns')).toEqual([['b'], ['a', 'c'], []])
+      // Escape commits nothing.
+      await press(' ')
+      await press('ArrowRight')
+      await press('Escape')
+      expect(board.emitted('update:columns')).toHaveLength(1)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps the DOM focus on the card through grab, move, drop and Escape', async () => {
+    const wrapper = mountBoard({ dir: 'rtl' })
+    try {
+      cellOf(wrapper, 0, 0).focus()
+      await press(' ')
+      expect(document.activeElement).toBe(cellOf(wrapper, 0, 0))
+      expect(document.activeElement?.textContent).toBe('a')
+      // ArrowLeft is the inline-end key in RTL: the card goes to the second column.
+      await press('ArrowLeft')
+      expect(document.activeElement).toBe(cellOf(wrapper, 1, 0))
+      expect(document.activeElement?.textContent).toBe('a')
+      await press('ArrowDown')
+      expect(document.activeElement).toBe(cellOf(wrapper, 1, 1))
+      expect(document.activeElement?.textContent).toBe('a')
+      await press('Escape')
+      expect(document.activeElement).toBe(cellOf(wrapper, 0, 0))
+      expect(document.activeElement?.textContent).toBe('a')
+      expect(wrapper.find('[data-grabbed]').exists()).toBe(false)
+      // Grab, move and drop: the focus stays on the dropped card.
+      await press(' ')
+      await press('ArrowLeft')
+      await press(' ')
+      expect(document.activeElement).toBe(cellOf(wrapper, 1, 0))
+      expect(document.activeElement?.textContent).toBe('a')
+      expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(1)
+    }
+    finally {
+      wrapper.unmount()
+    }
+  })
+
   it('renders the column and card slots, and follows a click', async () => {
     const wrapper = mount(defineComponent({
       setup: () => () => h(KanbanBoard, { columns, names: ['Backlog', 'Doing', 'Done'], dir: 'rtl', 'aria-label': 'Tasks' }, {

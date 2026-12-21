@@ -160,7 +160,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `boardColumnName` | `(names: readonly string[] \| undefined, col: number, locale?: string) => string` | القيمة `names[col]`، أو اسم مرقّم بديل بلغة `locale`. |
 | `boardLanguage` | `(locale?: string) => 'ar' \| 'en'` | اللغة التي تُكتب بها الإعلانات. |
 | `useBoard` | `(options: UseBoardOptions) => UseBoardReturn` | تقبل `columns` (مرجعًا أو دالّة قراءة أو مصفوفة) واختياريًا `dir` و`names` و`locale` و`getLabel` و`onMove`. تعيد `board` و`focus` و`grabbed` و`announcement` و`onKeydown` و`grab` و`drop` و`cancel` و`columnName` و`dir`. |
-| `KanbanBoard` | `columns` و`dir` و`names` و`locale` و`getLabel`؛ فتحتا `column` و`card`؛ الحدث `move` | مكوّن تستورده محليًا يقع عموده الأول عند بداية السطر (اليمين في RTL)، بموضع توقّف متنقّل واحد ونقل للبطاقات بلوحة المفاتيح ومنطقة إعلان مهذّبة. |
+| `KanbanBoard` | `columns` و`dir` و`names` و`locale` و`getLabel`؛ فتحتا `column` و`card`؛ الحدثان `move` و`update:columns` | مكوّن تستورده محليًا يقع عموده الأول عند بداية السطر (اليمين في RTL)، بموضع توقّف متنقّل واحد ونقل للبطاقات بلوحة المفاتيح ومنطقة إعلان مهذّبة. |
 
 ## التركيز المتنقل {#roving-focus}
 

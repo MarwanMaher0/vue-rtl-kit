@@ -7,17 +7,9 @@ import { attachHost, removeHosts } from './hosts'
 
 afterEach(removeHosts)
 
-const STYLE = `
-  .rtl-board { display: flex; gap: 8px; align-items: flex-start; }
-  .rtl-board-column { inline-size: 120px; }
-  .rtl-board-card { block-size: 24px; }
-`
-
+// No stylesheet and no injected style: the default layout alone must put the columns side by side.
 it('puts the first column on the right in RTL and focuses column 2 with ArrowLeft', async () => {
   const host = attachHost(document.createElement('section'))
-  const style = document.createElement('style')
-  style.textContent = STYLE
-  host.append(style)
   const wrapper = mount(KanbanBoard, {
     attachTo: host,
     props: {
@@ -52,6 +44,9 @@ it('puts the first column on the right in RTL and focuses column 2 with ArrowLef
     expect(columns[1]!.left).toBeGreaterThan(columns[2]!.left)
     expect(columns[0]!.right).toBeGreaterThan(columns[1]!.right)
     expect(columns[0]!.width).toBeGreaterThan(0)
+    // Side by side: all three columns start at the same height.
+    expect(columns[1]!.top).toBe(columns[0]!.top)
+    expect(columns[2]!.top).toBe(columns[0]!.top)
 
     // ArrowLeft is the inline-end key in RTL, so it focuses the second column.
     wrapper.get<HTMLElement>('.rtl-board-card[data-col="0"][data-row="0"]').element.focus()

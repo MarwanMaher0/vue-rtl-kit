@@ -17,14 +17,10 @@ const columns = ref([
   [],
 ])
 const names = ['قائمة الانتظار', 'قيد التنفيذ', 'مكتمل']
-
-function onMove({ board }: { board: string[][] }) {
-  columns.value = board
-}
 </script>
 
 <template>
-  <KanbanBoard :columns="columns" :names="names" dir="rtl" aria-label="المهام" @move="onMove">
+  <KanbanBoard v-model:columns="columns" :names="names" dir="rtl" aria-label="المهام">
     <template #column="{ name, cards }">
       <h2>{{ name }} <small>({{ cards.length }})</small></h2>
     </template>
@@ -54,9 +50,9 @@ function onMove({ board }: { board: string[][] }) {
 
 The `column` slot receives `{ index, name, cards }` and fills the header; without it the header shows the column name. The `card` slot receives `{ card, col, row, grabbed }`; without it a card renders as text, never as HTML. `getLabel` names a card in the announcements, and `locale` picks their language. Attributes such as `aria-label` fall through to the board element.
 
-The component ships no stylesheet: lay the columns out with `display: flex` or `grid` and let the `dir` attribute of the board do the mirroring. Set `dir` explicitly, or inherit it from the nearest `<RtlProvider>` or `createRtl()` context; without either, the board is LTR.
+The component ships no stylesheet, but the board root carries an inline `display: flex; align-items: flex-start` layout, so the columns sit side by side with the first one at the inline start (right in RTL) without any CSS. Override it with a `style` or `class` on the board (for example `display: grid`) and let the `dir` attribute do the mirroring. Set `dir` explicitly, or inherit it from the nearest `<RtlProvider>` or `createRtl()` context; without either, the board is LTR.
 
-A drop emits `move` with `{ from, to, card, board }`, where `from` and `to` are `{ col, row }` cells and `board` is the whole board after the move. The component also keeps that board itself, so it works uncontrolled; passing a new `columns` array replaces it.
+A drop emits `move` with `{ from, to, card, board }`, where `from` and `to` are `{ col, row }` cells and `board` is the whole board after the move. The same drop emits `update:columns` with the new board, so `v-model:columns="columns"` keeps your array in sync without an `onMove` handler (Escape emits neither). The component also keeps that board itself, so it works uncontrolled; passing a new `columns` array replaces it.
 
 ## Keyboard and focus {#keyboard}
 
