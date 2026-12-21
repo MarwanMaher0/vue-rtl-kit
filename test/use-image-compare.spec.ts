@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import { createRtl } from '../src/core'
 import { useImageCompare } from '../src/composables/useImageCompare'
 
@@ -138,5 +138,33 @@ describe('useImageCompare', () => {
     handleProps.value.onPointerdown(pointerEvent('pointerdown', { clientX: 100, currentTarget: target }))
     handleProps.value.onPointercancel(pointerEvent('pointercancel'))
     expect((target as unknown as { releasePointerCapture: ReturnType<typeof vi.fn> }).releasePointerCapture).toHaveBeenCalledWith(1)
+  })
+
+  it('ends a drag when the owning scope is disposed', () => {
+    const position = ref(50)
+    const releasePointerCapture = vi.fn()
+    const target = {
+      setPointerCapture: vi.fn(),
+      releasePointerCapture,
+      hasPointerCapture: vi.fn(() => true),
+    } as unknown as Element
+    const container = ref({ getBoundingClientRect: () => ({ left: 0, width: 200 } as DOMRect) } as HTMLElement)
+    const scope = effectScope()
+    const handlers = scope.run(() => useImageCompare({ position, container }))!.handleProps.value
+
+    handlers.onPointerdown(pointerEvent('pointerdown', { clientX: 100, currentTarget: target }))
+    handlers.onPointermove(pointerEvent('pointermove', { clientX: 150 }))
+    expect(position.value).toBe(75)
+    expect(releasePointerCapture).not.toHaveBeenCalled()
+
+    scope.stop()
+    expect(releasePointerCapture).toHaveBeenCalledTimes(1)
+    expect(releasePointerCapture).toHaveBeenCalledWith(1)
+
+    // Later moves and the late pointerup change nothing.
+    handlers.onPointermove(pointerEvent('pointermove', { clientX: 20 }))
+    handlers.onPointerup(pointerEvent('pointerup', { clientX: 20 }))
+    expect(position.value).toBe(75)
+    expect(releasePointerCapture).toHaveBeenCalledTimes(1)
   })
 })

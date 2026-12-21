@@ -50,6 +50,11 @@ describe('comparePosition', () => {
     expect(comparePosition({ clientX: 0, rect, dir: 'rtl' })).toBe(100)
   })
 
+  it('returns 0 instead of throwing when the rect is missing', () => {
+    expect(comparePosition({ clientX: 200, rect: undefined as never })).toBe(0)
+    expect(comparePosition({ clientX: 200, rect: null as never, dir: 'rtl' })).toBe(0)
+  })
+
   it('returns 0 for invalid rect widths or non-finite inputs', () => {
     expect(comparePosition({ clientX: 200, rect: { left: 100, width: 0 }, dir: 'ltr' })).toBe(0)
     expect(comparePosition({ clientX: 200, rect: { left: 100, width: -50 }, dir: 'rtl' })).toBe(0)
@@ -161,6 +166,40 @@ describe('compareKeyboard', () => {
     expect(compareKeyboard('Enter', { position: 50, dir: 'ltr' })).toBeNull()
     expect(compareKeyboard('Escape', { position: 50, dir: 'rtl' })).toBeNull()
     expect(compareKeyboard('a', { position: 50, dir: 'ltr' })).toBeNull()
+  })
+})
+
+describe('rounding and bidi marks', () => {
+  it('rounds clip-path percentages to 4 decimals instead of printing float noise', () => {
+    expect(compareClip(33.33333, 'ltr')).toEqual({ before: 'inset(0 66.6667% 0 0)', after: 'inset(0 0 0 33.3333%)' })
+    expect(compareClip(33.33333, 'rtl')).toEqual({ before: 'inset(0 0 0 66.6667%)', after: 'inset(0 33.3333% 0 0)' })
+    expect(compareClip(99.9, 'ltr')).toEqual({ before: 'inset(0 0.1% 0 0)', after: 'inset(0 0 0 99.9%)' })
+    expect(compareClip(99.9, 'rtl')).toEqual({ before: 'inset(0 0 0 0.1%)', after: 'inset(0 99.9% 0 0)' })
+    // Whole numbers and the ends are untouched.
+    expect(compareClip(0).before).toBe('inset(0 100% 0 0)')
+    expect(compareClip(100).before).toBe('inset(0 0% 0 0)')
+    expect(compareClip(25).after).toBe('inset(0 0 0 25%)')
+    for (const p of [0.1, 0.7, 33.33333, 66.666666, 99.9, 12.3456789]) {
+      expect(compareClip(p).before).not.toMatch(/\d\.\d{5,}/)
+      expect(compareClip(p, 'rtl').after).not.toMatch(/\d\.\d{5,}/)
+    }
+  })
+
+  it('rounds aria-valuenow to 4 decimals', () => {
+    expect(compareAria(33.33333)['aria-valuenow']).toBe(33.3333)
+    expect(compareAria(99.9)['aria-valuenow']).toBe(99.9)
+    expect(compareAria(0.09999999999999432)['aria-valuenow']).toBe(0.1)
+    expect(compareAria(50)['aria-valuenow']).toBe(50)
+  })
+
+  it('strips bidi marks from aria-valuetext and keeps the exact text', () => {
+    expect(compareAria(33.3333, { locale: 'ar' })['aria-valuetext']).toBe('\u0663\u0663\u066B\u0663\u066A')
+    expect(compareAria(50, { locale: 'ar-EG' })['aria-valuetext']).toBe('\u0665\u0660\u066A')
+    expect(compareAria(33.3333, { locale: 'ar-EG-u-nu-latn' })['aria-valuetext']).toBe('33.3%')
+    expect(compareAria(50, { locale: 'en' })['aria-valuetext']).toBe('50%')
+    for (const locale of ['ar', 'ar-SA', 'ar-EG-u-nu-latn', 'en', 'fa', 'he']) {
+      expect(compareAria(41, { locale })['aria-valuetext']).not.toMatch(/[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/)
+    }
   })
 })
 

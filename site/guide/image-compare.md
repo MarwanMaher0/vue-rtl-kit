@@ -59,7 +59,27 @@ const { handleStyle, clipStyles, handleProps } = useImageCompare({
 </template>
 ```
 
-`handleStyle` uses logical CSS (`inset-block: 0` and `inset-inline-start`). `handleProps` includes `role="slider"`, `tabindex="0"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` (Arabic-Indic digits in Arabic locales), and pointer/keyboard handlers with pointer capture.
+`handleStyle` uses logical CSS (`inset-block: 0` and `inset-inline-start`). `handleProps` includes `role="slider"`, `tabindex="0"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` (Arabic-Indic digits in Arabic locales), and pointer/keyboard handlers with pointer capture. `aria-valuenow` and the `clip-path` percentages are rounded to 4 decimals, and `aria-valuetext` has the Unicode bidi marks that `Intl` adds around the percent sign removed, so it is a plain string you can compare exactly.
+
+## Style the handle
+
+The handle has a 20px hit area but draws nothing by default, and the layers stack only if you place them. Add a line, a focus ring and the layout for custom markup yourself:
+
+```css
+.rtl-compare-handle, .handle {
+  inline-size: 20px;
+  margin-inline-start: -10px; /* centre the 20px hit area on the split */
+  background: linear-gradient(#fff, #fff) center / 2px 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+}
+.rtl-compare-handle:focus-visible, .handle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.compare { position: relative; overflow: hidden; aspect-ratio: 16 / 9; }
+.layer { position: absolute; inset: 0; }
+.layer img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+```
 
 ## Keyboard controls
 

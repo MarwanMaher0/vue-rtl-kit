@@ -54,6 +54,14 @@ function clampPercent(value: number): number {
   return value >= 100 ? 100 : value
 }
 
+/** Round to 4 decimals so float noise such as `66.66667000000001` never reaches CSS or ARIA. */
+function round4(value: number): number {
+  return Math.round(value * 1e4) / 1e4
+}
+
+/** Unicode bidi marks, embeddings and isolates that `Intl` adds around percent signs. */
+const BIDI_MARKS = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g
+
 function isArabic(locale: string): boolean {
   return /^ar(?:[-_]|$)/i.test(locale.trim())
 }
@@ -61,9 +69,11 @@ function isArabic(locale: string): boolean {
 /**
  * Convert a pointer X coordinate into a percentage from `0` to `100` measured
  * from the inline start edge (left in LTR, right in RTL), clamped to bounds.
- * Returns `0` for non-finite coordinates or a non-positive width.
+ * Returns `0` for non-finite coordinates, a non-positive width or a missing rect.
  */
-export function comparePosition({ clientX, rect: { left, width }, dir = 'ltr' }: ComparePositionOptions): number {
+export function comparePosition({ clientX, rect, dir = 'ltr' }: ComparePositionOptions): number {
+  const left = rect?.left
+  const width = rect?.width as number
   if (!Number.isFinite(clientX) || !Number.isFinite(left) || !Number.isFinite(width) || width <= 0) return 0
   const offset = dir === 'rtl' ? left + width - clientX : clientX - left
   return clampPercent((offset / width) * 100)
@@ -75,8 +85,8 @@ export function comparePosition({ clientX, rect: { left, width }, dir = 'ltr' }:
  * LTR, right in RTL), and `after` fills the remainder from the inline end.
  */
 export function compareClip(position: number, dir: Direction = 'ltr'): CompareClip {
-  const p = clampPercent(position)
-  const rest = 100 - p
+  const p = round4(clampPercent(position))
+  const rest = round4(100 - p)
   if (dir === 'rtl') {
     return {
       before: `inset(0 0 0 ${rest}%)`,
@@ -118,10 +128,13 @@ export function compareKeyboard(
 /**
  * Build WAI-ARIA slider attributes for a before/after comparison handle.
  * Formats `aria-valuetext` as a percentage with Arabic-Indic digits for
- * Arabic locales unless the locale tag explicitly sets `-u-nu-`.
+ * Arabic locales unless the locale tag explicitly sets `-u-nu-`. Unicode bidi
+ * marks that `Intl` inserts around the percent sign are removed: they are
+ * announced by some screen readers and break exact string comparisons, and the
+ * text sits in an attribute, not in rendered content, so it needs no isolation.
  */
 export function compareAria(position: number, { label, locale = 'en' }: CompareAriaOptions = {}): CompareAria {
-  const value = clampPercent(position)
+  const value = round4(clampPercent(position))
   const tag = locale.trim().replace(/_/g, '-') || 'en'
   const ar = isArabic(tag)
   const numberingSystem = ar && !/-nu-/i.test(tag) ? 'arab' : undefined
@@ -139,6 +152,6 @@ export function compareAria(position: number, { label, locale = 'en' }: CompareA
     'aria-valuemin': 0,
     'aria-valuemax': 100,
     'aria-valuenow': value,
-    'aria-valuetext': formatter.format(value / 100),
+    'aria-valuetext': formatter.format(value / 100).replace(BIDI_MARKS, ''),
   }
 }

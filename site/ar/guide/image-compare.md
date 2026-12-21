@@ -59,7 +59,27 @@ const { handleStyle, clipStyles, handleProps } = useImageCompare({
 </template>
 ```
 
-تستخدم `handleStyle` خصائص CSS منطقية (`inset-block: 0` و`inset-inline-start`). وتحمل `handleProps` سمات `role="slider"` و`tabindex="0"` و`aria-valuemin` و`aria-valuemax` و`aria-valuenow` و`aria-valuetext` (بأرقام عربية هندية للغات `ar`) مع مستمعات المؤشر ولوحة المفاتيح.
+تستخدم `handleStyle` خصائص CSS منطقية (`inset-block: 0` و`inset-inline-start`). وتحمل `handleProps` سمات `role="slider"` و`tabindex="0"` و`aria-valuemin` و`aria-valuemax` و`aria-valuenow` و`aria-valuetext` (بأرقام عربية هندية للغات `ar`) مع مستمعات المؤشر ولوحة المفاتيح. تُقرَّب `aria-valuenow` ونسب `clip-path` إلى 4 منازل عشرية، وتُحذف من `aria-valuetext` علامات الاتجاه التي يضيفها `Intl` حول علامة النسبة المئوية، فتصبح نصًّا عاديًّا يمكن مقارنته حرفيًّا.
+
+## تنسيق المقبض
+
+للمقبض منطقة لمس بعرض 20px لكنه لا يرسم شيئًا افتراضيًا، ولا تتراكب الطبقتان إلا إذا وضعتهما بنفسك. أضف خطًّا وحلقة تركيز وتخطيط العناصر المخصّصة بنفسك:
+
+```css
+.rtl-compare-handle, .handle {
+  inline-size: 20px;
+  margin-inline-start: -10px; /* centre the 20px hit area on the split */
+  background: linear-gradient(#fff, #fff) center / 2px 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+}
+.rtl-compare-handle:focus-visible, .handle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.compare { position: relative; overflow: hidden; aspect-ratio: 16 / 9; }
+.layer { position: absolute; inset: 0; }
+.layer img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+```
 
 ## اختصارات لوحة المفاتيح
 
