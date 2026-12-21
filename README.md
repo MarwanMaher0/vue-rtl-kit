@@ -102,8 +102,8 @@ budgets are set to their measured byte counts plus fixed `+256 B` (`0.25 kB`) ra
 
 | Entry point | Artifact | Raw (current / budget) | Gzip (current / budget) |
 | --- | --- | --- | --- |
-| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 510.27 kB / ≤ 510.52 kB | 161.97 kB / ≤ 162.07 kB |
-| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 380.31 kB / ≤ 380.56 kB | 141.70 kB / ≤ 141.80 kB |
+| `vue-rtl-kit` (ESM) | `dist/vue-rtl-kit.js` | 519.28 kB / ≤ 519.53 kB | 163.94 kB / ≤ 164.04 kB |
+| `vue-rtl-kit` (CJS) | `dist/vue-rtl-kit.cjs` | 386.97 kB / ≤ 387.22 kB | 143.41 kB / ≤ 143.51 kB |
 | `vue-rtl-kit/nuxt` | `dist/nuxt/module.js` | 3.08 kB / ≤ 3.25 kB | 1.12 kB / ≤ 1.50 kB |
 | `vue-rtl-kit/nuxt` (runtime plugin) | `dist/nuxt/runtime/plugin.js` | 2.77 kB / ≤ 3.00 kB | 1.02 kB / ≤ 1.20 kB |
 | `vue-rtl-kit/styles.css` | `dist/styles.css` | 7.10 kB / ≤ 8.00 kB | 1.91 kB / ≤ 2.50 kB |
@@ -157,6 +157,9 @@ result against the size and dependency limits below:
 | `{ switchThumbOffset }` | 0.17 kB / < 4.00 kB | `vue`, components, directives, collation |
 | `{ useSwitch }` | 1.67 kB / < 4.00 kB | components, directives, collation |
 | `{ ToggleSwitch }` | 2.25 kB / < 4.00 kB | collation |
+| `{ swipeProgress, swipeSettle, swipeKeyboard, swipeStyle }` | 0.55 kB / < 4.00 kB | `vue`, components, directives, collation |
+| `{ useSwipeRow }` | 1.98 kB / < 4.00 kB | components, directives, collation |
+| `{ SwipeRow }` | 2.50 kB / < 4.00 kB | collation |
 | `{ resolvePlacement }` | 0.36 kB / ≤ 2.00 kB | `vue`, collation |
 | `{ getScrollInline }` | 0.36 kB / ≤ 2.00 kB | `vue` |
 | `{ scrollToInline }` | 0.41 kB / ≤ 2.00 kB | `vue` |
@@ -420,6 +423,7 @@ excluded from `ModuleOptions`.
 | `useDrawer(options)` | `UseDrawerReturn` | Direction-aware [drawer and sheet](#rtl-drawers-and-sheets) state for your own markup: `panelProps`, `backdropProps`, `onKeydown`, `swipeHandlers`, logical insets (`start` sits at the right in RTL), modal focus trap, Escape handling, and scrollbar-gutter scroll lock; SSR-safe. |
 | `useVirtualList(options)` | `UseVirtualListReturn` | [Virtual list](#rtl-virtual-lists) state for your own markup, measured from the inline start: the rendered `items` with logical styles, `totalSize`, `scrollToIndex`, `onScroll`, and `onKeydown` with arrows that mirror in RTL. Keeps the logical offset when the direction changes; SSR-safe. |
 | `useSwitch(options)` | `UseSwitchReturn` (`checked`, `toggle`, `thumbStyle`, `rootProps`, `onKeydown`, `onPointerdown`) | Reactive [toggle switch](#rtl-toggle-switches) state for your own markup: `role="switch"` ARIA, a thumb translated by `+travel` in LTR and `-travel` in RTL, Space and Enter toggling, direction-mirrored arrow keys, and pointer drags that decide the state past half the travel; SSR-safe and cleaned up on unmount. |
+| `useSwipeRow(options?)` | `UseSwipeRowReturn` (`state`, `rowStyle`, `onPointerdown`, `onKeydown`, `open`, `close`, `dir`) | Reactive [swipe row](#rtl-swipe-rows) state for your own markup: context-aware direction, clamped pointer drags, monotonic velocity-aware settle, mirrored arrows, and `Escape` close; SSR-safe. |
 | `useMenu(options)` | `UseMenuReturn` | State for a nested [menu](#menus-and-submenus): the open path, direction-aware arrow keys, focus that follows the open levels, ARIA props, and submenu placement for your own markup; SSR-safe. |
 | `useBreadcrumbs(options)` | `UseBreadcrumbsReturn` | Reactive [breadcrumbs](#breadcrumbs) with a collapsed trail, direction-aware separators, isolated labels, expand and collapse, a schema.org list, and optional width fitting through a `ResizeObserver`; SSR-safe. |
 | `useReorderList(model, options)` | `UseReorderListReturn<T, K>` | [Keyboard reordering](#rtl-keyboard-reordering) for lists and grids with RTL-aware focus, a cancellable preview, and localized live announcements; SSR-safe. |
@@ -497,6 +501,7 @@ excluded from `ModuleOptions`.
 | `<ToastRegion>` | `limit` (`3`), `position` (`'top-end'`), `dir`, `label` | [RTL toasts](#rtl-toasts) at a logical corner, with a `toast` slot (`{ toast, dismiss }`). Push through a template ref (`push`, `dismiss`, `clear`, `pauseAll`, `resumeAll`). Import locally. |
 | `<VirtualList>` | `count`, `itemSize` (required: a number, an array or `(index) => size`), `axis` (`'block'`, so pass `'inline'` for a horizontal list), `dir`, `overscan` (`3`), `gap` (`0`), `viewportSize` (`0`, for the first render and the server), `label` | [RTL virtual list](#rtl-virtual-lists) that renders only the visible items, starts at the right edge in RTL, and exposes `scrollToIndex` through a template ref. Default slot `{ index, active, offset, size }`. Import locally. |
 | `<ToggleSwitch>` | `v-model`, `dir`, `disabled`, `label`, `travel` (`20`) | [RTL toggle switch](#rtl-toggle-switches) with `role="switch"`, a thumb that sits at the inline start and slides toward the inline end when checked (left in RTL), Space/Enter and mirrored arrow keys, and pointer drags; emits `update:modelValue`. Import locally. |
+| `<SwipeRow>` | `dir`, `maxReveal` (`120`), `modelValue` | [RTL swipe row](#rtl-swipe-rows) with `default`, `start`, and `end` slots, logical insets, and mirrored pointer/keyboard handling; emits `update:modelValue`. Import locally. |
 | `<ComboBox>` | `items` (required), `v-model`, `label`, `mode` (`'contains'`), `dir`, `placeholder`, `locale` | [Arabic-aware autocomplete](#combobox-autocomplete) with a listbox popup, folded contains/prefix/fuzzy matching, caret-safe arrow keys in RTL, a scoped `#option` slot, logical-property layout, and a polite live region. Import locally. |
 | `<ShortcutHint>` | `shortcut`, `locale?`, `platform?`, `dir?` | Display a [keyboard shortcut](#keyboard-shortcuts) with platform-specific keys and Arabic labels, isolated from surrounding bidi text. Import locally. |
 
@@ -855,6 +860,10 @@ const darkMode = ref(false)
 Without `dir` the component follows the nearest `<RtlProvider>` or `createRtl()` store, then `'ltr'`. Space and Enter toggle it, the arrow toward the inline end turns it on (ArrowRight in LTR, ArrowLeft in RTL), and a pointer drag follows the thumb: releasing past half the travel selects an end, a shorter drag snaps back, and a plain tap toggles. `disabled` removes it from the tab order and ignores input, `label` becomes `aria-label`, and the root is a `role="switch"` button with a `span.rtl-switch-thumb` inside. It ships inline base layout only, so no stylesheet is required. Pass `modelValue` for controlled use, or omit it to let the component manage its own state and still emit `update:modelValue`. Use `useSwitch` for your own markup, or the Vue-free `switchThumbOffset`, `switchDragEnd`, `switchKeyboard` and `switchAria` for the offset, drag-release, key and ARIA rules alone. See the [toggle switch guide](./site/guide/toggle-switch.md) ([العربية](./site/ar/guide/toggle-switch.md)).
 
 **مفاتيح التبديل:** يجلس مقبض المفتاح عند بداية السطر وينزلق نحو نهايته عند التفعيل، فيظهر المفتاح المفعّل على اليسار في الواجهة العربية وعلى اليمين في الإنجليزية. تبدّل المسافة وEnter المفتاح، وتتبادل الأسهم الأفقيّة جهتيها في RTL، ويتبع المقبض السحب بالمؤشر. راجع [دليل مفاتيح التبديل](./site/ar/guide/toggle-switch.md).
+
+### RTL swipe rows
+
+Swipe rows reveal leading and trailing action panels anchored with logical insets (`inset-inline-start` and `inset-inline-end`). Dragging toward the inline end (right in LTR, left in RTL) uncovers the `start` action, clamped to `maxReveal`. Use `SwipeRow` locally, `useSwipeRow` for custom markup, or the pure helpers `swipeProgress`, `swipeSettle`, `swipeKeyboard`, and `swipeStyle` outside Vue. See the [swipe row guide](./site/guide/swipe-row.md) ([العربية](./site/ar/guide/swipe-row.md)).
 
 ### Menus and submenus
 

@@ -35,6 +35,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | حالة [الإكمال التلقائي](#combobox) التفاعلية: خيارات `filtered` مطويّة، ومراجع `open`/`active`، وخصائص `inputProps`/`listboxProps`/`optionProps` جاهزة للربط، و`announcement` موطّن؛ آمنة مع SSR. |
 | `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | [قائمة افتراضية](#virtual-list) مقيسة من بداية السطر: العناصر المعروضة `items` بأنماط منطقية، و`totalSize`، و`scrollToIndex`، وأسهم تنعكس في RTL؛ آمنة مع SSR. |
 | `useSwitch` | `(options: UseSwitchOptions) => UseSwitchReturn` | حالة [مفتاح التبديل](#switch) التفاعلية: `checked` و`toggle` و`thumbStyle` و`rootProps` جاهزة للربط مع معالجة لوحة المفاتيح وسحب المؤشر حسب الاتجاه؛ آمنة مع SSR. |
+| `useSwipeRow` | `(options?: UseSwipeRowOptions) => UseSwipeRowReturn` | حالة [صفّ السحب](#swipe-row) التفاعلية: `state` و`rowStyle` و`onPointerdown` و`onKeydown` و`open` و`close` و`dir`؛ آمنة مع SSR. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | تربط [اختصار لوحة مفاتيح](#keyboard-shortcuts) بهدف وحالة تفعيل تفاعليين؛ تستمع بعد التركيب وتزيل المستمع عند إلغاء التركيب. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | مراجع محسوبة `mirrored` و`style` و`class` لاسم أيقونة، تتبع نطاق الاتجاه الحالي أو الخيار `dir`. راجع [عكس الأيقونات](#rtl-icon). آمنة مع SSR. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | [فهرس هجائي](#alphabet-index) تفاعلي يعيد المرجعين المحسوبين `sections` و`letters`، ودالة `scrollTo(letter)` للتمرير عند تهيئته. يعمل عند العرض على الخادم. |
@@ -97,6 +98,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `ComboBox` | `<ComboBox v-model="city" :items="cities" dir="rtl" />` | مكوّن [إكمال تلقائي](#combobox) واعٍ بالعربية يُستورد محليًا، بقائمة منبثقة ومطابقة مطويّة وأسهم لا تسرق مؤشر الكتابة ومنفذ `#option` ذي نطاق. |
 | `VirtualList` | `<VirtualList :count="5000" :item-size="160" axis="inline" />` | مكوّن [قائمة افتراضية](#virtual-list) يُستورد محليًا، يعرض العناصر الظاهرة فقط، ويمرّر من الحافة اليمنى في RTL، ويتيح `scrollToIndex`. |
 | `ToggleSwitch` | `<ToggleSwitch v-model="darkMode" dir="rtl" label="الوضع الليلي" />` | [مفتاح تبديل](#switch) يُستورد محليًا بدور `role="switch"` ومقبض ينزلق نحو نهاية السطر ودعم للسحب ولوحة المفاتيح وحدث `update:modelValue`. |
+| `SwipeRow` | `<SwipeRow v-model="state" dir="rtl" :max-reveal="100" />` | [صفّ سحب](#swipe-row) يُستورد محليًا بمنافذ `default` و`start` و`end` وإزاحات منطقية وسحب ولوحة مفاتيح معكوسة في RTL. |
 | `vRtl` | `const vRtl: ObjectDirective<HTMLElement, RtlDirectiveValue>` | تنفيذ `v-rtl` متوافق مع العرض من جهة الخادم. |
 | `rtlDirective` | `const rtlDirective: ObjectDirective<HTMLElement, RtlDirectiveValue>` | اسم بديل لـ `vRtl`. |
 | `vDigits` | `v-digits` أو `v-digits="{ to, decimal }"` | يحوّل الأرقام عند الكتابة واللصق قبل أن يقرأ `v-model` قيمة الحقل. راجع [دليل توحيد الأرقام](/ar/guide/v-digits). |
@@ -298,6 +300,33 @@ export interface GridFocusController {
 | `#prev` و`#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | أيقونة السهم في الزر المعني. |
 
 تستبدل المنافذ المحتوى فقط، مع الإبقاء على الزر أو عنصر `span` الحاوي وتسميات الإتاحة ومعالجة النقر وإدارة التركيز.
+
+## صفّ السحب {#swipe-row}
+
+استورد `swipeProgress` و`swipeSettle` و`swipeKeyboard` و`swipeStyle` و`SWIPE_ROW_MIN_VELOCITY` و`useSwipeRow` و`SwipeRow` من `vue-rtl-kit`. لا تعتمد الدوال المساعدة على Vue ولا على DOM وتستورد الأنواع المشتركة فقط. راجع [دليل صفوف السحب](/ar/guide/swipe-row) للأمثلة.
+
+### دوال صفّ السحب
+
+| التصدير | التوقيع | الوصف |
+| --- | --- | --- |
+| `swipeProgress` | `(options: SwipeProgressOptions) => SwipeProgressResult` | تعيد `{ reveal, side }` (`side` هي `'start'` أو `'end'` أو `null`). السحب نحو نهاية السطر (`+X` في LTR و`-X` في RTL) يكشف `'start'` محصورًا عند `maxReveal` (أو `width` كبديل). |
+| `swipeSettle` | `(reveal: number, velocity: number, options: SwipeSettleOptions) => SwipeRowState` | تحسم `'closed'` أو `'start'` أو `'end'` من `reveal` و`velocity` الموقّعتَين منطقيًا. رتيبة غير متناقصة في `reveal` وفق الترتيب `'end' < 'closed' < 'start'`. |
+| `swipeKeyboard` | `(key: string, options: SwipeKeyboardOptions) => SwipeRowState \| null` | الحالة التالية أو `null`: يفتح `ArrowRight` الجهة `'start'` في LTR و`'end'` في RTL، ويعكسه `ArrowLeft`، ويغلق `Escape` عند الفتح. |
+| `swipeStyle` | `(reveal: number, side: SwipeRowSide \| null, dir?: Direction) => SwipeRowStyle` | تعيد `{ transform: 'translateX(...px)' }` بالبكسل الفعلي. |
+
+### `useSwipeRow`
+
+تأخذ `useSwipeRow({ dir?, maxReveal?, disabled?, threshold?, modelValue? })` اتجاهها من أقرب نطاق `<RtlProvider>` / `createRtl()` ثم `'ltr'`، وتعيد `{ state, rowStyle, onPointerdown, onKeydown, open, close, dir }`.
+
+### `SwipeRow`
+
+| الخاصية | النوع | القيمة الافتراضية |
+| --- | --- | --- |
+| `dir` | `Direction` | أقرب نطاق اتجاه، ثم `'ltr'` |
+| `maxReveal` | `number` | `120` |
+| `modelValue` | `SwipeRowState` | `'closed'` |
+
+المنافذ: `default` (`{ state, open, close }`) و`start` (`{ state, close }`) و`end` (`{ state, close }`). استورد `SwipeRow` محليًا.
 
 ## مفتاح التبديل {#switch}
 
