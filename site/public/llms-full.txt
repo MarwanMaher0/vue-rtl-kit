@@ -1455,6 +1455,21 @@ Sources:
 - [Switch API](https://marwanmaher0.github.io/vue-rtl-kit/api#switch)
 - [مرجع مفتاح التبديل](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#switch)
 
+## RTL swipe rows: swipeProgress, swipeSettle, swipeKeyboard, swipeStyle, useSwipeRow, and SwipeRow
+
+Swipe-to-reveal rows that follow the reading direction. Dragging toward the inline end (right in LTR, left in RTL) uncovers the `start` action behind the inline-start edge (left in LTR, right in RTL). The pure helpers in `src/swiperow.ts` import shared types only; `useSwipeRow` binds reactive state, direction context, pointer drags with velocity tracking, and mirrored keyboard handling; `SwipeRow` renders the sliding row with `default`, `start`, and `end` slots using logical insets (`inset-inline-start` / `inset-inline-end`) and no required stylesheet.
+
+- `swipeProgress({ startX, currentX, dir, width, maxReveal })` returns `{ reveal, side }` where `side` is `'start'`, `'end'`, or `null` and `reveal` is clamped to `maxReveal`.
+- `swipeSettle(reveal, velocity, { maxReveal, threshold = 0.5, minVelocity = 0.5 })` returns `'closed'`, `'start'`, or `'end'` and is monotonically non-decreasing in signed `reveal` under `'end' < 'closed' < 'start'`.
+- `swipeKeyboard(key, { state, dir })` returns the next state or `null`: `ArrowRight` opens `'start'` in LTR and `'end'` in RTL; `Escape` closes when open.
+- `swipeStyle(reveal, side, dir)` returns `{ transform: 'translateX(...px)' }` in physical pixels.
+
+Sources:
+- [RTL swipe rows](https://marwanmaher0.github.io/vue-rtl-kit/guide/swipe-row)
+- [صفوف السحب في RTL](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/swipe-row)
+- [Swipe row API](https://marwanmaher0.github.io/vue-rtl-kit/api#swipe-row)
+- [مرجع صفّ السحب](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#swipe-row)
+
 ## Menus and submenus: menuKeyboard, submenuSide, menuTypeahead, menuAria, useMenu, and MenuList
 
 `menuKeyboard(key, { path, items, dir, orientation? })` is Vue-free. It applies one key to the open path (the index of the current entry at every open level, outermost first) and returns `{ path, action }` with the new path and an action: `'move'`, `'open'`, `'close'`, `'activate'` for Enter and Space on a leaf entry, or `'none'` for a key the menu does not use. ArrowUp and ArrowDown move with wrap and skip disabled entries and separators. The key that points at the inline-end side opens a submenu and the other one closes it: ArrowLeft opens and ArrowRight closes in RTL, the reverse in LTR. Home and End jump to the first and last enabled entries, Escape closes one level, and a closed menu (`path: []`) opens on ArrowDown, ArrowUp, Enter, or Space. A horizontal menu (`orientation: 'horizontal'`) moves with ArrowLeft and ArrowRight and opens submenus with ArrowDown. A stale path is treated as its longest valid prefix.

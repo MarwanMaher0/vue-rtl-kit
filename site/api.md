@@ -35,6 +35,7 @@ import type { Direction } from 'vue-rtl-kit'
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive [combobox (autocomplete)](#combobox) state: folded `filtered` options, `open`/`active` refs, ready-to-bind `inputProps`/`listboxProps`/`optionProps`, and a localized `announcement`; SSR-safe. |
 | `useVirtualList` | `(options: UseVirtualListOptions) => UseVirtualListReturn` | A [virtual list](#virtual-list) measured from the inline start: the rendered `items` with logical styles, `totalSize`, `scrollToIndex`, and mirrored arrow keys; SSR-safe. |
 | `useSwitch` | `(options: UseSwitchOptions) => UseSwitchReturn` | Reactive [toggle switch](#switch) state: `checked`, `toggle`, `thumbStyle`, and ready-to-bind `rootProps` with RTL-aware keyboard and pointer drag handling; SSR-safe. |
+| `useSwipeRow` | `(options?: UseSwipeRowOptions) => UseSwipeRowReturn` | Reactive [swipe row](#swipe-row) state: `state`, `rowStyle`, `onPointerdown`, `onKeydown`, `open`, `close`, and `dir`; SSR-safe. |
 | `useShortcut` | `(shortcut: MaybeRefOrGetter<Shortcut>, handler: (event: KeyboardEvent) => void, options?: UseShortcutOptions) => void` | Bind a [keyboard shortcut](#keyboard-shortcuts) with a reactive target and enabled state; listens after mount and cleans up on unmount. |
 | `useIconMirror` | `(name: MaybeRefOrGetter<string \| null \| undefined>, options?: UseIconMirrorOptions) => UseIconMirrorReturn` | Computed `mirrored`, `style`, and `class` for an icon name, following the current direction scope or a `dir` option; see [icon mirroring](#rtl-icon). SSR-safe. |
 | `useAlphabetIndex` | `<T>(items: MaybeRefOrGetter<readonly T[]>, options?: UseAlphabetIndexOptions<T>) => UseAlphabetIndexReturn<T>` | Reactive [alphabet index](#alphabet-index) with computed `sections` and `letters` and optional `scrollTo(letter)` behavior; SSR-safe. |
@@ -312,6 +313,33 @@ The component emits `update:page` with the new page number. If `page` is bound, 
 | `#prev`, `#next` | `PaginationArrowSlotProps`: `{ label: string, disabled: boolean, dir: Direction }` | The respective button's arrow icon. |
 
 Slots replace only content: the component retains the outer button or span, accessible labels, click handling, and focus management.
+
+## Swipe row {#swipe-row}
+
+Import `swipeProgress`, `swipeSettle`, `swipeKeyboard`, `swipeStyle`, `SWIPE_ROW_MIN_VELOCITY`, `useSwipeRow`, and `SwipeRow` from `vue-rtl-kit`. The helpers have no Vue or DOM dependency and import shared types only. See the [swipe row guide](/guide/swipe-row) for examples.
+
+### Swipe row helpers
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `swipeProgress` | `(options: SwipeProgressOptions) => SwipeProgressResult` | Returns `{ reveal, side }` (`side` is `'start'`, `'end'`, or `null`). Dragging toward the inline end (`+X` in LTR, `-X` in RTL) reveals `'start'`, clamped to `maxReveal` (or `width` fallback). |
+| `swipeSettle` | `(reveal: number, velocity: number, options: SwipeSettleOptions) => SwipeRowState` | Resolves `'closed'`, `'start'`, or `'end'` from signed logical `reveal` and `velocity` (px/ms). Monotonically non-decreasing in `reveal` for `'end' < 'closed' < 'start'`. |
+| `swipeKeyboard` | `(key: string, options: SwipeKeyboardOptions) => SwipeRowState \| null` | Next state or `null`: `ArrowRight` opens `'start'` in LTR and `'end'` in RTL; `ArrowLeft` mirrors; `Escape` closes when open. |
+| `swipeStyle` | `(reveal: number, side: SwipeRowSide \| null, dir?: Direction) => SwipeRowStyle` | Returns `{ transform: 'translateX(...px)' }` in physical pixels. |
+
+### `useSwipeRow`
+
+`useSwipeRow({ dir?, maxReveal?, disabled?, threshold?, modelValue? })` defaults `dir` to the nearest `<RtlProvider>` / `createRtl()` scope then `'ltr'`, and returns `{ state, rowStyle, onPointerdown, onKeydown, open, close, dir }`.
+
+### `SwipeRow`
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `dir` | `Direction` | Nearest direction scope, then `'ltr'` |
+| `maxReveal` | `number` | `120` |
+| `modelValue` | `SwipeRowState` | `'closed'` |
+
+Slots: `default` (`{ state, open, close }`), `start` (`{ state, close }`), `end` (`{ state, close }`). Import `SwipeRow` locally.
 
 ## Toggle switch {#switch}
 
@@ -1209,6 +1237,7 @@ Arabic-aware autocomplete for an `<input>` with a listbox popup. The four helper
 | `useCombobox` | `<T>(options: UseComboboxOptions<T>) => UseComboboxReturn<T>` | Reactive combobox state and bindings; SSR-safe, cleans up on scope dispose. |
 | `ComboBox` | `<ComboBox v-model="value" :items="items" />` | Locally imported component with an `#option` slot and a polite live region. |
 | `ToggleSwitch` | `<ToggleSwitch v-model="darkMode" dir="rtl" label="الوضع الليلي" />` | Locally imported [RTL toggle switch](#switch) with `role="switch"`, a thumb that slides toward the inline end, drag and keyboard support, and an `update:modelValue` event. |
+| `SwipeRow` | `<SwipeRow v-model="state" dir="rtl" :max-reveal="100" />` | Locally imported [RTL swipe row](#swipe-row) with `default`, `start`, and `end` slots, logical insets, and mirrored pointer/keyboard handling. |
 
 ```ts
 export type ComboboxMode = 'contains' | 'prefix' | 'fuzzy'

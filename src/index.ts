@@ -320,6 +320,31 @@ export type { SwitchRootProps, UseSwitchOptions, UseSwitchReturn } from './compo
 export { ToggleSwitch } from './components/ToggleSwitch'
 export type { ToggleSwitchProps } from './components/ToggleSwitch'
 
+export {
+  SWIPE_ROW_MIN_VELOCITY,
+  swipeKeyboard,
+  swipeProgress,
+  swipeSettle,
+  swipeStyle,
+} from './swiperow'
+export type {
+  SwipeKeyboardOptions,
+  SwipeProgressOptions,
+  SwipeProgressResult,
+  SwipeRowSide,
+  SwipeRowState,
+  SwipeRowStyle,
+  SwipeSettleOptions,
+} from './swiperow'
+export { useSwipeRow } from './composables/useSwipeRow'
+export type { UseSwipeRowOptions, UseSwipeRowReturn } from './composables/useSwipeRow'
+export { SwipeRow } from './components/SwipeRow'
+export type {
+  SwipeRowActionSlotProps,
+  SwipeRowDefaultSlotProps,
+  SwipeRowProps,
+} from './components/SwipeRow'
+
 export { createToastQueue, swipeDismiss, toastAria, toastDuration, toastPlacement } from './toast'
 export type {
   SwipeDismissOptions,

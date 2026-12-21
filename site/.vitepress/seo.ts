@@ -324,6 +324,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['RTL toggle switch for Vue: ToggleSwitch and useSwitch', 'Build an accessible switch control whose thumb rests at the inline start and slides toward the inline end, so checked sits on the left in RTL, with mirrored drag and arrow keys, Space and Enter toggling, and SSR-safe helpers.'],
     ar: ['مفتاح تبديل RTL في Vue مع ToggleSwitch وuseSwitch', 'ابنِ مفتاح تبديل ميسّرًا يستقرّ مقبضه عند بداية السطر وينزلق نحو نهايته، فيجلس على اليسار عند التفعيل في RTL، مع سحب وأسهم تنعكس مع الاتجاه، ومفتاحَي المسافة وEnter للتبديل، ودوال آمنة مع SSR.'],
   },
+  'guide/swipe-row': {
+    en: ['RTL swipe rows for Vue: SwipeRow and useSwipeRow', 'Build swipe-to-reveal list rows with logical start and end action panels, so swiping left in RTL reveals the start action, with monotonic velocity-aware settling, mirrored arrow keys, Escape close, and SSR-safe helpers.'],
+    ar: ['صفوف السحب في RTL لـ Vue مع SwipeRow وuseSwipeRow', 'ابنِ صفوف قوائم قابلة للسحب بإزاحات منطقية لبداية الإجراء ونهايته، بحيث يكشف السحب يسارًا في RTL إجراء البداية، مع استقرار رتيب يراعي السرعة، وأسهم معكوسة، وإغلاق بـ Escape، ودوال آمنة مع SSR.'],
+  },
   'guide/menu': {
     en: ['Direction-aware menus and submenus for Vue', 'Open nested menus on the inline-end side, flip them at the viewport edge, and bind ArrowLeft or ArrowRight from dir with menuKeyboard, useMenu, and MenuList.'],
     ar: ['قوائم وقوائم فرعية تتبع الاتجاه في Vue', 'افتح القوائم المتداخلة في جهة نهاية السطر وانقلها عند حافة نافذة العرض، واربط السهم الأيسر أو الأيمن بحسب dir عبر menuKeyboard وuseMenu وMenuList.'],
