@@ -163,7 +163,7 @@ describe('useSwipeRow', () => {
   it('only takes over after 4px of travel, so a tap still clicks the child', async () => {
     const { wrapper, api } = mountSwipeRow({ dir: 'rtl', maxReveal: 120 })
     const row = wrapper.get('.row').element
-    const btn = wrapper.get('.inner-btn').element
+    const btn = wrapper.get('.inner-btn').element as HTMLElement
     let clicks = 0
     btn.addEventListener('click', () => { clicks++ })
 
