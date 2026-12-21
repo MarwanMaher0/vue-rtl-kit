@@ -344,6 +344,10 @@ const metadata: Record<string, { en: [string, string], ar: [string, string] }> =
     en: ['Table columns in RTL: pinning and resizing with useTableColumns', 'Pin table columns at the inline start or end with logical sticky offsets that stack from the right in Arabic, resize them with drags and arrow keys that grow toward the inline end, and fit wide tables into their container widest-first.'],
     ar: ['أعمدة الجداول في RTL: التثبيت وتغيير الحجم مع useTableColumns', 'ثبّت أعمدة الجدول عند بداية السطر أو نهايته بإزاحات لصق منطقية تتراكم من اليمين في العربية، وغيّر عرضها بالسحب والأسهم بحيث يكبّر الاتجاه نحو نهاية السطر، ولبّق الجداول العريضة في حاوياتها بدءًا من الأعرض.'],
   },
+  'guide/image-compare': {
+    en: ['RTL image compare slider: ImageCompare and useImageCompare', 'Build before/after comparison sliders that anchor the before layer at the inline start (right in RTL), mirror pointer dragging and arrow keys, and format Arabic-Indic ARIA value text.'],
+    ar: ['منزلق مقارنة الصور في RTL: ImageCompare وuseImageCompare', 'أنشئ منزلقات مقارنة قبل/بعد تثبّت شريحة قبل عند بداية السطر (اليمين في RTL) وتعكس السحب والأسهم وتنسّق قيم ARIA بالأرقام العربية الهندية.'],
+  },
   'guide/stepper': {
     en: ['Steppers and progress bars: StepperNav, useStepper, and progressInline', 'Build direction-aware wizards and progress bars: step states with linear reachability, arrow keys that swap in RTL, a fill that grows from the inline start, and localized step labels.'],
     ar: ['أدوات الخطوات وشريط التقدم: StepperNav وuseStepper وprogressInline', 'ابنِ معالجات وشريط تقدم متكيفة مع الاتجاه: حالات خطوات بإتاحة خطية، وأسهم تنعكس في RTL، وتعبئة تنمو من بداية السطر، وتسميات خطوات موطّنة.'],

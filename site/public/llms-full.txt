@@ -1541,6 +1541,26 @@ Sources:
 - [Table columns API](https://marwanmaher0.github.io/vue-rtl-kit/api#table-columns)
 - [مرجع أعمدة الجداول](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#table-columns)
 
+## Image compare: comparePosition, compareClip, compareKeyboard, compareAria, useImageCompare, and ImageCompare
+
+`comparePosition({ clientX, rect: { left, width }, dir = 'ltr' })` is Vue-free and returns a clamped `0`–`100` percentage from the inline start edge (left in LTR, right in RTL). Returns `0` for non-positive width or non-finite values.
+
+`compareClip(position, dir = 'ltr')` returns physical CSS `clip-path: inset(...)` strings `{ before, after }` keeping `before` anchored at the inline start edge (right in RTL).
+
+`compareKeyboard(key, { position, dir = 'ltr', step = 5, bigStep = 20 })` returns the next clamped percent or `null`: `ArrowRight` adds in LTR and subtracts in RTL, `ArrowLeft` mirrors it, `ArrowUp`/`ArrowDown` adjust by `step`, `PageUp`/`PageDown` adjust by `bigStep`, `Home` jumps to `0`, and `End` jumps to `100`.
+
+`compareAria(position, { label?, locale = 'en' })` returns slider ARIA attributes (`role: 'slider'`, `aria-orientation: 'horizontal'`, `aria-valuemin: 0`, `aria-valuemax: 100`, `aria-valuenow`, `aria-valuetext`), formatting `aria-valuetext` with Arabic-Indic digits for `ar` locales unless `-u-nu-` overrides it.
+
+`useImageCompare({ position, dir?, step?, bigStep?, label?, locale?, container? })` returns `{ handleStyle, clipStyles, handleProps }`. `dir` and `locale` default to the nearest `<RtlProvider>` or `createRtl()` scope, then `'ltr'` and `'en'`.
+
+Import `ImageCompare` locally with `v-model`, `dir`, `step`, and `before`/`after` slots.
+
+Sources:
+- [RTL image compare slider](https://marwanmaher0.github.io/vue-rtl-kit/guide/image-compare)
+- [منزلق مقارنة الصور في RTL](https://marwanmaher0.github.io/vue-rtl-kit/ar/guide/image-compare)
+- [Image compare API](https://marwanmaher0.github.io/vue-rtl-kit/api#image-compare)
+- [مرجع مقارنة الصور](https://marwanmaher0.github.io/vue-rtl-kit/ar/api#image-compare)
+
 ## Steppers and progress bars: progressInline, stepStates, stepKeyboard, stepperAria, stepProgressLabel, useStepper, and StepperNav
 
 `progressInline(value, { min?, max?, dir? })` is Vue-free. It returns `{ ratio, percent, scaleX, transformOrigin }` for a fill that grows from the inline start: `transformOrigin` is `'right'` in `dir: 'rtl'` and `'left'` in `'ltr'`. `min` and `max` default to `0` and `100`; non-finite bounds fall back to those defaults, a `min` above `max` is swapped, the value is clamped into the range, equal bounds give `0`, and `NaN` or any non-number gives a ratio of `0`.
